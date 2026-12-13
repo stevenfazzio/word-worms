@@ -32,6 +32,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 ROOT = Path(__file__).parent
 DATA = ROOT / "data"
 CACHE = ROOT / "cache"
+CACHE.mkdir(exist_ok=True)  # not tracked, so a fresh clone starts without it
 
 WINDOWS = [1, 3, 6]
 MARGINAL_CONTEXT = 3  # words in each random context
