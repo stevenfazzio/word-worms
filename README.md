@@ -24,7 +24,8 @@ Then open <http://127.0.0.1:8765>.
 
 - The first start downloads the model (`Qwen/Qwen2.5-0.5B`, about 1 GB) and the
   Penn Treebank sample from NLTK, then measures its bond scale and builds the
-  tank's word tables. Later starts reuse `cache/`.
+  tank's word tables. With the model already downloaded, that took about two
+  and a half minutes from a clean clone. Later starts reuse `cache/`.
 - It was built and timed on Apple Silicon (PyTorch on MPS). It falls back to
   CPU, which has not been tried.
 - `--text` picks the source (`frankenstein`, `moby_dick`, `pride_prejudice`,
