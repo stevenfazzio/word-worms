@@ -1,0 +1,642 @@
+"""Model server for the worm tank: the page simulates, this scores.
+
+    uv run python tank.py        # then open http://127.0.0.1:8765
+
+The tank is a live, spatial simulation that runs in the browser (tank_sim.js,
+tank.html). Its words are a text's words exactly as printed: their own capitals,
+and any , . ; : ! ? or dash that follows them. It needs the language model for
+two things, and asks for them here:
+
+  crave   what a worm wants next, given its last words: the model's expectation
+          for every word in the tank, relative to how common that word is. Sent
+          back in full (the worm's nose at close range) and squeezed into a few
+          channels (what it reads from, and leaks into, the water).
+  taste   the bond between a worm's last words and a meal's first words: how
+          much likelier the meal is after those words than after a typical
+          stretch of text.
+
+GET  /        tank.html           GET /tank_sim.js
+GET  /init    the tank's words, their scent vectors and scent families
+POST /batch   {"crave": [[word, ...], ...], "taste": [[[L...], [R...]], ...]}
+           -> {"crave": [{"a": [...], "x": [...]}, ...], "taste": [bond, ...]}
+"""
+
+import argparse
+import hashlib
+import json
+import random
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import numpy as np
+import torch
+
+from bonds import CACHE, K, ROOT, TITLES, general_sentences, text_sentences
+from score import Scorer
+
+STATIC = {"/": "tank.html", "/tank.html": "tank.html", "/tank_sim.js": "tank_sim.js"}
+TYPES = {".html": "text/html", ".js": "text/javascript"}
+MODEL = "Qwen/Qwen2.5-0.5B"
+KEEP = ",.;:!?"
+# family 0 is every capitalised word (the living); 1 is the largest lowercase family
+FAMILY_COLORS = ["#f4c653", "#8e9aa6", "#55c8d8", "#b596f7", "#f283b6", "#6fd38d"]
+
+
+def printed(s: dict) -> list[tuple[str, str]]:
+    """A sentence's words as printed, each with the kind of pause that follows it:
+    "stop" (. ! ?), "soft" (, ; : or a dash) or "". Quotation marks are dropped."""
+    words, text = s["words"], s["text"]
+    tail = text[text.rfind(words[-1]) + len(words[-1]) :]
+    out = []
+    for w, g in zip(words, list(s["gaps"]) + [tail]):
+        p = "".join(c for c in g if c in KEEP)
+        if "--" in g or "—" in g:
+            p += "—"
+        kind = "stop" if any(c in ".!?" for c in p) else "soft" if p else ""
+        out.append((w + p, kind))
+    return out
+
+
+class Bonds:
+    """bond(L, R) = log P(R | L) - log P(R), less what a short window shifts it by.
+
+    P(R) is how likely R is after a typical stretch of text: a mix of contexts
+    that end mid-phrase, at a comma and at a full stop, weighted as text has them.
+    So a capital after a full stop bonds, and a capital mid-phrase does not."""
+
+    def __init__(self, scorer: Scorer, contexts, weights, edge=None, top=3):
+        self.sc = scorer
+        self.ctx = [tuple(c) for c in contexts]
+        self.logw = np.log(np.array(weights))
+        self.edge = edge or {}
+        self.top = top
+        self.cond: dict[tuple, float] = {}
+        self.marg: dict[tuple, float] = {}
+        self.first: dict[str, np.ndarray] = {}  # word -> log P(word | each context)
+
+    def pmi(self, junctions: list[tuple[tuple, tuple]]) -> list[float]:
+        return self.score(junctions)[0]
+
+    def score(self, junctions, nexts=(), cols=None):
+        """log P(R | L) - log P(R) for each junction and, for each context in `nexts`,
+        the log-probability of each token in `cols` coming next: one pass of the model
+        for all of it, when the first words are already known.
+
+        P(R) sums over the contexts; once R's first word is known only a few contexts
+        still matter (a capital all but rules out the mid-phrase ones), so the rest of
+        R is scored after just the `top` likeliest and the others are assumed to
+        continue as those do."""
+        if len(self.cond) > 400_000:
+            self.cond.clear()
+        if len(self.marg) > 400_000:
+            self.marg.clear()
+        seqs, offs, slots, seen = [], [], [], set()
+        fresh, late = [], []  # R's whose marginal is not known; those still to score
+
+        def rest_of(R):
+            a = self.logw + self.first[R[0]]
+            for ci in np.argsort(a)[-self.top :]:
+                seqs.append(self.ctx[ci] + R)
+                offs.append(len(self.ctx[ci]))
+                slots.append(("m", (R, int(ci))))
+
+        for L, R in junctions:
+            if (L, R) not in self.cond and (L, R) not in seen:
+                seen.add((L, R))
+                seqs.append(L + R)
+                offs.append(len(L))
+                slots.append(("c", (L, R)))
+            if R not in self.marg and R not in seen:
+                seen.add(R)
+                fresh.append(R)
+                if len(R) > 1 and R[0] in self.first:
+                    rest_of(R)
+                elif R[0] not in self.first:
+                    if len(R) > 1:
+                        late.append(R)
+                    if ("f", R[0]) not in seen:
+                        seen.add(("f", R[0]))
+                        for c in self.ctx:
+                            seqs.append(c + R[:1])
+                            offs.append(len(c))
+                            slots.append(("f", R[0]))
+        rest: dict[tuple, list[tuple[int, float]]] = {}
+        rows = []
+        if seqs or len(nexts):
+            firsts: dict[str, list[float]] = {}
+            tails, rows = self.tail_logprobs(seqs, offs, nexts, cols)
+            for (kind, key), lp in zip(slots, tails):
+                if kind == "c":
+                    self.cond[key] = lp
+                elif kind == "f":
+                    firsts.setdefault(key, []).append(lp)
+                else:
+                    rest.setdefault(key[0], []).append((key[1], lp))
+            for w, vs in firsts.items():
+                self.first[w] = np.array(vs)
+        if late:
+            seqs, offs, slots = [], [], []
+            for R in late:
+                rest_of(R)
+            for (_, key), lp in zip(slots, self.tail_logprobs(seqs, offs)[0]):
+                rest.setdefault(key[0], []).append((key[1], lp))
+        lse = lambda a: float(a.max() + np.log(np.exp(a - a.max()).sum()))  # noqa: E731
+        for R in fresh:
+            a = self.logw + self.first[R[0]]
+            if len(R) == 1:
+                self.marg[R] = lse(a)
+            else:
+                ci = [c for c, _ in rest[R]]
+                full = np.array([self.logw[c] + lp for c, lp in rest[R]])
+                self.marg[R] = lse(full) + lse(a) - lse(a[ci])
+        return [self.cond[(L, R)] - self.marg[R] for L, R in junctions], rows
+
+    @torch.no_grad()
+    def tail_logprobs(self, seqs, offs, nexts=(), cols=None, bs: int = 256):
+        """log P(words[off:] | words[:off]) for each sequence and, for each context in
+        `nexts`, log P(token comes next) for the tokens `cols`. Only the positions that
+        are asked about go through the vocabulary layer, which is most of the cost."""
+        sc, dev = self.sc, self.sc.device
+        pad = sc.tok.pad_token_id if sc.tok.pad_token_id is not None else 0
+        enc = []  # (token ids, first wanted token or None for a `nexts` context)
+        for words, off in zip(seqs, offs):
+            ids, start = [sc.bos], 1
+            for i, w in enumerate(words):
+                if i == off:
+                    start = len(ids)
+                ids += sc.word_ids(w)
+            enc.append((ids, start))
+        for words in nexts:
+            enc.append(([sc.bos] + [t for w in words for t in sc.word_ids(w)], None))
+        out = [0.0] * len(seqs)
+        rows_out = [None] * len(nexts)
+        order = sorted(range(len(enc)), key=lambda i: len(enc[i][0]))
+        for b in range(0, len(order), bs):
+            idx = order[b : b + bs]
+            maxlen = max(len(enc[i][0]) for i in idx)
+            ids = torch.full((len(idx), maxlen), pad, dtype=torch.long)
+            attn = torch.zeros((len(idx), maxlen), dtype=torch.long)
+            rows, at, tgt, owner = [], [], [], []
+            nrows, nat, nowner = [], [], []
+            for r, i in enumerate(idx):
+                e, start = enc[i]
+                ids[r, : len(e)] = torch.tensor(e)
+                attn[r, : len(e)] = 1
+                if start is None:
+                    nrows.append(r)
+                    nat.append(len(e) - 1)
+                    nowner.append(i - len(seqs))
+                    continue
+                for t in range(start, len(e)):  # token t is predicted at position t - 1
+                    rows.append(r)
+                    at.append(t - 1)
+                    tgt.append(e[t])
+                    owner.append(i)
+            h = sc.model.model(
+                input_ids=ids.to(dev), attention_mask=attn.to(dev)
+            ).last_hidden_state
+            logits = sc.model.lm_head(
+                h[torch.tensor(rows + nrows), torch.tensor(at + nat)]
+            )
+            lz = torch.logsumexp(logits, dim=-1)
+            n = len(rows)
+            if n:
+                lp = (
+                    logits[:n]
+                    .gather(1, torch.tensor(tgt, device=dev)[:, None])
+                    .squeeze(1)
+                )
+                for i, v in zip(owner, (lp - lz[:n]).float().cpu().tolist()):
+                    out[i] += v
+            if nrows:
+                ln = (logits[n:][:, cols] - lz[n:, None]).float().cpu().numpy()
+                for k, row in zip(nowner, ln):
+                    rows_out[k] = row
+        return out, rows_out
+
+    def bonds(self, junctions: list[tuple[tuple, tuple]]) -> list[float]:
+        return self.shifted(junctions, self.pmi(junctions))
+
+    def shifted(self, junctions, values) -> list[float]:
+        return [
+            v - self.edge.get(f"{len(L)},{len(R)}", 0.0)
+            for (L, R), v in zip(junctions, values)
+        ]
+
+
+def calibrate(scorer: Scorer, seed: int) -> dict:
+    """On varied English, as printed: pick the contexts that stand for "a typical
+    stretch of text", measure what short windows do to a bond, and find the scale
+    (real joints, random grafts, sentence-to-sentence joints)."""
+    rng = random.Random(seed)
+    sents = [printed(s) for s in general_sentences()]
+    n = sum(len(s) for s in sents)
+    rate = {
+        k: sum(kind == k for s in sents for _, kind in s) / n
+        for k in ("", "soft", "stop")
+    }
+
+    def ending(kind):
+        while True:
+            s = rng.choice(sents)
+            p = rng.randrange(K - 1, len(s))
+            if s[p][1] == kind:
+                return tuple(f for f, _ in s[p - K + 1 : p + 1])
+
+    plan = [("", 6), ("soft", 3), ("stop", 3)]
+    contexts = [ending(k) for k, m in plan for _ in range(m)]
+    weights = [rate[k] / m for k, m in plan for _ in range(m)]
+    b = Bonds(scorer, contexts, weights)
+
+    forms = [[f for f, _ in s] for s in sents]
+    real = []
+    while len(real) < 400:  # joints inside sentences, with full windows either side
+        s = rng.choice(forms)
+        i = rng.randrange(K - 1, len(s) - K)
+        real.append((tuple(s[i - K + 1 : i + 1]), tuple(s[i + 1 : i + 1 + K])))
+    shapes = [(nl, nr) for nl in range(1, K + 1) for nr in range(1, K + 1)]
+    cut = [(L[-nl:], R[:nr]) for L, R in real for nl, nr in shapes]
+    v = np.array(b.pmi(cut)).reshape(len(real), len(shapes))
+    full = v[:, -1]
+    edge = {
+        f"{nl},{nr}": float((v[:, i] - full).mean())
+        for i, (nl, nr) in enumerate(shapes)
+    }
+
+    grafts, seams, strangers = [], [], []
+    for _ in range(600):
+        a, c = rng.sample(forms, 2)
+        i = rng.randrange(K - 1, len(a) - 1)
+        j = rng.randrange(0, len(c) - K + 1)
+        grafts.append((tuple(a[i - K + 1 : i + 1]), tuple(c[j : j + K])))
+    for _ in range(300):
+        i = rng.randrange(0, len(forms) - 1)
+        seams.append((tuple(forms[i][-K:]), tuple(forms[i + 1][:K])))
+        a, c = rng.sample(forms, 2)
+        strangers.append((tuple(a[-K:]), tuple(c[:K])))
+    g, se, st = (np.array(b.pmi(x)) for x in (grafts, seams, strangers))
+    return {
+        "contexts": [list(c) for c in contexts],
+        "weights": weights,
+        "rate": rate,
+        "edge": edge,
+        "real_median": float(np.median(full)),
+        "real_p05": float(np.percentile(full, 5)),
+        "graft_median": float(np.median(g)),
+        "graft_p05": float(np.percentile(g, 5)),
+        "graft_p95": float(np.percentile(g, 95)),
+        "seam_median": float(np.median(se)),  # one sentence onto the next, as written
+        "stranger_median": float(np.median(st)),  # a sentence onto some other one
+        "stranger_p25": float(np.percentile(st, 25)),
+        "stranger_p75": float(np.percentile(st, 75)),
+    }
+
+
+def kmeans(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
+    """Spherical k-means, best of a few starts."""
+    best = None
+    for _ in range(12):
+        c = x[rng.choice(len(x), k, replace=False)]
+        for _ in range(80):
+            lab = np.argmax(x @ c.T, 1)
+            c = np.array(
+                [x[lab == j].mean(0) if (lab == j).any() else c[j] for j in range(k)]
+            )
+            c /= np.linalg.norm(c, axis=1, keepdims=True) + 1e-9
+        score = float((x * c[lab]).sum())
+        if best is None or score > best[0]:
+            best = (score, lab)
+    return best[1]
+
+
+class Tank:
+    def __init__(self, text: str, n_words: int, channels: int, seed: int):
+        device = "mps" if torch.backends.mps.is_available() else "cpu"
+        self.sc = Scorer(MODEL, device, 64)
+        self.lock = threading.Lock()
+        self.stats = {"crave": 0, "taste": 0, "batches": 0, "seconds": 0.0}
+        self.craved: dict[tuple, dict] = {}  # an ending -> what a worm with it wants
+        cpath = CACHE / f"tank_calib_v4_s{seed}.json"
+        if not cpath.exists():
+            cpath.write_text(json.dumps(calibrate(self.sc, seed), indent=1))
+        self.calib = c = json.loads(cpath.read_text())
+        self.bonds = Bonds(self.sc, c["contexts"], c["weights"], c["edge"])
+        key = hashlib.sha1(
+            f"{text}|{n_words}|{channels}|{seed}|v4".encode()
+        ).hexdigest()[:10]
+        jpath, npath = CACHE / f"tank_{key}.json", CACHE / f"tank_{key}.npz"
+        if not (jpath.exists() and npath.exists()):
+            self._build(text, n_words, channels, seed, jpath, npath)
+        self.init_json = jpath.read_bytes()
+        init = json.loads(self.init_json)
+        self.vocab = init["vocab"]
+        z = np.load(npath)
+        self.marg, self.basis = z["marg"], z["basis"]
+        self.first_tok = torch.tensor(
+            [self.sc.word_ids(w)[0] for w in self.vocab], device=self.sc.device
+        )
+        # how likely each tank word is after each context: needed for every taste
+        fpath = CACHE / f"tank_{key}_first.npy"
+        if not fpath.exists():
+            self.bonds.pmi([((), (w,)) for w in self.vocab])
+            np.save(fpath, np.array([self.bonds.first[w] for w in self.vocab]))
+        self.bonds.first.update(zip(self.vocab, np.load(fpath)))
+
+    # ------------------------------------------------------------------ setup
+
+    def _sentences(self, text, n_words, seed):
+        rng = random.Random(seed)
+        sents = [
+            [f for f, _ in printed(s)]
+            for s in text_sentences(text)
+            if len(s["words"]) >= 4
+        ]
+        rng.shuffle(sents)
+        pool, used = [], 0
+        for s in sents:
+            if len(pool) >= n_words:
+                break
+            pool += s
+            used += 1
+        return pool, sents[used:], rng
+
+    @staticmethod
+    def _windows(rest, rng, n, k, final=False):
+        out = []
+        while len(out) < n:
+            s = rng.choice(rest)
+            if len(s) >= k:
+                p = len(s) - k if final else rng.randrange(0, len(s) - k + 1)
+                out.append(tuple(s[p : p + k]))
+        return out
+
+    def _build(self, text, n_words, channels, seed, jpath, npath) -> None:
+        """Choose the tank's words; fit the scent channels and families on other text."""
+        pool, rest, rng = self._sentences(text, n_words, seed)
+        self.vocab = sorted(set(pool))
+        col = {w: i for i, w in enumerate(self.vocab)}
+        self.first_tok = torch.tensor(
+            [self.sc.word_ids(w)[0] for w in self.vocab], device=self.sc.device
+        )
+        inst = [col[w] for w in pool]
+        freq = np.bincount(inst, minlength=len(self.vocab))
+
+        # scent channels: the directions that explain most of what the model
+        # expects next, over endings of 1 to 3 words from the rest of the text
+        def win(n, k, final=False):
+            return self._windows(rest, rng, n, k, final)
+
+        full = self._next_logprobs(win(1500, K))
+        m = full.max(0)
+        marg = m + np.log(np.exp(full - m).mean(0))
+        more = self._next_logprobs(win(250, 1) + win(250, 2) + win(200, K, final=True))
+        _, _, vt = np.linalg.svd(np.vstack([full, more]) - marg, full_matrices=False)
+        basis = vt[:channels].T.astype(np.float32)  # word x channel
+
+        # scent families: capitals are one by rule (they are the living); the rest
+        # fall into five by how they smell, numbered from the most common
+        cap = np.array([w[0].isupper() for w in self.vocab])
+        fam = np.zeros(len(self.vocab), dtype=int)
+        low = np.where(~cap)[0]
+        unit = basis[low] / (np.linalg.norm(basis[low], axis=1, keepdims=True) + 1e-9)
+        lab = kmeans(unit, len(FAMILY_COLORS) - 1, np.random.default_rng(seed))
+        size = np.bincount(lab, weights=freq[low], minlength=len(FAMILY_COLORS) - 1)
+        fam[low] = np.argsort(np.argsort(-size))[lab] + 1
+        families = []
+        for j, colour in enumerate(FAMILY_COLORS):
+            idx = np.where(fam == j)[0]
+            top = idx[np.argsort(-freq[idx], kind="stable")]
+            seen, words = set(), []
+            for i in top:  # the commonest words, once each whatever follows them
+                bare = self.vocab[i].rstrip(KEEP + "—")
+                if bare.lower() not in seen:
+                    seen.add(bare.lower())
+                    words.append(bare)
+                if len(words) == 8:
+                    break
+            families.append(
+                {
+                    "color": colour,
+                    "share": round(float(freq[idx].sum() / freq.sum()), 3),
+                    "words": words,
+                }
+            )
+
+        c = self.calib
+        init = {
+            "meta": {
+                "title": TITLES.get(text, text),
+                "theta": round((c["graft_median"] + c["real_median"]) / 2, 3),
+                "real": round(c["real_median"], 3),
+                "graft": round(c["graft_median"], 3),
+                "seam": round(c["stranger_median"], 3),
+                "channels": channels,
+                "k": K,
+            },
+            "vocab": self.vocab,
+            "fam": [int(f) for f in fam],
+            "families": families,
+            "scent": [[round(float(v), 4) for v in row] for row in basis],
+            "inst": inst,
+        }
+        np.savez(npath, marg=marg.astype(np.float32), basis=basis)
+        jpath.write_text(json.dumps(init, separators=(",", ":")))
+
+    # ---------------------------------------------------------------- scoring
+
+    @torch.no_grad()
+    def _next_logprobs(self, contexts: list[tuple], bs: int = 128) -> np.ndarray:
+        """log P(each tank word comes next | context), from one pass per context.
+        A word of several tokens is judged by its first token, so a word smells the
+        same whatever punctuation follows it; the taste is what tells them apart."""
+        sc = self.sc
+        out = np.zeros((len(contexts), len(self.vocab)), dtype=np.float32)
+        pad = sc.tok.pad_token_id if sc.tok.pad_token_id is not None else 0
+        enc = [[sc.bos] + [t for w in c for t in sc.word_ids(w)] for c in contexts]
+        for b in range(0, len(enc), bs):
+            chunk = enc[b : b + bs]
+            maxlen = max(map(len, chunk))
+            ids = torch.full((len(chunk), maxlen), pad, dtype=torch.long)
+            attn = torch.zeros((len(chunk), maxlen), dtype=torch.long)
+            for r, e in enumerate(chunk):
+                ids[r, : len(e)] = torch.tensor(e)
+                attn[r, : len(e)] = 1
+            logits = sc.model(
+                input_ids=ids.to(sc.device), attention_mask=attn.to(sc.device)
+            ).logits
+            last = torch.tensor([len(e) - 1 for e in chunk], device=sc.device)
+            row = logits[torch.arange(len(chunk), device=sc.device), last]
+            lp = row[:, self.first_tok] - torch.logsumexp(row, dim=-1, keepdim=True)
+            out[b : b + len(chunk)] = lp.float().cpu().numpy()
+        return out
+
+    def batch(self, req: dict) -> dict:
+        crave = [tuple(c) for c in req.get("crave", [])]
+        taste = [(tuple(L), tuple(R)) for L, R in req.get("taste", [])]
+        out = {"crave": [], "taste": []}
+        with self.lock:
+            t0 = time.time()
+            if len(self.craved) > 20_000:
+                self.craved.clear()
+            new = list(dict.fromkeys(c for c in crave if c not in self.craved))
+            if new or taste:  # one pass of the model for the whole batch
+                values, rows = self.bonds.score(taste, new, self.first_tok)
+                out["taste"] = [
+                    round(float(v), 2) for v in self.bonds.shifted(taste, values)
+                ]
+                for c, row in zip(new, rows):
+                    x = row - self.marg
+                    a = x @ self.basis
+                    self.craved[c] = {
+                        "a": [round(float(v), 2) for v in a],
+                        "x": [round(float(v), 1) for v in x],
+                    }
+            out["crave"] = [self.craved[c] for c in crave]
+            self.stats["crave"] += len(crave)
+            self.stats["taste"] += len(taste)
+            self.stats["batches"] += 1
+            self.stats["seconds"] += time.time() - t0
+        return out
+
+    # -------------------------------------------------------------- reporting
+
+    def describe(self, text, n_words, seed) -> None:
+        """What was built, and how well a worm's colour says what it will go for."""
+        init = json.loads(self.init_json)
+        c = self.calib
+        fam = np.array(init["fam"])
+        freq = np.bincount(init["inst"], minlength=len(self.vocab))
+        print(
+            f"{len(init['inst'])} words, {len(self.vocab)} distinct, "
+            f"{int(freq[fam == 0].sum())} capitalised (alive)"
+        )
+        print(f"meta {init['meta']}")
+        print(
+            "bond scale: real joint {real_median:.2f} (5th pct {real_p05:.2f}), random "
+            "graft {graft_median:.2f}, next sentence {seam_median:.2f}, some other "
+            "sentence {stranger_median:.2f} ({stranger_p25:.2f} to {stranger_p75:.2f})".format(
+                **c
+            )
+        )
+        print(
+            "pauses per word:", {k or "none": round(v, 3) for k, v in c["rate"].items()}
+        )
+        print("short-window shifts:", {k: round(v, 2) for k, v in c["edge"].items()})
+        for j, f in enumerate(init["families"]):
+            print(
+                f"  family {j} {f['color']} {f['share']:5.1%}: {' '.join(f['words'])}"
+            )
+
+        _, rest, _ = self._sentences(text, n_words, seed)
+        rng = random.Random(seed + 1)
+        nrng = np.random.default_rng(seed + 1)
+        mid = [w for w in self._windows(rest, rng, 700, K) if w[-1][-1] not in ".!?"]
+        end = self._windows(rest, rng, 300, K, final=True)
+        nf = len(init["families"])
+        cent = np.array([self.basis[fam == j].mean(0) for j in range(nf)])
+        p = freq / freq.sum()
+        onehot = np.eye(nf)[fam] * freq[:, None]  # word x family, by instances
+        for name, ctxs in (
+            ("mid-sentence endings", mid[:400]),
+            ("full-stop endings", end),
+        ):
+            x = self._next_logprobs(ctxs) - self.marg
+            a = x @ self.basis
+            cand = np.array([nrng.choice(len(p), 30, p=p) for _ in ctxs])
+            pick = cand[np.arange(len(ctxs)), np.take_along_axis(x, cand, 1).argmax(1)]
+            rules = {
+                "centroid": a @ cent.T,
+                "mean": (x @ onehot) / onehot.sum(0),
+                "mass b=0.5": np.log(np.exp(0.5 * x) @ onehot),
+                "mass b=1": np.log(np.exp(x) @ onehot),
+                "mass b=2": np.log(np.exp(2 * np.clip(x, -30, 30)) @ onehot),
+                "top30": np.array(
+                    [
+                        np.bincount(
+                            fam[np.argsort(-(xi + 1e-3 * np.log(freq)))[:30]],
+                            minlength=nf,
+                        )
+                        for xi in x
+                    ]
+                ),
+            }
+            print(
+                f"{name}: is a worm's pick (best of 30 random words) in the family its colour names?"
+            )
+            for rule, score in rules.items():
+                fav = score.argmax(1)
+                hit = (fam[pick] == fav).mean()
+                base = (fam[cand] == fav[:, None]).mean()
+                share = np.bincount(fav, minlength=nf) / len(fav)
+                print(
+                    f"   {rule:11s} {hit:4.0%} (chance {base:4.0%})  worms by colour {np.round(share, 2)}"
+                )
+            capx = x[:, fam == 0]
+            hat = (a @ self.basis.T)[:, fam == 0]
+            r = np.mean([np.corrcoef(u, v)[0, 1] for u, v in zip(capx, hat)])
+            w0 = freq[fam == 0] / freq[fam == 0].sum()
+            print(
+                f"   craving for living heads: mean {float((capx @ w0).mean()):+.2f}; through the "
+                f"{self.basis.shape[1]} channels {float((hat @ w0).mean()):+.2f} (r {r:.2f} within a worm)"
+            )
+
+
+def make_handler(tank: Tank):
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, body: bytes, ctype: str, code: int = 200) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/init":
+                self._send(tank.init_json, "application/json")
+            elif path == "/stats":
+                self._send(json.dumps(tank.stats).encode(), "application/json")
+            elif path in STATIC and (ROOT / STATIC[path]).exists():
+                f = ROOT / STATIC[path]
+                self._send(f.read_bytes(), TYPES[f.suffix] + "; charset=utf-8")
+            else:
+                self._send(b"not found", "text/plain", 404)
+
+        def do_POST(self):
+            if self.path != "/batch":
+                return self._send(b"not found", "text/plain", 404)
+            req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self._send(json.dumps(tank.batch(req)).encode(), "application/json")
+
+        def log_message(self, *args):
+            pass
+
+    return Handler
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--text", default="frankenstein")
+    ap.add_argument("--n-words", type=int, default=3000)
+    ap.add_argument("--channels", type=int, default=8)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument(
+        "--build-only",
+        action="store_true",
+        help="prepare and describe the tank, then exit",
+    )
+    args = ap.parse_args()
+    tank = Tank(args.text, args.n_words, args.channels, args.seed)
+    if args.build_only:
+        tank.describe(args.text, args.n_words, args.seed)
+        return
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(tank))
+    print(f"tank ready at http://127.0.0.1:{args.port}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,37 @@
+# Earlier steps
+
+The scripts that led to the tank, in the order they were written. They are
+kept as a record. Each one ran at the time; since then they have only been
+moved here and had their paths updated, and only `soup_report.py` and
+`aquarium.py` have been rerun from this folder.
+
+Run them from the repo root so they can find `score.py` and `bonds.py`:
+
+```bash
+PYTHONPATH=. uv run python experiments/soup_report.py smoke
+```
+
+Pages they generate go to `experiments/out/`, which git ignores. Their inputs
+are in `cache/`, which git also ignores, so on a fresh clone each step has to
+be rerun from the one before it.
+
+| Step | Files | What it showed |
+|---|---|---|
+| 1. Does coherence work as a bond? | `../score.py`, `report.py` | Weak bonds fall where a reader pauses: AUC 0.70–0.76 against punctuation, using three words each side. They follow syntax only weakly. The first and last bond of any string score low just for being at an end, which needs correcting. |
+| 2. Splice test | `splice.py` | A real joint beats a random graft about 88% of the time. The first estimate of how likely a fragment is in general let rare fragments bond to anything; averaging over reference contexts fixed it. |
+| 3. Word soup | `soup.py`, `soup_report.py`, `soup_compare.py` | A text torn into words and left to reassemble, with no space in it. Heat alone froze weak grafts in place as the soup cooled. Letting a string bite another at a weak joint fixed that: mean bond in the cold phase rose from 1.23 to 2.67, about the strength of a real joint on that scale. Words from one text read a little better than words sampled by frequency, within run-to-run noise. |
+| 4. Aquarium | `aquarium.py`, `aquarium_template.html`, `colors.py` | A recorded soup run replayed as swimming chains, with colour from word embeddings and sound. The events were real but the swimming was staged, which is why it was replaced. |
+| 5. First tank | `tank_v1/` | The first live, spatial simulation: scent fields, tug of war, starvation, hatching. Worms mostly grazed on loose words rather than hunting each other, which the current tank set out to change. |
+
+The bond scale changed between steps, so numbers from different rows are not
+comparable with each other or with the main README.
+
+The first tank is a snapshot that serves its own page:
+
+```bash
+PYTHONPATH=.:experiments uv run python experiments/tank_v1/tank.py
+```
+
+It has not been started since it was moved here.
+
+![A still from the aquarium](aquarium_still.jpg)

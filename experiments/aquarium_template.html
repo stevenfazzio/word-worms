@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word soup</title>
+<style>
+  html, body { margin:0; height:100%; background:#020408; overflow:hidden; }
+  body { font:12px/1.4 -apple-system, system-ui, sans-serif; color:#b9b3a4; }
+  canvas { position:fixed; inset:0; width:100vw; height:100vh; display:block; }
+  .vignette { position:fixed; inset:0; pointer-events:none;
+    background:linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,0) 170px),
+      radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+  #caption { position:fixed; left:50%; bottom:58px; transform:translateX(-50%); white-space:nowrap;
+    text-align:center; pointer-events:none; opacity:0; transition:opacity 1.2s;
+    font:clamp(18px, 2vw, 28px)/1.45 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    text-shadow:0 0 14px #000, 0 0 4px #000; }
+  #caption.show { opacity:1; }
+  #caption .weak { color:#ff8460; opacity:.75; font-style:normal; padding:0 .12em; }
+  #hud, #ctl { position:fixed; bottom:18px; letter-spacing:.08em; text-transform:uppercase; font-size:11px;
+    opacity:.5; transition:opacity .6s; }
+  #hud { left:22px; pointer-events:none; }
+  #hud i { text-transform:none; letter-spacing:.02em; font-size:12px; }
+  #ctl { right:22px; display:flex; gap:16px; }
+  #ctl button { all:unset; cursor:pointer; color:#b9b3a4; }
+  #ctl button:hover { color:#fff; }
+  body:hover #hud, body:hover #ctl { opacity:.85; }
+  body.idle #hud, body.idle #ctl { opacity:.22; }
+  #bar { position:fixed; left:0; right:0; bottom:0; height:12px; cursor:pointer; }
+  #bar .track { position:absolute; left:0; right:0; bottom:0; height:3px; opacity:.55; transition:height .2s, opacity .2s; }
+  #bar:hover .track { height:8px; opacity:.9; }
+  #bar .head { position:absolute; bottom:0; width:2px; height:12px; background:#fff; opacity:.8; }
+  #hint { position:fixed; left:0; right:0; top:22px; text-align:center; letter-spacing:.1em; text-transform:uppercase;
+    font-size:11px; opacity:.6; transition:opacity 2s; pointer-events:none; }
+  #hint.gone { opacity:0; }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; transition:opacity 2.4s; }
+  #fade.on { opacity:1; }
+</style></head>
+<body class="idle">
+<canvas id="tank"></canvas>
+<div class="vignette"></div>
+<div id="caption"></div>
+<div id="hud"></div>
+<div id="ctl">
+  <button id="b-sound" title="S">sound off</button>
+  <button id="b-speed" title="up / down arrows">1×</button>
+  <button id="b-pause" title="space">pause</button>
+</div>
+<div id="bar"><div class="track"></div><div class="head"></div></div>
+<div id="hint">click anywhere for sound &nbsp;·&nbsp; hover a chain to read it</div>
+<div id="fade"></div>
+<script id="soup" type="application/json">__DATA__</script>
+<script>
+(() => {
+'use strict';
+const D = JSON.parse(document.getElementById('soup').textContent);
+const M = D.meta, TXT = D.words, N = TXT.length, TICKS = D.ticks.length;
+const STYLE = TXT.map(w => D.styles[w]);
+const BOND_MID = (M.theta + M.real) / 2;
+const FONT = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
+
+// ---------------------------------------------------------------- constants (logical px, seconds)
+const BASE = 20;          // font size at depth scale 1
+const GAP = 9;            // space between words
+const CRUISE = 46;        // swimming speed through the water
+const VX_MIN = 20, VX_MAX = 200, VY_MAX = 85;
+const LUNGE = 560;        // fastest a body can be reeled in
+const LOOK = 6;           // ticks of pursuit before a graft or bite
+const WK = 2 * Math.PI / 250;   // undulation: radians per px along the body
+const MARGIN = 46, FLOOR = 132;   // room kept clear at the top, and at the bottom for the caption
+
+// ---------------------------------------------------------------- small helpers
+let seed = 20261212;
+const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const mod = (a, n) => ((a % n) + n) % n;
+const dsc = z => 0.62 + 0.5 * z;       // depth -> size
+const dal = z => 0.34 + 0.66 * z;      // depth -> opacity
+const strength = v => 1 / (1 + Math.exp(-(v - BOND_MID) / 1.5));
+
+// ---------------------------------------------------------------- state
+const left = new Int32Array(N), right = new Int32Array(N), bond = new Float32Array(N);
+const X = new Float64Array(N), Y = new Float64Array(N), Z = new Float32Array(N);
+const DX = new Float64Array(N), DY = new Float64Array(N), ANG = new Float32Array(N);
+const WW = new Float32Array(N), headOf = new Int32Array(N), arc = new Float32Array(N);
+const glow = new Float32Array(N), wave = new Float32Array(N);
+// meaningful for the leading word of each chain only
+const phi = new Float32Array(N), pace = new Float32Array(N), wph = new Float32Array(N);
+const hvx = new Float32Array(N), hvy = new Float32Array(N), kx = new Float32Array(N), ky = new Float32Array(N);
+const zgoal = new Float32Array(N), cvx = new Float32Array(N), cvy = new Float32Array(N), cvz = new Float32Array(N);
+const chased = new Uint8Array(N), partner = new Int32Array(N), sep = new Float32Array(N), acc = new Float32Array(N), lift = new Float32Array(N);
+const clen = new Int32Array(N), tailOf = new Int32Array(N);
+let heads = [];
+let W = 1400, H = 800, S = 1, viewScale = 1;
+let cam = 0, camV = CRUISE, wall = 0;
+let clock = 0, sched = 0, speed = 1, paused = false, fading = false, restartTimer = 0;
+let queue = [], qi = 0, chases = [];
+const density = new Float32Array(TICKS + 1);
+let ripples = [], sparks = [], lanes = new Float32Array(1);
+let mouse = null, hoverWord = -1, featWord = -1, featAt = -1e9, capKey = '', recent = [];
+let tn = 1;  // temperature, 0 (coldest) .. 1 (hottest), smoothed
+
+const rest = (i, j) => ((WW[i] + WW[j]) / 2 + GAP) * dsc(Z[j]);
+const wrap = d => d - W * Math.round(d / W);
+
+// ---------------------------------------------------------------- canvas, sprites
+const cv = document.getElementById('tank'), ctx = cv.getContext('2d');
+let sprites = new Map(), halo = null;
+
+function measure() {
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = `${BASE}px ${FONT}`;
+  const seen = new Map();
+  for (let i = 0; i < N; i++) {
+    if (!seen.has(TXT[i])) seen.set(TXT[i], m.measureText(TXT[i]).width);
+    WW[i] = seen.get(TXT[i]);
+  }
+}
+
+function buildSprites() {
+  const k = 1.12 * S, px = BASE * k, pad = Math.ceil(px * 0.3);
+  sprites = new Map();
+  for (let i = 0; i < N; i++) {
+    const w = TXT[i];
+    if (sprites.has(w)) continue;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    g.font = `${px}px ${FONT}`;
+    c.width = Math.ceil(g.measureText(w).width) + 2 * pad;
+    c.height = Math.ceil(px * 1.5);
+    g.font = `${px}px ${FONT}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = STYLE[i].c;
+    g.fillText(w, c.width / 2, c.height / 2);
+    sprites.set(w, { c, w: c.width / k, h: c.height / k });
+  }
+  halo = document.createElement('canvas'); halo.width = 128; halo.height = 64;
+  const g = halo.getContext('2d'), gr = g.createRadialGradient(64, 32, 0, 64, 32, 64);
+  gr.addColorStop(0, 'rgba(255,246,228,1)'); gr.addColorStop(0.4, 'rgba(255,246,228,.35)'); gr.addColorStop(1, 'rgba(255,246,228,0)');
+  g.setTransform(1, 0, 0, 0.5, 0, 16); g.fillStyle = gr; g.fillRect(0, -32, 128, 128);
+}
+
+function resize() {
+  const iw = window.innerWidth, ih = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const newW = clamp(iw, 1000, 1700), vs = iw / newW, newH = ih / vs;
+  if (heads.length) for (let i = 0; i < N; i++) { X[i] *= newW / W; Y[i] *= newH / H; }
+  cam *= newW / W;
+  W = newW; H = newH; viewScale = vs; S = vs * dpr;
+  cv.width = Math.round(iw * dpr); cv.height = Math.round(ih * dpr);
+  buildSprites();
+}
+
+// ---------------------------------------------------------------- structure
+function resetLinks() {
+  left.fill(-1); right.fill(-1); bond.fill(0);
+  for (const ch of D.init.chains) for (let k = 1; k < ch.length; k++) { right[ch[k - 1]] = ch[k]; left[ch[k]] = ch[k - 1]; }
+  for (const [a, v] of D.init.bonds) bond[a] = v;
+}
+
+function buildChains() {
+  heads.length = 0;
+  for (let i = 0; i < N; i++) if (right[i] < 0) heads.push(i);
+  for (const h of heads) {
+    let i = h, prev = -1, s = 0, n = 0;
+    while (i >= 0) { if (prev >= 0) s += rest(i, prev); headOf[i] = h; arc[i] = s; n++; prev = i; i = left[i]; }
+    clen[h] = n; tailOf[h] = prev;
+  }
+}
+
+function newHead(h, from) {
+  phi[h] = from >= 0 ? phi[from] : gauss() * 0.15;
+  pace[h] = 0.86 + 0.28 * rnd();
+  wph[h] = from >= 0 ? wph[from] : rnd() * 6.28;
+  hvx[h] = from >= 0 ? hvx[from] : CRUISE; hvy[h] = from >= 0 ? hvy[from] : 0;
+  kx[h] = 0; ky[h] = 0; lift[h] = from >= 0 ? lift[from] : 0;
+  zgoal[h] = clamp(Z[h] + (rnd() - 0.5) * 0.5, 0, 1);
+}
+
+function layout() {
+  buildChains();
+  for (const h of heads) {
+    X[h] = rnd() * W + cam; Y[h] = MARGIN + rnd() * (H - MARGIN - FLOOR); Z[h] = rnd();
+    newHead(h, -1); zgoal[h] = rnd();
+    for (let i = left[h], prev = h; i >= 0; prev = i, i = left[i]) { Z[i] = Z[h]; X[i] = X[prev] - rest(i, prev); Y[i] = Y[h]; }
+  }
+  for (let i = 0; i < N; i++) { glow[i] = 0; wave[i] = 0; }
+  ripples = []; sparks = [];
+}
+
+function applyEvent(e, quiet) {
+  const k = e[0];
+  if (k === 's') { bond[e[1]] = e[2]; return; }
+  if (k === 'x') { const a = e[1], b = right[a]; if (b < 0) return; right[a] = -1; left[b] = -1; bond[a] = 0; if (!quiet) onBreak(a, b, 0); return; }
+  const a = e[1], b = e[2], v = e[3];
+  let side = 0;
+  if (k === 'b') {
+    const c = left[b];
+    if (c >= 0) { right[c] = -1; left[b] = -1; bond[c] = 0; side = Y[a] >= Y[b] ? 1 : -1; if (!quiet) onBreak(c, b, side); }
+  }
+  if (!quiet) {  // bring the hunter round the torus to the prey's side
+    const shift = W * Math.round((X[b] - X[a]) / W);
+    if (shift) for (let i = a; i >= 0; i = left[i]) X[i] += shift;
+  }
+  right[a] = b; left[b] = a; bond[a] = v;
+  if (!quiet) onJoin(a, b, v, k === 'b');
+}
+
+function onBreak(a, b, side) {
+  let oh = b, dist = rest(a, b);
+  while (right[oh] >= 0) { dist += rest(oh, right[oh]); oh = right[oh]; }
+  newHead(a, oh);
+  wph[a] = wph[oh] - WK * dist;
+  kx[a] = side ? -44 : -26 - 14 * rnd();
+  ky[a] = side ? -side * 48 : (rnd() - 0.5) * 40;
+  kx[oh] += 10;
+  const mx = (X[a] + X[b]) / 2, my = (Y[a] + Y[b]) / 2, z = Z[b];
+  for (let k = 0; k < 6; k++) { const an = rnd() * 6.28, sp = 30 + 60 * rnd();
+    sparks.push({ x: mx, y: my, z, vx: Math.cos(an) * sp - 20, vy: Math.sin(an) * sp, t: 0 }); }
+  Snd.slack(a, mx, z);
+}
+
+function onJoin(a, b, v, bite) {
+  glow[a] = 1; glow[b] = 1;
+  ripples.push({ i: b, t: 0, c: STYLE[b].c, s: strength(v) });
+  Snd.join(a, b, v, X[b], Z[b], bite);
+}
+
+// ---------------------------------------------------------------- time
+function scheduleTick(k) {
+  const ev = D.ticks[k].ev, xs = [], hs = [], ss = [];
+  for (const e of ev) (e[0] === 'x' ? xs : e[0] === 's' ? ss : hs).push(e);
+  const times = (n, a, b) => Array.from({ length: n }, () => a + (b - a) * rnd()).sort((p, q) => p - q);
+  times(xs.length, 0.03, 0.42).forEach((t, i) => queue.push({ t: k + t, e: xs[i] }));
+  times(hs.length, 0.5, 0.93).forEach((t, i) => {
+    queue.push({ t: k + t, e: hs[i] });
+    chases.push({ t: k + t, a: hs[i][1], b: hs[i][2], bite: hs[i][0] === 'b' });
+  });
+  for (const e of ss) queue.push({ t: k + 0.97, e });
+  density[k] = xs.length + hs.length;
+}
+
+function seek(t) {
+  clearTimeout(restartTimer); fading = false; document.getElementById('fade').classList.remove('on');
+  t = clamp(t, 0, TICKS - 1);
+  resetLinks();
+  const k0 = Math.floor(t);
+  for (let k = 0; k < k0; k++) for (const e of D.ticks[k].ev) applyEvent(e, true);
+  clock = t; sched = k0; queue = []; qi = 0; chases = []; featWord = -1; featAt = -1e9; recent = [];
+  layout();
+}
+
+function advance(dt) {
+  if (!paused && !fading) clock += dt * speed;
+  if (clock >= TICKS) { clock = TICKS - 1e-6; restart(); }
+  while (sched < TICKS && sched <= clock + LOOK) scheduleTick(sched++);
+  while (qi < queue.length && queue[qi].t <= clock) applyEvent(queue[qi++].e, false);
+  if (qi > 2000) { queue = queue.slice(qi); qi = 0; }
+  while (chases.length && chases[0].t <= clock) chases.shift();
+}
+
+function restart() {
+  if (fading) return;
+  fading = true;
+  document.getElementById('fade').classList.add('on');
+  restartTimer = setTimeout(() => seek(0), 2600);
+}
+
+function temperature() {
+  const k = clamp(Math.floor(clock), 0, TICKS - 1), a = D.ticks[k].T, b = D.ticks[Math.min(TICKS - 1, k + 1)].T;
+  return lerp(a, b, clock - k);
+}
+
+// ---------------------------------------------------------------- motion
+function steer() {
+  for (const h of heads) { chased[h] = 0; cvx[h] = cvy[h] = cvz[h] = 0; sep[h] = 0; partner[h] = -1; }
+  const rate = Math.max(speed, 0.25);
+  for (const c of chases) {
+    if (c.t - clock > LOOK) break;
+    const { a, b } = c, ha = headOf[a], hb = headOf[b];
+    if (ha === hb) continue;
+    const sc = dsc(Z[b]), side = Y[a] >= Y[b] ? 1 : -1;
+    const ex = wrap(X[b] - rest(a, b) - X[a]);
+    const ey = Y[b] + (c.bite ? side * 24 * sc : 0) - Y[a];
+    const ez = Z[b] - Z[a];
+    const tau = Math.max((c.t - clock) / rate, 0.4);
+    const wa = c.bite ? 0.85 : 0.65, wb = c.bite ? 0.3 : 0.55;
+    if (!chased[ha]) { chased[ha] = 1; partner[ha] = hb; cvx[ha] = wa * ex / tau; cvy[ha] = wa * ey / tau; cvz[ha] = 0.6 * ez / tau; }
+    if (!chased[hb]) { chased[hb] = 1; partner[hb] = ha; cvx[hb] = -wb * ex / tau; cvy[hb] = -wb * ey / tau; cvz[hb] = -0.4 * ez / tau; }
+  }
+  // text spreads out over the height of the tank: each chain drifts towards the emptier side
+  const BIN = 36, nb = Math.ceil(H / BIN) + 2;
+  if (lanes.length !== nb) lanes = new Float32Array(nb);
+  lanes.fill(0);
+  for (let i = 0; i < N; i++) lanes[clamp(Math.floor(Y[i] / BIN) + 1, 0, nb - 1)] += WW[i] + GAP;
+  for (const h of heads) {
+    const b = clamp(Math.floor((Y[h] + Y[tailOf[h]]) / 2 / BIN) + 1, 1, nb - 2);
+    sep[h] = clamp((lanes[b - 1] - lanes[b + 1]) * 0.025, -16, 16);
+  }
+  // words of different chains at the same depth ease apart, so they don't overprint
+  acc.fill(0);
+  for (let i = 0; i < N; i++) {
+    const hi = headOf[i], zi = Z[i], yi = Y[i], sci = dsc(zi), near = 27 * sci, wi = WW[i] * sci / 2 + 8;
+    for (let j = i + 1; j < N; j++) {
+      const dy = yi - Y[j]; if (dy > near || dy < -near) continue;
+      const hj = headOf[j]; if (hj === hi || partner[hi] === hj) continue;
+      const dz = zi - Z[j]; if (dz > 0.3 || dz < -0.3) continue;
+      const dx = wrap(X[i] - X[j]), reach = wi + WW[j] * dsc(Z[j]) / 2; if (dx > reach || dx < -reach) continue;
+      // whole chains part one way, so two that cross uncross
+      const d = Y[hi] + Y[tailOf[hi]] - Y[hj] - Y[tailOf[hj]], sg = d > 1 ? 1 : d < -1 ? -1 : hi < hj ? 1 : -1;
+      const push = (near - Math.abs(dy)) * sg;
+      acc[hi] += push; acc[hj] -= push;
+      const dp = (dz > 0.01 ? 1 : dz < -0.01 ? -1 : sg) * 0.004;   // and drift to different depths
+      zgoal[hi] = clamp(zgoal[hi] + dp, 0, 1); zgoal[hj] = clamp(zgoal[hj] - dp, 0, 1);
+    }
+  }
+  for (const h of heads) sep[h] += 2.4 * acc[h] / Math.sqrt(clen[h]);
+}
+
+function move(dt) {
+  const agit = 0.5 + 0.9 * tn;
+  let sum = 0, cnt = 0;
+  for (const h of heads) {
+    phi[h] += (-0.5 * phi[h]) * dt + gauss() * 0.55 * agit * Math.sqrt(dt);
+    phi[h] = clamp(phi[h], -0.6, 0.6);
+    wph[h] += (1.6 + 2.6 * tn) * dt;
+    let vx = CRUISE * pace[h] + cvx[h] + kx[h];
+    let vy = CRUISE * Math.sin(phi[h]) * agit + cvy[h] + ky[h];
+    const top = MARGIN, bot = H - FLOOR;
+    if (Y[h] < top) vy += (top - Y[h]) * 1.5; else if (Y[h] > bot) vy -= (Y[h] - bot) * 1.5;
+    vx = clamp(vx, VX_MIN, VX_MAX); vy = clamp(vy, -VY_MAX, VY_MAX);
+    const f = Math.min(1, dt * 3.2);
+    hvx[h] += (vx - hvx[h]) * f; hvy[h] += (vy - hvy[h]) * f;
+    X[h] += hvx[h] * dt; Y[h] += hvy[h] * dt;
+    // making room for neighbours moves the whole chain sideways, level, instead of dragging it by the head
+    lift[h] += (clamp(sep[h], -50, 50) - lift[h]) * f;
+    const rise = (Y[h] < top && lift[h] < 0) || (Y[h] > bot && lift[h] > 0) ? 0 : lift[h] * dt;
+    for (let i = h; i >= 0; i = left[i]) Y[i] += rise;
+    const damp = Math.exp(-1.6 * dt); kx[h] *= damp; ky[h] *= damp;
+    zgoal[h] = clamp(zgoal[h] + gauss() * 0.05 * Math.sqrt(dt), 0, 1);
+    Z[h] = clamp(Z[h] + clamp((zgoal[h] - Z[h]) * 0.4 + cvz[h], -0.6, 0.6) * dt, 0, 1);
+    sum += hvx[h] * clen[h]; cnt += clen[h];
+    // the body trails behind like a streamer in a current
+    const k = dt * 4.2, reach = LUNGE * dt;
+    for (let i = left[h], p = h; i >= 0; p = i, i = left[i]) {
+      let ux = X[i] - X[p], uy = Y[i] - Y[p];
+      const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
+      if (ux > 0) uy += (uy >= 0 ? 1 : -1) * k * 2;   // on the wrong side: swing round
+      ux -= k * (1.5 + ux);
+      const m = Math.hypot(ux, uy) || 1, r = rest(i, p);
+      const ex = X[p] + ux / m * r - X[i], ey = Y[p] + uy / m * r - Y[i], el = Math.hypot(ex, ey);
+      const g = el <= reach ? 1 : reach / el;
+      X[i] += ex * g; Y[i] += ey * g;
+      Z[i] += (Z[p] - Z[i]) * Math.min(1, dt * 7);
+    }
+  }
+  camV += (sum / Math.max(1, cnt) - camV) * Math.min(1, dt * 0.6);
+  cam += camV * dt; wall += dt;
+  const amp = 2.6 + 3.4 * tn, f = Math.min(1, dt * 8);
+  for (let i = 0; i < N; i++) {
+    const h = headOf[i], sc = dsc(Z[i]);
+    wave[i] += (amp * sc * Math.sin(wph[h] - WK * arc[i]) - wave[i]) * f;
+    DX[i] = mod(X[i] - cam, W); DY[i] = Y[i] + wave[i];
+    if (glow[i] > 0) glow[i] = Math.max(0, glow[i] - dt * 0.9);
+  }
+  for (let i = 0; i < N; i++) {
+    const l = left[i], r = right[i];
+    if (l < 0 && r < 0) { ANG[i] = Math.atan(amp * WK * Math.cos(wph[i])) + 0.22 * Math.atan2(hvy[i], hvx[i]); continue; }
+    const p = l >= 0 ? l : i, q = r >= 0 ? r : i;
+    ANG[i] = Math.atan2(DY[q] - DY[p], X[q] - X[p]);
+  }
+}
+
+// ---------------------------------------------------------------- drawing
+const order = Array.from({ length: N }, (_, i) => i);
+const snow = Array.from({ length: 120 }, () => ({ x: rnd(), y: rnd(), z: rnd(), p: rnd() * 6.28 }));
+
+function drawWordAt(i, x, sp, sc, al) {
+  const c = Math.cos(ANG[i]) * sc * S, s = Math.sin(ANG[i]) * sc * S;
+  ctx.setTransform(c, s, -s, c, x * S, DY[i] * S);
+  if (glow[i] > 0.01 || headOf[i] === litHead) {
+    const g = Math.max(glow[i] * 0.55, headOf[i] === litHead ? litAmount : 0);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = g * al;
+    ctx.drawImage(halo, -sp.w * 0.75, -BASE * 1.25, sp.w * 1.5, BASE * 2.5);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = al;
+  ctx.drawImage(sp.c, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+}
+
+let litHead = -1, litAmount = 0;
+
+function draw() {
+  // water
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  const g = ctx.createLinearGradient(0, 0, 0, cv.height), t = tn;
+  g.addColorStop(0, `rgb(${lerp(9, 44, t) | 0},${lerp(22, 19, t) | 0},${lerp(40, 14, t) | 0})`);
+  g.addColorStop(1, `rgb(${lerp(2, 11, t) | 0},${lerp(5, 4, t) | 0},${lerp(11, 3, t) | 0})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.fillStyle = '#fff4dc';
+  for (const p of snow) {
+    const x = mod(p.x * W - cam * (0.15 + 0.6 * p.z) + Math.sin(wall * 0.4 + p.p) * 6, W);
+    const y = mod(p.y * H + wall * (2 + 5 * p.z) + Math.cos(wall * 0.3 + p.p) * 5, H);
+    ctx.globalAlpha = 0.04 + 0.16 * p.z;
+    ctx.beginPath(); ctx.arc(x, y, 0.5 + 1.1 * p.z, 0, 6.3); ctx.fill();
+  }
+  // bonds
+  ctx.lineCap = 'round';
+  for (let i = 0; i < N; i++) {
+    const j = right[i]; if (j < 0) continue;
+    const sc = dsc(Z[i]), st = strength(bond[i]), al = (0.16 + 0.7 * st) * dal(Z[i]);
+    const ii = Math.min(WW[i] * 0.34, 15) * sc, ij = Math.min(WW[j] * 0.34, 15) * sc, drop = BASE * 0.4 * sc;
+    const ci = Math.cos(ANG[i]), si = Math.sin(ANG[i]), cj = Math.cos(ANG[j]), sj = Math.sin(ANG[j]);
+    const xi = DX[i], xj = DX[i] + (X[j] - X[i]);
+    const ax = xi + ci * (WW[i] * sc / 2 - ii) - si * drop, ay = DY[i] + si * (WW[i] * sc / 2 - ii) + ci * drop;
+    const bx = xj - cj * (WW[j] * sc / 2 - ij) - sj * drop, by = DY[j] - sj * (WW[j] * sc / 2 - ij) + cj * drop;
+    const dip = (4 + 0.05 * Math.hypot(bx - ax, by - ay)) * sc;
+    ctx.strokeStyle = bond[i] < M.theta ? '#ff8460' : '#fff0d6';
+    ctx.globalAlpha = al; ctx.lineWidth = (0.6 + 2.0 * st) * sc;
+    for (const off of (bx > W ? [0, -W] : ax < 0 ? [0, W] : [0])) {
+      ctx.beginPath(); ctx.moveTo(ax + off, ay);
+      ctx.quadraticCurveTo((ax + bx) / 2 + off - (si + sj) / 2 * dip, (ay + by) / 2 + (ci + cj) / 2 * dip, bx + off, by);
+      ctx.stroke();
+    }
+  }
+  // words, far to near
+  order.sort((a, b) => Z[a] - Z[b]);
+  for (const i of order) {
+    const sp = sprites.get(TXT[i]), sc = dsc(Z[i]), al = dal(Z[i]), x = DX[i], half = sp.w * sc;
+    drawWordAt(i, x, sp, sc, al);
+    if (x < half) drawWordAt(i, x + W, sp, sc, al); else if (x > W - half) drawWordAt(i, x - W, sp, sc, al);
+  }
+  // rings where bonds form, sparks where they break
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  for (const r of ripples) {
+    const p = r.t / 1.1, i = r.i, sc = dsc(Z[i]);
+    ctx.globalAlpha = (1 - p) * (1 - p) * (0.35 + 0.5 * r.s) * dal(Z[i]);
+    ctx.strokeStyle = r.c; ctx.lineWidth = (0.8 + 1.6 * r.s) * sc;
+    const x = DX[i] - WW[i] * sc / 2 - GAP * sc / 2;
+    for (const off of [0, x < 80 ? W : x > W - 80 ? -W : null]) {
+      if (off === null) continue;
+      ctx.beginPath(); ctx.ellipse(x + off, DY[i], (6 + 44 * p) * sc, (6 + 30 * p) * sc, 0, 0, 6.3); ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = '#ff9a6e'; ctx.lineWidth = 1;
+  for (const s of sparks) {
+    const x = mod(s.x - cam, W), a = 1 - s.t / 0.6;
+    ctx.globalAlpha = a * a * 0.8 * dal(s.z);
+    ctx.beginPath(); ctx.moveTo(x, s.y); ctx.lineTo(x - s.vx * 0.05, s.y - s.vy * 0.05); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function effects(dt) {
+  for (const r of ripples) r.t += dt;
+  ripples = ripples.filter(r => r.t < 1.1);
+  for (const s of sparks) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; }
+  sparks = sparks.filter(s => s.t < 0.6);
+}
+
+// ---------------------------------------------------------------- reading
+const capEl = document.getElementById('caption'), hudEl = document.getElementById('hud');
+const chainOf = w => { let i = w; while (left[i] >= 0) i = left[i]; const ids = []; for (; i >= 0; i = right[i]) ids.push(i); return ids; };
+const meanBond = ids => { let s = 0; for (let k = 0; k < ids.length - 1; k++) s += bond[ids[k]]; return s / Math.max(1, ids.length - 1); };
+
+function pickFeature() {
+  let best = -1, bestScore = -1e9;
+  for (const minLen of [5, 3]) {
+    for (const h of heads) {
+      if (clen[h] < minLen) continue;
+      const ids = chainOf(h), key = ids.map(i => TXT[i]).join(' ');
+      if (recent.includes(key)) continue;
+      const score = meanBond(ids) + 0.12 * Math.min(ids.length, 12);
+      if (score > bestScore) { bestScore = score; best = h; }
+    }
+    if (best >= 0) break;
+  }
+  if (best >= 0) { const ids = chainOf(best); featWord = ids[ids.length >> 1]; recent.push(ids.map(i => TXT[i]).join(' ')); if (recent.length > 6) recent.shift(); }
+  else featWord = -1;
+  featAt = wall;
+}
+
+function reading() {
+  hoverWord = -1;
+  if (mouse) {
+    let best = 26 * 26;
+    for (let i = 0; i < N; i++) {
+      const sc = dsc(Z[i]), dx = Math.max(0, Math.abs(wrap(DX[i] - mouse.x)) - WW[i] * sc / 2), dy = DY[i] - mouse.y;
+      const d = dx * dx + dy * dy;
+      if (d < best) { best = d; hoverWord = i; }
+    }
+  }
+  if (wall - featAt > 11 || (wall - featAt > 2.5 && (featWord < 0 || chainOf(featWord).length < 3))) pickFeature();
+  const w = hoverWord >= 0 ? hoverWord : featWord;
+  litHead = w >= 0 ? headOf[w] : -1;
+  litAmount += ((hoverWord >= 0 ? 0.42 : 0.2) - litAmount) * 0.1;
+  if (w < 0) { capEl.classList.remove('show'); capKey = ''; return; }
+  const ids = chainOf(w), key = ids.join(',') + '|' + ids.map(i => bond[i] < M.theta ? 1 : 0).join('');
+  if (key !== capKey) {
+    capKey = key;
+    capEl.innerHTML = ids.map((i, k) => `<span style="color:${STYLE[i].c}">${TXT[i]}</span>` +
+      (k < ids.length - 1 ? (bond[i] < M.theta ? '<i class="weak">·</i>' : ' ') : '')).join('');
+    capEl.style.fontSize = '';   // a long line shrinks to fit on one row
+    const room = window.innerWidth * 0.92, wide = capEl.scrollWidth;
+    if (wide > room) capEl.style.fontSize = (parseFloat(getComputedStyle(capEl).fontSize) * room / wide) + 'px';
+  }
+  capEl.classList.add('show');
+}
+
+function hud() {
+  const T = temperature(), k = Math.floor(clock), next = D.ticks[Math.min(TICKS - 1, k + 5)].T;
+  const phase = tn > 0.85 ? 'hot' : tn < 0.15 ? 'cold' : next < T ? 'cooling' : 'warming';
+  const season = Math.floor(clock / M.season) + 1, seasons = Math.ceil(TICKS / M.season);
+  hudEl.innerHTML = `${N} words of <i>${M.title}</i> &nbsp;·&nbsp; season ${season} of ${seasons} &nbsp;·&nbsp; ${phase} &nbsp;·&nbsp; ${heads.length} chains`;
+  document.querySelector('#bar .head').style.left = (100 * clock / TICKS) + '%';
+}
+
+// ---------------------------------------------------------------- sound
+// Every word has a note: its colour picks the step of a pentatonic scale, its
+// length the octave (long words are low bells). A bond forming plays its two
+// words in order, and rings longer the stronger it is. A bond breaking is the
+// same note going slack. Heat opens up a drone and a bed of noise.
+const Snd = (() => {
+  let ac = null, on = false, master, dry, send, droneF, droneG, noiseG, voices = 0;
+  const SCALE = [0, 3, 5, 7, 10];
+  const note = i => {
+    const st = STYLE[i], deg = SCALE[Math.floor(mod(st.h, 360) / 72)], len = TXT[i].length;
+    return 146.83 * Math.pow(2, (deg + (len <= 3 ? 24 : len <= 6 ? 12 : 0)) / 12);
+  };
+  const pan = x => clamp((mod(x - cam, W) / W) * 2 - 1, -1, 1) * 0.8;
+  const thin = () => 1 / Math.sqrt(1 + density[Math.min(TICKS, Math.floor(clock))] / 5);
+
+  function init() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = 0;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4;
+    master.connect(comp); comp.connect(ac.destination);
+    dry = ac.createGain(); dry.connect(master);
+    const n = Math.floor(ac.sampleRate * 3.6), ir = ac.createBuffer(2, n, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
+    const conv = ac.createConvolver(); conv.buffer = ir;
+    send = ac.createGain(); send.connect(conv);
+    const wet = ac.createGain(); wet.gain.value = 0.5; conv.connect(wet); wet.connect(master);
+    droneF = ac.createBiquadFilter(); droneF.type = 'lowpass'; droneF.frequency.value = 300; droneF.Q.value = 0.4;
+    droneG = ac.createGain(); droneG.gain.value = 0.1; droneF.connect(droneG); droneG.connect(dry); droneG.connect(send);
+    [[73.42, 'sine', 0.5], [110.0, 'sine', 0.3], [146.83, 'triangle', 0.14], [220.4, 'sine', 0.07]].forEach(([f, type, g], k) => {
+      const o = ac.createOscillator(), og = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+      o.type = type; o.frequency.value = f; o.detune.value = k % 2 ? 4 : -3; og.gain.value = g;
+      l.frequency.value = 0.031 + 0.017 * k; lg.gain.value = g * 0.45; l.connect(lg); lg.connect(og.gain);
+      o.connect(og); og.connect(droneF); o.start(); l.start();
+    });
+    const nb = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0, last = 0; i < nd.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; nd[i] = last * 3.5; }
+    const ns = ac.createBufferSource(), nf = ac.createBiquadFilter(); ns.buffer = nb; ns.loop = true;
+    nf.type = 'bandpass'; nf.frequency.value = 420; nf.Q.value = 0.3;
+    noiseG = ac.createGain(); noiseG.gain.value = 0; ns.connect(nf); nf.connect(noiseG); noiseG.connect(dry); ns.start();
+  }
+
+  function voice(f, vel, dur, p, far, delay, slack) {
+    if (!on || voices > 34 || vel < 0.004) return;
+    const t = ac.currentTime + 0.01 + delay, g = ac.createGain(), pn = ac.createStereoPanner();
+    const d = ac.createGain(), s = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    pn.pan.value = p; d.gain.value = 1 - 0.55 * far; s.gain.value = 0.22 + 0.6 * far;
+    const parts = slack ? [[1, 1, 'triangle']] : [[1, 1, 'sine'], [2, 0.26, 'sine'], [3.01, 0.09, 'sine']];
+    let first = null;
+    for (const [m, a, type] of parts) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = type; og.gain.value = a;
+      o.frequency.setValueAtTime(f * m, t);
+      if (slack) o.frequency.exponentialRampToValueAtTime(f * 0.8, t + dur);
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05); first = first || o;
+    }
+    g.connect(pn); pn.connect(d); d.connect(dry); pn.connect(s); s.connect(send);
+    voices++; first.onended = () => { voices--; pn.disconnect(); };
+  }
+
+  return {
+    get on() { return on; },
+    state: () => ac ? `${ac.state} voices=${voices}` : 'off',
+    toggle() {
+      if (!ac) init();
+      on = !on; ac.resume();
+      master.gain.setTargetAtTime(on ? 0.9 : 0, ac.currentTime, on ? 0.6 : 0.15);
+      return on;
+    },
+    temp(t) {
+      if (!on) return;
+      droneF.frequency.setTargetAtTime(170 + 520 * t, ac.currentTime, 2);
+      droneG.gain.setTargetAtTime(0.12 - 0.04 * t, ac.currentTime, 2);
+      noiseG.gain.setTargetAtTime(0.004 + 0.035 * t, ac.currentTime, 2);
+    },
+    join(a, b, v, x, z, bite) {
+      if (!on) return;
+      const st = strength(v), far = 1 - z, k = thin(), vel = (0.05 + 0.1 * st) * k, dur = 0.5 + 3.2 * st;
+      voice(note(a), vel * 0.55, dur * 0.6, pan(x), far, 0, false);
+      voice(note(b), vel, dur, pan(x), far, 0.075, false);
+    },
+    slack(a, x, z) {
+      if (!on) return;
+      voice(note(a) / 2, 0.05 * thin(), 0.26, pan(x), 1 - z, 0, true);
+    },
+  };
+})();
+
+// ---------------------------------------------------------------- controls
+const bSound = document.getElementById('b-sound'), bSpeed = document.getElementById('b-speed'), bPause = document.getElementById('b-pause');
+const SPEEDS = [0.5, 1, 2, 4, 8];
+const setSpeed = s => { speed = s; bSpeed.textContent = s + '×'; };
+const toggleSound = () => { bSound.textContent = Snd.toggle() ? 'sound on' : 'sound off'; document.getElementById('hint').classList.add('gone'); };
+const togglePause = () => { paused = !paused; bPause.textContent = paused ? 'resume' : 'pause'; };
+bSound.onclick = toggleSound; bPause.onclick = togglePause;
+const hintEl = document.getElementById('hint');
+cv.addEventListener('click', () => { if (!Snd.on) toggleSound(); });
+setTimeout(() => hintEl.classList.add('gone'), 14000);
+bSpeed.onclick = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
+document.getElementById('bar').onclick = e => seek(TICKS * e.clientX / window.innerWidth);
+let idleTimer = 0;
+window.addEventListener('mousemove', e => {
+  mouse = { x: e.clientX / viewScale, y: e.clientY / viewScale };
+  document.body.classList.remove('idle'); clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500);
+});
+document.addEventListener('mouseleave', () => { mouse = null; });
+window.addEventListener('keydown', e => {
+  if (e.key === ' ') { togglePause(); e.preventDefault(); }
+  else if (e.key === 's' || e.key === 'S') toggleSound();
+  else if (e.key === 'ArrowRight') seek(clock + 20);
+  else if (e.key === 'ArrowLeft') seek(clock - 20);
+  else if (e.key === 'ArrowUp') setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed) + 1)]);
+  else if (e.key === 'ArrowDown') setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(speed) - 1)]);
+});
+window.addEventListener('resize', resize);
+
+(function paintBar() {
+  const stops = [];
+  for (let k = 0; k <= 48; k++) {
+    const T = D.ticks[Math.min(TICKS - 1, Math.round(k / 48 * (TICKS - 1)))].T, t = (T - M.tmin) / (M.tmax - M.tmin);
+    stops.push(`rgb(${lerp(70, 230, t) | 0},${lerp(120, 110, t) | 0},${lerp(190, 60, t) | 0}) ${(k / 48 * 100).toFixed(1)}%`);
+  }
+  document.querySelector('#bar .track').style.background = `linear-gradient(to right, ${stops.join(',')})`;
+})();
+
+// ---------------------------------------------------------------- run
+measure(); resize();
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.has('speed')) setSpeed(+hash.get('speed'));
+seek(+hash.get('t') || 0);
+tn = (temperature() - M.tmin) / (M.tmax - M.tmin);
+
+let last = performance.now(), slow = 0, frames = 0, fps = 60;
+function tick(dt) {
+  advance(dt);
+  tn += ((temperature() - M.tmin) / (M.tmax - M.tmin) - tn) * Math.min(1, dt * 2);
+  buildChains(); steer(); move(dt); effects(dt); draw();
+  if (frames++ % 12 === 0) { reading(); hud(); Snd.temp(tn); }
+}
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
+  fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
+  tick(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// for checking the page by hand: aquarium.run(20) plays 20 seconds at once
+window.aquarium = { seek, run: sec => { for (let k = 0; k < sec * 60; k++) tick(1 / 60); }, state: () => ({ clock: +clock.toFixed(2), chains: heads.length, fps: Math.round(fps), sound: Snd.state(),
+  longest: Math.max(...heads.map(h => clen[h])), caption: capEl.textContent, W, H: Math.round(H) }) };
+})();
+</script>
+</body></html>

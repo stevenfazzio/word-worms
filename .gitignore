@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.ruff_cache/
+.DS_Store
+
+# built on first run: bond calibration, word tables, run logs
+cache/
+
+# downloaded by NLTK on first run
+data/nltk/
+
+# pages the experiment scripts generate
+experiments/out/

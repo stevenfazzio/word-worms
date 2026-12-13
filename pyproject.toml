@@ -1,0 +1,15 @@
+[project]
+name = "word-worms"
+description = "An artificial-life tank whose creatures are strings of words, held together by how well a language model thinks they follow."
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "nltk>=3.10.4",
+    "pandas>=3.1.2",
+    "plotly>=7.2.0",
+    "pyarrow>=26.0.1",
+    "scipy>=1.17.1",
+    "torch>=2.15.0",
+    "transformers>=5.27.1",
+    "wordfreq>=3.1.1",
+]
