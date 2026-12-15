@@ -91,9 +91,9 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 
 | | |
 |---|---|
-| scroll, `+` `-` | zoom |
+| scroll, pinch, `+` `-` | zoom |
 | drag, arrow keys | look around |
-| click a worm | follow it |
+| click or tap a worm | follow it |
 | `A` | drift from worm to worm |
 | `Esc` | stop following |
 | `0` | whole tank |
@@ -188,7 +188,8 @@ spit; 23 tails were torn off for every hundred chases.
 - **Speed.** On an Apple Silicon Mac the model keeps up even at 4×, typically
   answering a taste in 25 ms at 1× and under 0.2 s at 4×. A slower machine will
   have worms holding meals in their mouths for longer, and old joints being
-  measured again later. No real phone has been tried.
+  measured again later. It has been opened on one phone, a Pixel 8, but not timed
+  there.
 - **Browsers.** Checked in Chromium and in WebKit, the engine Safari uses.
   Firefox ran it about 20 times slower, but only a test build of it was tried,
   and that build had its optimising compiler missing.

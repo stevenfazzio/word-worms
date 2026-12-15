@@ -30,7 +30,7 @@
   #sub b { font-weight: 500; letter-spacing: .04em; text-transform: none;
     font: italic 13px "Iowan Old Style", Palatino, Georgia, serif; }
   #map { position: fixed; right: 14px; top: 14px; width: 168px; height: 116px; border: 1px solid #1d2a36;
-    background: rgba(5,9,15,.8); cursor: pointer; }
+    background: rgba(5,9,15,.8); cursor: pointer; touch-action: none; }
 </style>
 </head>
 <body>
@@ -526,7 +526,8 @@
   }
 
   // ---------------------------------------------------------------- controls
-  let paused = false, speed = 1, dragging = null, moved = 0;
+  let paused = false, speed = 1, moved = 0;
+  if (window.matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'pinch to zoom · drag to look around · tap a worm to follow it';
   const hideHint = () => { $('hint').style.opacity = 0; };
   setTimeout(hideHint, 16000);
   canvas.addEventListener('wheel', (e) => {
@@ -534,23 +535,38 @@
     zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0016)));
     hideHint();
   }, { passive: false });
+  // one pointer drags, two pinch; a press that hardly moves is a click on what is under it
+  const down = new Map();                  // pointer id -> where it is now
+  const pinch = () => { const [a, b] = down.values(); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+  const slop = (e) => (e.pointerType === 'touch' ? 12 : 4);
   canvas.addEventListener('pointerdown', (e) => {
-    dragging = { x: e.clientX, y: e.clientY }; moved = 0;
+    if (down.size === 2) return;
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = down.size === 1 ? 0 : Infinity;    // two fingers are never a click
     canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (dragging) {
-      const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
-      moved += Math.abs(dx) + Math.abs(dy);
-      if (moved > 4) { followChain(null, false); cam.x -= dx / cam.z; cam.y -= dy / cam.z; hover = null; }
-      dragging.x = e.clientX; dragging.y = e.clientY;
-    } else hover = pick(e.clientX, e.clientY);
+    const at = down.get(e.pointerId);
+    if (!at) { if (!down.size) hover = pick(e.clientX, e.clientY); return; }
+    const dx = e.clientX - at.x, dy = e.clientY - at.y, was = down.size === 2 ? pinch() : null;
+    at.x = e.clientX; at.y = e.clientY;
+    if (was) {                             // the water under the fingers stays under them
+      const is = pinch();
+      if (!follow.id) { cam.x -= (is.x - was.x) / cam.z; cam.y -= (is.y - was.y) / cam.z; }
+      zoomAt(is.x, is.y, is.d / was.d);
+      hideHint();
+      return;
+    }
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > slop(e)) { followChain(null, false); cam.x -= dx / cam.z; cam.y -= dy / cam.z; hover = null; }
   });
-  canvas.addEventListener('pointerup', (e) => {
+  function lift(e) {
+    if (!down.delete(e.pointerId) || down.size) return;
     canvas.classList.remove('drag');
-    if (dragging && moved <= 4) { followChain(pick(e.clientX, e.clientY), false); hideHint(); }
-    dragging = null;
-  });
+    if (e.type === 'pointerup' && moved <= slop(e)) { followChain(pick(e.clientX, e.clientY), false); hideHint(); }
+  }
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('pointerleave', () => { hover = null; });
   function setSpeed(s) { speed = clamp(s, 0.5, 4); }
   window.addEventListener('keydown', (e) => {
