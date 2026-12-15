@@ -59,6 +59,11 @@ Until the model arrives, eggs hatch and worms swim, but they want nothing and ca
 taste. The page also loads ONNX Runtime Web, the library that runs the model, from
 the jsDelivr CDN.
 
+A host may let browsers reuse a file for some minutes (GitHub Pages says ten), so after an
+update a visitor could hold some old files and some new. The page therefore asks for each
+file by build, a short code that changes with the code here, and loads itself again if it
+turns out to be the old one.
+
 The public tank is that folder on GitHub Pages, served from the `gh-pages` branch.
 To update it, build the folder again and replace the branch with a single commit, so
 old copies of the model do not pile up:

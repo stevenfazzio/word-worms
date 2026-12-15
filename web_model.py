@@ -27,6 +27,7 @@ chip every step has a fixed cost: the second answers the tank about twice as fas
 """
 
 import functools
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -218,6 +219,12 @@ def build(model_name: str, path: Path) -> None:
     part = path.with_suffix(".part")  # so an interrupted build leaves nothing behind
     onnx.save(proto, part)
     part.rename(path)
+
+
+@functools.cache
+def version(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha1").hexdigest()[:10]
 
 
 @functools.cache

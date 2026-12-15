@@ -37,7 +37,6 @@ import argparse
 import hashlib
 import json
 import random
-import shutil
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -73,6 +72,12 @@ TYPES = {
 MODEL = "HuggingFaceTB/SmolLM2-135M"
 FALLBACK = "EleutherAI/pythia-31m"
 PIECE = 48_000_000  # bytes of a model in one file: GitHub takes none over 100 MB
+# changes with the code, so that a browser never runs files of two versions together
+BUILD = hashlib.sha1(
+    b"".join(
+        (ROOT / f).read_bytes() for f in (*PAGE.values(), "tank.py", "web_model.py")
+    )
+).hexdigest()[:10]
 KEEP = ",.;:!?"
 # family 0 is every capitalised word (the living); 1 is the largest lowercase family
 FAMILY_COLORS = ["#f4c653", "#8e9aa6", "#55c8d8", "#b596f7", "#f283b6", "#6fd38d"]
@@ -91,6 +96,12 @@ def printed(s: dict) -> list[tuple[str, str]]:
         kind = "stop" if any(c in ".!?" for c in p) else "soft" if p else ""
         out.append((w + p, kind))
     return out
+
+
+def page_file(name: str) -> bytes:
+    """One of the page's own files; the page itself is told which build it is."""
+    body = (ROOT / PAGE[name]).read_bytes()
+    return body.replace(b"BUILD_ID", BUILD.encode()) if name == "index.html" else body
 
 
 class Bonds:
@@ -414,14 +425,16 @@ class Tank:
             if self._page_json is None:
                 if not self.web_model.exists():
                     web_model.build(self.model_name, self.web_model)
+                version = web_model.version(self.web_model)
                 page = self.init | {
+                    "build": BUILD,
                     "text": self.text,
                     "texts": [
                         {"id": t, "title": TITLES[t], "credit": CREDITS[t]}
                         for t in TEXTS
                     ],
                     "model": {
-                        "files": list(self.pieces()),
+                        "files": [f"{name}?v={version}" for name in self.pieces()],
                         "bytes": self.web_model.stat().st_size,
                         "gpu": self.gpu,
                         "largest": web_model.largest(self.web_model),
@@ -702,8 +715,8 @@ def write_site(out: Path, tanks, small, default: str) -> None:
         old.unlink()
     for name, tank in words_files(tanks, small, default).items():
         (out / name).write_bytes(tank.page_json(bool(small) and tank.gpu))
-    for name, source in PAGE.items():
-        shutil.copy(ROOT / source, out / name)
+    for name in PAGE:
+        (out / name).write_bytes(page_file(name))
     for of_text in filter(None, (tanks, small)):
         tank = of_text[default]
         for name in tank.pieces():
@@ -739,8 +752,7 @@ def make_handler(tanks: dict[str, Tank], small: dict[str, Tank], default: str):
                         return self._send(t.piece(name), TYPES[".onnx"])
                 self._send(b"not found", "text/plain", 404)
             elif name in PAGE:
-                f = ROOT / PAGE[name]
-                self._send(f.read_bytes(), TYPES[f.suffix])
+                self._send(page_file(name), TYPES[Path(name).suffix])
             else:
                 self._send(b"not found", "text/plain", 404)
 

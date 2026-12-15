@@ -61,7 +61,7 @@
 <div class="hud" id="stats"></div>
 <div class="hud" id="ctl"></div>
 <canvas id="map" width="336" height="232"></canvas>
-<script src="tank_sim.js"></script>
+<script src="tank_sim.js?v=BUILD_ID"></script>
 <script>
 (async function () {
   'use strict';
@@ -93,12 +93,24 @@
   // the address can name a text (?text=moby_dick); one there is no tank for is ignored
   const wanted = address.get('text');
   const files = () => (small ? ['small', 'tank'] : ['tank']).flatMap((s) => (wanted ? [`${s}_${encodeURIComponent(wanted)}.json`] : []).concat(`${s}.json`));
+  // A web host lets browsers keep each file for a while, so after an update some could be old
+  // and some new. Files are asked for by build (tank.py fills it in), and a page that is itself
+  // the old one finds words of another build and loads again, once.
+  const BUILD = 'BUILD_ID';
+  const outdated = (build) => {
+    try {
+      if (build === BUILD || sessionStorage.getItem('word-worms: build') === build) return false;
+      sessionStorage.setItem('word-worms: build', build);
+      return true;
+    } catch { return false; }
+  };
   let init, names = files();
   for (;;) {
     try {
-      const res = await fetch(names[0]);
+      const res = await fetch(`${names[0]}?v=${BUILD}`);
       if (res.status === 404 && names.length > 1) { names.shift(); continue; }
       init = await res.json();
+      if (outdated(init.build)) { location.reload(); return; }
       if (!small && !fits(init.model)) { small = true; names = files(); continue; }
       break;
     } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
@@ -220,7 +232,7 @@
   // ---------------------------------------------------------------- the language model
   // It runs in a worker (tank_worker.js). Until it has loaded, eggs hatch and worms
   // swim, but they want nothing and taste nothing; what they would ask waits in line.
-  const model = new Worker('tank_worker.js', { type: 'module' }), asked = new Map();
+  const model = new Worker(`tank_worker.js?v=${BUILD}`, { type: 'module' }), asked = new Map();
   let modelReady = false, modelMsg = 'waking the language model…', lastPump = 0, askId = 0;
   model.onmessage = ({ data: m }) => {
     if (m.id) { asked.get(m.id)(m); asked.delete(m.id); }
