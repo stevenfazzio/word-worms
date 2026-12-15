@@ -5,8 +5,8 @@ run of text held together by how strongly a small language model expects each
 word to follow the ones before it. Worms swim, smell, hunt, eat and starve;
 they break where the language is least coherent. You watch; nothing is played.
 
-**Watch it: <https://stevenfazzio.com/word-worms/>** (a 61 MB download the first
-time)
+**Watch it: <https://stevenfazzio.com/word-worms/>** (a 269 MB download the first
+time, or 61 MB where the smaller model runs)
 
 ![A still from the tank](docs/tank_still.jpg)
 
