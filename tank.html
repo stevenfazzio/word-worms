@@ -21,8 +21,8 @@
   #ctl { top: 138px; right: 14px; pointer-events: auto; cursor: pointer; text-align: right; }
   #msg { top: 45%; left: 0; right: 0; text-align: center; font-size: 13px; color: #c9b08a; }
   #capbox { position: fixed; left: 0; right: 0; bottom: 40px; text-align: center; pointer-events: none;
-    background: linear-gradient(to top, rgba(4,7,12,.82), rgba(4,7,12,0)); padding: 46px 0 6px; }
-  #cap { display: inline-block; white-space: nowrap; color: #e9e4d8; transform-origin: 50% 100%;
+    background: linear-gradient(to top, rgba(4,7,12,.82), rgba(4,7,12,0)); padding: 46px 4% 6px; }
+  #cap { text-wrap: balance; color: #e9e4d8;
     font: 21px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   #cap .weak { color: #ff8460; }
   #cap .gut { color: #7f8c96; font-style: italic; }
@@ -503,11 +503,7 @@
     }
     if (html + sub !== capShown) {
       capShown = html + sub;
-      const cap = $('cap');
-      cap.innerHTML = html; $('sub').innerHTML = sub;
-      cap.style.transform = '';
-      const fit = (W * 0.92) / (cap.scrollWidth || 1);
-      if (fit < 1) cap.style.transform = `scale(${fit})`;
+      $('cap').innerHTML = html; $('sub').innerHTML = sub;
     }
   }
 
