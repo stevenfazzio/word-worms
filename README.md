@@ -5,6 +5,9 @@ run of text held together by how strongly a small language model expects each
 word to follow the ones before it. Worms swim, smell, hunt, eat and starve;
 they break where the language is least coherent. You watch; nothing is played.
 
+**Watch it: <https://stevenfazzio.com/word-worms/>** (a 61 MB download the first
+time)
+
 ![A still from the tank](docs/tank_still.jpg)
 
 The subject is natural language and artificial life. The words happen to come
@@ -48,6 +51,14 @@ uv run python tank.py --site site
 A visitor downloads the model once. Until it arrives, eggs hatch and worms swim,
 but they want nothing and cannot taste. The page also loads ONNX Runtime Web, the
 library that runs the model, from the jsDelivr CDN (about 3 MB).
+
+The public tank is that folder on GitHub Pages, served from the `gh-pages` branch.
+To update it, build the folder again and replace the branch with a single commit, so
+old copies of the model do not pile up:
+
+```bash
+touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=site add -A -f . && git push --force origin "$(git commit-tree "$(git write-tree)" -m "Publish the tank"):refs/heads/gh-pages"; rm -f "$GIT_INDEX_FILE"; unset GIT_INDEX_FILE
+```
 
 ## What you are looking at
 
