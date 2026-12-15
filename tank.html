@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Word tank</title>
+<title>Word worms</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; height: 100%; background: #04070c; overflow: hidden; color: #b9c4cc;
@@ -36,7 +36,7 @@
 <body>
 <canvas id="c"></canvas>
 <div class="hud" id="side">
-  <div id="title">Word tank</div>
+  <div id="title">Word worms</div>
   <div id="legend"></div>
   <div id="hint">scroll to zoom · drag to look around · click a worm to follow it · A drifts from worm to worm · T hides the water's colours · L hides the key</div>
 </div>
@@ -69,7 +69,7 @@
   // colour is scent: a first word is the colour of how it smells, a worm's body the colour of what it wants
   const FAM = init.families.map((f) => f.color);
   const PALE = '#f6f2e8', DIM = '#8792a0', UNSURE = '#c5cad0', EMBER = '#ff8460';
-  $('title').textContent = `Word tank · ${init.inst.length.toLocaleString()} words of ${init.meta.title}`;
+  $('title').textContent = `Word worms · ${init.inst.length.toLocaleString()} words of ${init.meta.title}`;
   $('legend').innerHTML = '<div class="note">a body is the colour of what it wants next</div>' +
     init.families.map((f, i) => `<div class="row"><span class="sw" style="background:${f.color}"></span>${f.words.slice(0, 5).join(' · ')}` +
       (i === 0 ? ' <span class="note">&nbsp;a capital: alive</span>' : '') + '</div>').join('');
