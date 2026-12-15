@@ -17,12 +17,17 @@ that follows them. The simulation needs the model for two things:
           much likelier the meal is after those words than after a typical
           stretch of text.
 
-The page answers both itself. This server answers them too, with the same
+There are two models. The page runs --model on the graphics chip where it can, and
+--fallback on the CPU where it cannot. A bond scale and word tables belong to one
+model, so each has its own.
+
+The page answers both questions itself. This server answers them too, with the same
 arithmetic in PyTorch, for the scripts that measure the tank without a browser:
 
-GET  /            the page, its scripts and the model file
+GET  /            the page, its scripts and the model, in pieces
 GET  /tank_<text>.json   one text's /init, and the tables the page scores with
 GET  /tank.json   the same for the text the page opens on (--text)
+GET  /small_<text>.json, /small.json   the same again for the fallback model
 GET  /init        that text's words, their scent vectors and scent families
 POST /batch       {"crave": [[word, ...], ...], "taste": [[[L...], [R...]], ...]}
                -> {"crave": [{"a": [...], "x": [...]}, ...], "taste": [bond, ...]}
@@ -65,7 +70,9 @@ TYPES = {
     ".json": "application/json",
     ".onnx": "application/octet-stream",
 }
-MODEL = "EleutherAI/pythia-31m"
+MODEL = "HuggingFaceTB/SmolLM2-135M"
+FALLBACK = "EleutherAI/pythia-31m"
+PIECE = 48_000_000  # bytes of a model in one file: GitHub takes none over 100 MB
 KEEP = ",.;:!?"
 # family 0 is every capitalised word (the living); 1 is the largest lowercase family
 FAMILY_COLORS = ["#f4c653", "#8e9aa6", "#55c8d8", "#b596f7", "#f283b6", "#6fd38d"]
@@ -342,7 +349,7 @@ def load_scorer(model: str) -> Scorer:
 
 
 class Tank:
-    lock = threading.Lock()  # every text's tank shares one model
+    lock = threading.Lock()  # tanks share their models
 
     def __init__(
         self,
@@ -381,24 +388,45 @@ class Tank:
             self.bonds.pmi([((), (w,)) for w in self.vocab])
             np.save(fpath, np.array([self.bonds.first[w] for w in self.vocab]))
         self.bonds.first.update(zip(self.vocab, np.load(fpath)))
-        self.model_name, self.web_model = model, CACHE / f"{slug}.onnx"
+        self.model_name, self.gpu = model, web_model.on_gpu(model)
+        self.web_model = CACHE / f"{slug}{'-compact' if self.gpu else ''}.onnx"
         self._page_json = None
 
-    def page_json(self) -> bytes:
+    def pieces(self) -> dict[str, tuple[int, int]]:
+        """The files the model is sent in: the name of each, and the bytes it holds."""
+        size = self.web_model.stat().st_size
+        return {
+            f"{self.web_model.name}.{i + 1}": (a, min(a + PIECE, size))
+            for i, a in enumerate(range(0, size, PIECE))
+        }
+
+    def piece(self, name: str) -> bytes:
+        a, b = self.pieces()[name]
+        with self.web_model.open("rb") as f:
+            f.seek(a)
+            return f.read(b - a)
+
+    def page_json(self, fallback: bool = False) -> bytes:
         """The tank's words and, beyond them, what the page needs to answer as `batch`
-        does. The model file is made the first time a page asks."""
+        does; `fallback` says whether there is a smaller model to turn to. The model
+        file is made the first time a page asks."""
         with self.lock:
             if self._page_json is None:
                 if not self.web_model.exists():
                     web_model.build(self.model_name, self.web_model)
-                size = self.web_model.stat().st_size
                 page = self.init | {
                     "text": self.text,
                     "texts": [
                         {"id": t, "title": TITLES[t], "credit": CREDITS[t]}
                         for t in TEXTS
                     ],
-                    "model": {"file": self.web_model.name, "bytes": size},
+                    "model": {
+                        "files": list(self.pieces()),
+                        "bytes": self.web_model.stat().st_size,
+                        "gpu": self.gpu,
+                        "largest": web_model.largest(self.web_model),
+                        "fallback": fallback,
+                    },
                     "score": self._score(),
                 }
                 self._page_json = json.dumps(page, separators=(",", ":")).encode()
@@ -656,27 +684,35 @@ class Tank:
             )
 
 
-def words_files(tanks: dict[str, Tank], default: str) -> dict[str, Tank]:
-    """The name each text's words are served under. The page asks for tank.json unless
-    its address names a text."""
-    return {"tank.json": tanks[default]} | {
-        f"tank_{text}.json": tank for text, tank in tanks.items()
-    }
+def words_files(tanks, small, default: str) -> dict[str, Tank]:
+    """The name each tank's words are served under. The page asks for tank.json unless
+    its address names a text, and for small.json where it needs the fallback model."""
+    out = {}
+    for stem, of_text in (("tank", tanks), ("small", small)):
+        if of_text:
+            out[f"{stem}.json"] = of_text[default]
+            out |= {f"{stem}_{text}.json": tank for text, tank in of_text.items()}
+    return out
 
 
-def write_site(out: Path, tanks: dict[str, Tank], default: str) -> None:
+def write_site(out: Path, tanks, small, default: str) -> None:
     """Everything the page loads, in one folder."""
     out.mkdir(parents=True, exist_ok=True)
-    for name, tank in words_files(tanks, default).items():
-        (out / name).write_bytes(tank.page_json())
+    for old in out.glob("*.onnx*"):  # a model no longer used would still be published
+        old.unlink()
+    for name, tank in words_files(tanks, small, default).items():
+        (out / name).write_bytes(tank.page_json(bool(small) and tank.gpu))
     for name, source in PAGE.items():
         shutil.copy(ROOT / source, out / name)
-    web = tanks[default].web_model
-    shutil.copy(web, out / web.name)
+    for of_text in filter(None, (tanks, small)):
+        tank = of_text[default]
+        for name in tank.pieces():
+            (out / name).write_bytes(tank.piece(name))
 
 
-def make_handler(tanks: dict[str, Tank], default: str):
-    tank, words = tanks[default], words_files(tanks, default)
+def make_handler(tanks: dict[str, Tank], small: dict[str, Tank], default: str):
+    tank, words = tanks[default], words_files(tanks, small, default)
+    models = [of_text[default] for of_text in (tanks, small) if of_text]
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, body: bytes, ctype: str, code: int = 200) -> None:
@@ -690,13 +726,18 @@ def make_handler(tanks: dict[str, Tank], default: str):
         def do_GET(self):
             name = self.path.split("?")[0].lstrip("/") or "index.html"
             if name in words:
-                self._send(words[name].page_json(), TYPES[".json"])
+                asked = words[name]
+                body = asked.page_json(bool(small) and asked.gpu)
+                self._send(body, TYPES[".json"])
             elif name == "init":
                 self._send(json.dumps(tank.init).encode(), TYPES[".json"])
             elif name == "stats":
                 self._send(json.dumps(tank.stats).encode(), TYPES[".json"])
-            elif name == tank.web_model.name:
-                self._send(tank.web_model.read_bytes(), TYPES[".onnx"])
+            elif ".onnx." in name:
+                for t in models:
+                    if t.web_model.exists() and name in t.pieces():
+                        return self._send(t.piece(name), TYPES[".onnx"])
+                self._send(b"not found", "text/plain", 404)
             elif name in PAGE:
                 f = ROOT / PAGE[name]
                 self._send(f.read_bytes(), TYPES[f.suffix])
@@ -719,6 +760,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model", default=MODEL, help="a Hugging Face causal LM")
     ap.add_argument(
+        "--fallback",
+        default=FALLBACK,
+        help="the one for browsers that cannot run --model, or none",
+    )
+    ap.add_argument(
         "--text",
         default="frankenstein",
         choices=list(TEXTS),
@@ -740,21 +786,27 @@ def main():
         help="write the tank to a folder that any web host can serve, then exit",
     )
     args = ap.parse_args()
-    scorer = load_scorer(args.model)
-    tanks = {
-        t: Tank(scorer, args.model, t, args.n_words, args.channels, args.seed)
-        for t in TEXTS
-    }
+    if args.fallback != "none" and web_model.on_gpu(args.fallback):
+        ap.error(f"{args.fallback} would need the graphics chip too")
+
+    def tanks_on(model):
+        scorer = load_scorer(model)
+        shape = (args.n_words, args.channels, args.seed)
+        return {t: Tank(scorer, model, t, *shape) for t in TEXTS}
+
+    tanks, small = tanks_on(args.model), {}
+    if args.fallback not in ("none", args.model) and tanks[args.text].gpu:
+        small = tanks_on(args.fallback)
     if args.build_only:
         tanks[args.text].describe(args.text, args.n_words, args.seed)
     if args.site:
-        write_site(args.site, tanks, args.text)
+        write_site(args.site, tanks, small, args.text)
         size = sum(f.stat().st_size for f in args.site.iterdir()) / 1e6
         print(f"wrote {args.site}: {size:.0f} MB")
     if args.build_only or args.site:
         return
     server = ThreadingHTTPServer(
-        ("127.0.0.1", args.port), make_handler(tanks, args.text)
+        ("127.0.0.1", args.port), make_handler(tanks, small, args.text)
     )
     print(f"tank ready at http://127.0.0.1:{args.port}", flush=True)
     server.serve_forever()

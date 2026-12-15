@@ -18,15 +18,24 @@ are stored at half precision, which halves the download, and widened when loaded
 It is made here rather than fetched ready-made: the browser build of pythia-31m on
 Hugging Face (Xenova/pythia-31m) holds different weights from EleutherAI's model, so
 a bond scale measured on one is wrong for the other.
+
+There are two ways to write that file. `export` lets PyTorch do it, for any model, and
+the page runs the result on the CPU. `compact` writes Llama-style models out by hand
+with ONNX Runtime's combined operators. Both give the same numbers, but for
+SmolLM2-135M the first takes some 2,600 steps and the second 467, and on a graphics
+chip every step has a fixed cost: the second answers the tank about twice as fast.
 """
 
+import functools
 from pathlib import Path
 
 import numpy as np
 import onnx
 import torch
 from onnx import TensorProto, helper, numpy_helper
-from transformers import AutoModelForCausalLM
+from transformers import AutoConfig, AutoModelForCausalLM
+
+LONGEST = 256  # tokens in a sequence
 
 
 class Asked(torch.nn.Module):
@@ -64,8 +73,7 @@ def strip(proto) -> None:
         x.ClearField("doc_string")
 
 
-def build(model_name: str, path: Path) -> None:
-    model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.float32)
+def export(model):
     ids = torch.randint(5, 500, (3, 7))  # an example; only its shape matters
     at, target = torch.tensor([2, 9, 11, 20, 5]), torch.tensor([5, 6, 7, 8, 9])
     dim = torch.export.Dim
@@ -79,7 +87,7 @@ def build(model_name: str, path: Path) -> None:
         input_names=["ids", "at", "target", "cols"],
         output_names=["tail", "rows"],
         dynamic_shapes=(
-            {0: dim("batch", min=1), 1: dim("length", min=2, max=256)},
+            {0: dim("batch", min=1), 1: dim("length", min=2, max=LONGEST)},
             asked,
             asked,
             {0: dim("cols", min=1)},
@@ -89,6 +97,131 @@ def build(model_name: str, path: Path) -> None:
     halve(proto)
     strip(proto)
     onnx.checker.check_model(proto)
+    return proto
+
+
+def on_gpu(model_name: str) -> bool:
+    """Whether the page runs this model on the graphics chip: whether `compact` can
+    write it, which takes a plain Llama."""
+    c = AutoConfig.from_pretrained(model_name)
+    rope = getattr(c, "rope_parameters", None) or {}
+    return (
+        c.model_type == "llama"
+        and c.hidden_act == "silu"
+        and not c.attention_bias
+        and not c.mlp_bias
+        and rope.get("rope_type", "default") == "default"
+        and c.head_dim * c.num_attention_heads == c.hidden_size
+    )
+
+
+def compact(model):
+    c, sd = model.config, {k: v.numpy() for k, v in model.state_dict().items()}
+    nodes, inits = [], []
+
+    def const(name, a):
+        inits.append(numpy_helper.from_array(np.asarray(a), name))
+        return name
+
+    def op(kind, inputs, out, domain="", **attrs):
+        nodes.append(helper.make_node(kind, inputs, [out], out, domain=domain, **attrs))
+        return out
+
+    def norm(x, name, out):
+        return op(
+            "SimplifiedLayerNormalization",
+            [x, const(name, sd[name])],
+            out,
+            axis=-1,
+            epsilon=c.rms_norm_eps,
+            stash_type=1,
+        )
+
+    def linear(x, name, out):
+        return op("MatMul", [x, const(name, sd[name].T)], out)
+
+    turn = np.outer(np.arange(LONGEST), model.model.rotary_emb.inv_freq.double())
+    const("cos", np.cos(turn).astype(np.float32))
+    const("sin", np.sin(turn).astype(np.float32))
+    const("first", np.array([0]))
+    const("second", np.array(1))
+    const("one", np.array([1]))
+    const("flat", np.array([-1, c.hidden_size]))
+    # attention wants the length, and each row's last position; none is padded, because
+    # padding on the right is never seen
+    op("Shape", ["ids"], "shape")
+    op("Gather", ["shape", "second"], "length64")
+    op("Cast", ["length64"], "length", to=TensorProto.INT32)
+    op("Sub", ["length64", "second"], "end64")
+    op("Cast", ["end64"], "end", to=TensorProto.INT32)
+    op("Gather", ["shape", "first"], "batch")
+    op("Expand", ["end", "batch"], "ends")
+
+    words = "model.embed_tokens.weight"
+    x = op("Gather", [const(words, sd[words]), "ids"], "embedded")
+    for i in range(c.num_hidden_layers):
+        at, to = f"model.layers.{i}.", f"layer{i}_"
+        h = norm(x, at + "input_layernorm.weight", to + "norm1")
+        qkv = [linear(h, f"{at}self_attn.{k}_proj.weight", to + k) for k in "qkv"]
+        h = op(
+            "GroupQueryAttention",
+            [*qkv, "", "", "ends", "length", "cos", "sin"],
+            to + "attention",
+            domain="com.microsoft",
+            num_heads=c.num_attention_heads,
+            kv_num_heads=c.num_key_value_heads,
+            do_rotary=1,
+        )
+        h = linear(h, at + "self_attn.o_proj.weight", to + "o")
+        x = op("Add", [x, h], to + "mid")
+        h = norm(x, at + "post_attention_layernorm.weight", to + "norm2")
+        gate = linear(h, at + "mlp.gate_proj.weight", to + "gate")
+        gate = op("Mul", [gate, op("Sigmoid", [gate], to + "sigmoid")], to + "silu")
+        h = op("Mul", [gate, linear(h, at + "mlp.up_proj.weight", to + "up")], to + "h")
+        h = linear(h, at + "mlp.down_proj.weight", to + "down")
+        x = op("Add", [x, h], to + "out")
+    x = op("Reshape", [norm(x, "model.norm.weight", "normed"), "flat"], "places")
+    x = op("Gather", [x, "at"], "wanted")
+    if not c.tie_word_embeddings:
+        words = const("lm_head.weight", sd["lm_head.weight"])
+    op("LogSoftmax", [op("Gemm", [x, words], "logits", transB=1)], "logprobs", axis=-1)
+    op("Unsqueeze", ["target", "one"], "target2")
+    op("GatherElements", ["logprobs", "target2"], "tail2", axis=1)
+    op("Squeeze", ["tail2", "one"], "tail")
+    op("Gather", ["logprobs", "cols"], "rows", axis=1)
+
+    def info(name, kind, *shape):
+        return helper.make_tensor_value_info(name, kind, shape)
+
+    whole, real = TensorProto.INT64, TensorProto.FLOAT
+    graph = helper.make_graph(
+        nodes,
+        "tank",
+        [
+            info("ids", whole, "batch", "length"),
+            info("at", whole, "asked"),
+            info("target", whole, "asked"),
+            info("cols", whole, "cols"),
+        ],
+        [info("tail", real, "asked"), info("rows", real, "asked", "cols")],
+        inits,
+    )
+    opsets = [helper.make_opsetid("", 18), helper.make_opsetid("com.microsoft", 1)]
+    proto = helper.make_model(graph, opset_imports=opsets, ir_version=10)
+    halve(proto)
+    return proto  # onnx's own checker does not know the combined operators
+
+
+def build(model_name: str, path: Path) -> None:
+    model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.float32)
+    proto = (compact if on_gpu(model_name) else export)(model.eval())
     part = path.with_suffix(".part")  # so an interrupted build leaves nothing behind
     onnx.save(proto, part)
     part.rename(path)
+
+
+@functools.cache
+def largest(path: Path) -> int:
+    """The bytes the biggest weight fills once widened: one buffer has to hold it."""
+    graph = onnx.load(path, load_external_data=False).graph
+    return max(4 * int(np.prod(t.dims)) for t in graph.initializer)

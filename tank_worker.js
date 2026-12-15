@@ -6,15 +6,18 @@
 //           log P(R | L) - log P(R), less what a short window shifts it by
 //
 // This is the arithmetic of Bonds.score in tank.py. The tables it starts from are made
-// there, once, and come with the tank's words ("score").
+// there, once, and come with the tank's words ("score"). The larger model runs on the
+// graphics chip (WebGPU), the smaller one on a CPU thread; model.gpu says which this is.
 //
 //   in    { model, score, scent }              start: load the model
 //         { id, crave: [[word...]...], taste: [[L, R]...] }
 //   out   { loaded, total }                    bytes of the model so far
 //         { ready: true } or { failed: why }
+//         { unfit: why }                     this graphics chip cannot run it, or not fast enough
 //         { id, crave: [{ a, x }...], taste: [bond...] } or { id, failed: why }
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const BATCH = 32;
+const SLOWEST = 400;                     // ms for a batch: at normal speed a tank asks for over two a second
 
 let ort, session, S, scent, cols, wordAt;
 const usualOf = new Map();               // R -> log P(R) after a typical stretch of text
@@ -23,32 +26,48 @@ let queue = Promise.resolve();
 const lse = (a) => { const m = Math.max(...a); return m + Math.log(a.reduce((s, v) => s + Math.exp(v - m), 0)); };
 const longs = (a, dims) => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), dims);
 
-async function download({ file, bytes }) {
-  const res = await fetch(file);
-  if (!res.ok) throw new Error(`${file}: ${res.status}`);
-  const buf = new Uint8Array(bytes), reader = res.body.getReader();
+async function download({ files, bytes }) {  // the model comes in pieces, in order
+  const buf = new Uint8Array(bytes);
   let n = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (n + value.length > bytes) throw new Error(`${file} is longer than expected`);
-    buf.set(value, n);
-    n += value.length;
-    postMessage({ loaded: n, total: bytes });
+  for (const file of files) {
+    const res = await fetch(file);
+    if (!res.ok) throw new Error(`${file}: ${res.status}`);
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (n + value.length > bytes) throw new Error('the model is longer than expected');
+      buf.set(value, n);
+      n += value.length;
+      postMessage({ loaded: n, total: bytes });
+    }
   }
-  if (n !== bytes) throw new Error(`${file} stopped at ${n} of ${bytes} bytes`);
+  if (n !== bytes) throw new Error(`the model stopped at ${n} of ${bytes} bytes`);
   return buf;
 }
 
 async function start(m) {
   S = m.score; scent = m.scent;
   wordAt = new Map(m.vocab.map((w, i) => [w, i]));
-  const [lib, weights] = await Promise.all([import(ORT + 'ort.wasm.bundle.min.mjs'), download(m.model)]);
+  const { gpu } = m.model;
+  const [lib, weights] = await Promise.all([import(`${ORT}ort.${gpu ? 'webgpu' : 'wasm'}.bundle.min.mjs`), download(m.model)]);
   ort = lib;
   ort.env.wasm.wasmPaths = ORT;
   ort.env.wasm.numThreads = 1;           // more needs headers a plain web host does not send
-  session = await ort.InferenceSession.create(weights, { executionProviders: ['wasm'] });
   cols = longs(S.toks.map((t) => t[0]), [S.toks.length]);
+  if (!gpu) { session = await ort.InferenceSession.create(weights, { executionProviders: ['wasm'] }); return ''; }
+  try {
+    session = await ort.InferenceSession.create(weights, { executionProviders: ['webgpu'] });
+    // The first batch also prepares the chip, so the quickest of a few is what it can do.
+    const jobs = Array.from({ length: BATCH }, (_, i) => ({ ids: [S.bos, ...S.contexts[i % S.contexts.length], ...S.toks[i]], from: 4 }));
+    let best = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const t = performance.now(), lp = await run(jobs);
+      if (!lp.every((v) => v < 0 && v > -1000)) return 'its answers make no sense';
+      best = Math.min(best, performance.now() - t);
+    }
+    return best > SLOWEST ? `a batch takes ${Math.round(best)} ms` : '';
+  } catch (e) { return String((e && e.message) || e); }
 }
 
 // Each job is { ids, from }: the log-probability of everything from token `from` on, or,
@@ -125,7 +144,7 @@ async function answer(m) {
 self.onmessage = ({ data: m }) => {
   queue = queue.then(async () => {       // one at a time: the model cannot run twice at once
     try {
-      if (m.score) { await start(m); postMessage({ ready: true }); } else postMessage(await answer(m));
+      if (m.score) { const unfit = await start(m); postMessage(unfit ? { unfit } : { ready: true }); } else postMessage(await answer(m));
     } catch (e) {
       postMessage({ id: m.id, failed: String((e && e.message) || e) });
     }

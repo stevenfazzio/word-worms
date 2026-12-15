@@ -73,14 +73,33 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+  // There are two language models, each with words of its own to start from. The larger one
+  // needs a graphics chip the page can use (WebGPU). Phones get the smaller one untried: the
+  // larger is a 270 MB download and fills twice that in memory. ?model=large or ?model=small
+  // settles it by hand.
+  const address = new URLSearchParams(location.search), UNFIT = 'word-worms: large model unfit';
+  const remember = (why) => { try { localStorage.setItem(UNFIT, why); return true; } catch { return false; } };
+  const remembered = () => { try { return localStorage.getItem(UNFIT); } catch { return null; } };
+  const forget = () => { try { localStorage.removeItem(UNFIT); } catch { /* nothing was kept */ } };
+  const chip = await (async () => {
+    try { return (navigator.gpu && await navigator.gpu.requestAdapter()) || null; } catch { return null; }
+  })();
+  const phone = /Android|iPhone|iPad|Mobile/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  const saving = !!(navigator.connection && navigator.connection.saveData);
+  const asksFor = address.get('model');
+  let small = asksFor === 'small' || !chip || (asksFor !== 'large' && (phone || saving || !!remembered()));
+  const fits = (m) => !m.gpu || !m.fallback || m.largest <= Math.min(chip.limits.maxStorageBufferBindingSize, chip.limits.maxBufferSize);
+
   // the address can name a text (?text=moby_dick); one there is no tank for is ignored
-  const wanted = new URLSearchParams(location.search).get('text');
-  let init, file = wanted ? `tank_${encodeURIComponent(wanted)}.json` : 'tank.json';
+  const wanted = address.get('text');
+  const files = () => (small ? ['small', 'tank'] : ['tank']).flatMap((s) => (wanted ? [`${s}_${encodeURIComponent(wanted)}.json`] : []).concat(`${s}.json`));
+  let init, names = files();
   for (;;) {
     try {
-      const res = await fetch(file);
-      if (res.status === 404 && file !== 'tank.json') { file = 'tank.json'; continue; }
+      const res = await fetch(names[0]);
+      if (res.status === 404 && names.length > 1) { names.shift(); continue; }
       init = await res.json();
+      if (!small && !fits(init.model)) { small = true; names = files(); continue; }
       break;
     } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
   }
@@ -205,12 +224,22 @@
   let modelReady = false, modelMsg = 'waking the language model…', lastPump = 0, askId = 0;
   model.onmessage = ({ data: m }) => {
     if (m.id) { asked.get(m.id)(m); asked.delete(m.id); }
-    else if (m.ready) { modelReady = true; modelMsg = ''; }
+    else if (m.ready) { modelReady = true; modelMsg = ''; if (init.model.gpu) forget(); }
+    else if (m.unfit) modelUnfit(m.unfit);
     else if (m.failed) modelFailed(m.failed);
     else if (m.loaded < m.total) modelMsg = `loading the language model · ${Math.floor((100 * m.loaded) / m.total)}% of ${Math.round(m.total / 1e6)} MB`;
     else modelMsg = 'waking the language model…';
   };
   model.onerror = (e) => modelFailed(e.message);
+  function modelUnfit(why) {              // start again with the smaller model, and remember to
+    if (!init.model.fallback) { modelFailed(why); return; }
+    console.warn('language model: using the smaller one, because', why);
+    const to = new URL(location.href);
+    to.searchParams.delete('model');
+    // a page out of sight is slowed down, so what it finds holds for this visit only
+    if (document.hidden || !remember(why)) to.searchParams.set('model', 'small');
+    if (to.href === location.href) location.reload(); else location.replace(to);
+  }
   function modelFailed(why) {
     console.error('language model:', why);
     modelMsg = 'the language model did not load: worms cannot taste. reload to try again';
