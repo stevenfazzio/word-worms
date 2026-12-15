@@ -26,24 +26,47 @@ let queue = Promise.resolve();
 const lse = (a) => { const m = Math.max(...a); return m + Math.log(a.reduce((s, v) => s + Math.exp(v - m), 0)); };
 const longs = (a, dims) => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), dims);
 
-async function download({ files, bytes }) {  // the model comes in pieces, in order
+const TRIES = 5, STALLED = 20_000;          // ms without a byte before a piece is asked for again
+
+async function download({ files, bytes, piece }) {  // the model comes in pieces, in order
   const buf = new Uint8Array(bytes);
-  let n = 0;
-  for (const file of files) {
-    const res = await fetch(file);
+  for (const [i, file] of files.entries()) {
+    const part = buf.subarray(i * piece, (i + 1) * piece);
+    for (let tries = 1; ; tries++) {
+      try { await fill(part, file, tries > 1, (n) => postMessage({ loaded: i * piece + n, total: bytes })); break; }
+      catch (e) {
+        if (tries === TRIES) throw e;
+        console.warn(`language model: asking again for ${file}, because`, String(e));
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** (tries - 1)));
+      }
+    }
+  }
+  return buf;
+}
+
+async function fill(part, file, again, progress) {  // again: not from the browser's cache
+  const stop = new AbortController();
+  let timer, n = 0;
+  const waiting = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error(`${file} stalled`)), STALLED); };
+  try {
+    waiting();
+    const res = await fetch(file, { signal: stop.signal, cache: again ? 'reload' : 'default' });
     if (!res.ok) throw new Error(`${file}: ${res.status}`);
     const reader = res.body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (n + value.length > bytes) throw new Error('the model is longer than expected');
-      buf.set(value, n);
+      waiting();
+      if (n + value.length > part.length) throw new Error(`${file} is longer than expected`);
+      part.set(value, n);
       n += value.length;
-      postMessage({ loaded: n, total: bytes });
+      progress(n);
     }
+    if (n !== part.length) throw new Error(`${file} stopped at ${n} of ${part.length} bytes`);
+  } finally {
+    clearTimeout(timer);
+    stop.abort();                        // a piece given up on should not go on arriving
   }
-  if (n !== bytes) throw new Error(`the model stopped at ${n} of ${bytes} bytes`);
-  return buf;
 }
 
 async function start(m) {

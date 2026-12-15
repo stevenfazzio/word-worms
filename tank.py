@@ -438,6 +438,7 @@ class Tank:
                     "model": {
                         "files": [f"{name}?v={version}" for name in self.pieces()],
                         "bytes": self.web_model.stat().st_size,
+                        "piece": PIECE,
                         "gpu": self.gpu,
                         "largest": web_model.largest(self.web_model),
                     },

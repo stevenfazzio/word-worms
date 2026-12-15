@@ -56,6 +56,8 @@ A visitor downloads the smaller model once, 61 MB, and about 0.3 MB for each tex
 choose. The models are cut into pieces of 4 MB. Choosing a book loads the page again, and
 a browser keeps only the pieces it has whole, so a visitor who does that while the model
 is still arriving loses one piece rather than all of it.
+A piece that fails, or sends nothing for 20 seconds, is asked for up to five times
+before the page gives up.
 Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
 taste. The page also loads ONNX Runtime Web, the library that runs the model, from
 the jsDelivr CDN.
