@@ -93,7 +93,9 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 |---|---|
 | scroll, pinch, `+` `-` | zoom |
 | drag, arrow keys | look around |
-| click or tap a worm | follow it |
+| hover over a worm | read it, above the words of any worm being followed |
+| click or tap a worm | follow it: it is outlined, and its words stay at the bottom |
+| click or tap anywhere else | stop following |
 | `A` | drift from worm to worm |
 | `Esc` | stop following |
 | `0` | whole tank |
