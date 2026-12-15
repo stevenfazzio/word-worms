@@ -6,6 +6,9 @@ __pycache__/
 # built on first run: bond calibration, word tables, run logs
 cache/
 
+# written by tank.py --site
+site/
+
 # downloaded by NLTK on first run
 data/nltk/
 

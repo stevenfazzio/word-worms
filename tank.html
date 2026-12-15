@@ -45,7 +45,7 @@
 <div class="hud" id="stats"></div>
 <div class="hud" id="ctl"></div>
 <canvas id="map" width="336" height="232"></canvas>
-<script src="/tank_sim.js"></script>
+<script src="tank_sim.js"></script>
 <script>
 (async function () {
   'use strict';
@@ -59,8 +59,8 @@
 
   let init;
   for (;;) {
-    try { init = await (await fetch('/init')).json(); break; }
-    catch (e) { $('msg').textContent = 'waiting for the model server…'; await new Promise((r) => setTimeout(r, 1500)); }
+    try { init = await (await fetch('tank.json')).json(); break; }
+    catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
   }
   $('msg').textContent = '';
   const { Tank, DIGEST, HUNT, CHASE, TASTE, SWALLOW } = TankSim;
@@ -163,27 +163,41 @@
     return best;
   }
 
-  // ---------------------------------------------------------------- the model server
-  let inflight = 0, serverOk = true, lastPump = 0;
+  // ---------------------------------------------------------------- the language model
+  // It runs in a worker (tank_worker.js). Until it has loaded, eggs hatch and worms
+  // swim, but they want nothing and taste nothing; what they would ask waits in line.
+  const model = new Worker('tank_worker.js', { type: 'module' }), asked = new Map();
+  let modelReady = false, modelMsg = 'waking the language model…', lastPump = 0, askId = 0;
+  model.onmessage = ({ data: m }) => {
+    if (m.id) { asked.get(m.id)(m); asked.delete(m.id); }
+    else if (m.ready) { modelReady = true; modelMsg = ''; }
+    else if (m.failed) modelFailed(m.failed);
+    else if (m.loaded < m.total) modelMsg = `loading the language model · ${Math.floor((100 * m.loaded) / m.total)}% of ${Math.round(m.total / 1e6)} MB`;
+    else modelMsg = 'waking the language model…';
+  };
+  model.onerror = (e) => modelFailed(e.message);
+  function modelFailed(why) {
+    console.error('language model:', why);
+    modelMsg = 'the language model did not load: worms cannot taste. reload to try again';
+  }
+  model.postMessage({ model: init.model, score: init.score, scent: init.scent, vocab: init.vocab });
+  const ask = (m) => new Promise((done) => { m.id = ++askId; asked.set(m.id, done); model.postMessage(m); });
+
   async function pump() {
-    if (inflight >= 2) return;
+    if (!modelReady || asked.size >= 2) return;
     const rq = sim.takeRequests(5);
     if (!rq.length) return;
     const crave = rq.filter((r) => r.kind === 'crave'), taste = rq.filter((r) => r.kind === 'taste');
-    inflight++;
-    try {
-      const res = await (await fetch('/batch', {
-        method: 'POST',
-        body: JSON.stringify({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]) }),
-      })).json();
-      crave.forEach((r, i) => sim.deliver(r.id, res.crave[i]));
-      taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
-      serverOk = true;
-    } catch (e) {
-      serverOk = false;
+    const res = await ask({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]) });
+    if (res.failed) {
+      console.error('language model:', res.failed);
+      modelMsg = 'the language model is not answering: worms cannot taste';
       sim.out = rq.concat(sim.out);      // ask again
+      return;
     }
-    inflight--;
+    modelMsg = '';
+    crave.forEach((r, i) => sim.deliver(r.id, res.crave[i]));
+    taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
   }
 
   // ---------------------------------------------------------------- effects
@@ -588,7 +602,7 @@
     const st = sim.stats(), m = Math.floor(sim.t / 60), s = Math.floor(sim.t % 60);
     $('stats').textContent = `${st.worms} worms · ${st.hunters} hunting · longest ${st.longest} · ${m}:${String(s).padStart(2, '0')}`;
     $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed${follow.auto && follow.id ? ' · drifting' : ''}`;
-    $('msg').textContent = serverOk ? '' : 'the model server is not answering: worms cannot taste';
+    $('msg').textContent = modelMsg;
   }
 
   // ---------------------------------------------------------------- the loop
@@ -630,7 +644,7 @@
 
   // for testing: step without drawing (the pane's animation pauses when hidden)
   window.tank = {
-    sim, cam, follow, followChain,
+    sim, cam, follow, followChain, ask,
     async run(sec) { for (let i = 0; i < sec / DT; i++) { sim.step(); onEvents(); if (i % 6 === 5) await pump(); } return sim.stats(); },
     draw: () => { draw(1); caption(); drawMap(); hud(); },
   };

@@ -11,8 +11,8 @@
 //           fades, curve toward the stronger side. Within a body length a worm can
 //           tell things apart and goes for the best first word in reach.
 //   taste   it bites a first word and holds on while the language model scores the
-//           bond between its own last words and the meal's first (asked of the
-//           server; see takeRequests / deliver), then swallows or spits.
+//           bond between its own last words and the meal's first (asked of
+//           whoever holds the model; see takeRequests / deliver), then swallows or spits.
 //   swallow the meal goes down word by word, each a bulge that travels along the
 //           body and lands on the tail. Until the last one lands the worm cannot
 //           bite again. A living meal pulls: it tears at its weakest joint if that
@@ -247,7 +247,7 @@
       }
     }
 
-    // ------------------------------------------------------------- the server
+    // -------------------------------------------------------------- the model
 
     request(body, ctx, low) {
       const id = ++this.reqId;
@@ -256,7 +256,7 @@
       this.pending.set(id, ctx);
     }
 
-    // What to ask the server now. Cravings and tastes a worm is waiting on always go;
+    // What to ask the model now. Cravings and tastes a worm is waiting on always go;
     // re-measuring old joints can wait, so at most `maxLow` of those ride along.
     takeRequests(maxLow) {
       const o = this.out, low = this.outLow;

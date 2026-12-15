@@ -159,6 +159,9 @@ class Scorer:
             model_name, dtype=torch.float32
         ).to(device)
         self.model.eval()
+        # the transformer and its vocabulary layer, whatever this model calls them
+        self.body = self.model.base_model
+        self.head = self.model.get_output_embeddings()
         self.device = device
         self.batch_size = batch_size
         self.bos = self.tok.bos_token_id

@@ -22,15 +22,32 @@ uv run python tank.py
 
 Then open <http://127.0.0.1:8765>.
 
-- The first start downloads the model (`Qwen/Qwen2.5-0.5B`, about 1 GB) and the
-  Penn Treebank sample from NLTK, then measures its bond scale and builds the
-  tank's word tables. With the model already downloaded, that took about two
-  and a half minutes from a clean clone. Later starts reuse `cache/`.
+- The first start downloads the model (`EleutherAI/pythia-31m`) and the Penn
+  Treebank sample from NLTK, measures its bond scale, builds the tank's word
+  tables and makes the copy of the model that the page runs. With the model
+  already downloaded, that took under a minute from a clean copy. Later starts
+  reuse `cache/`.
 - It was built and timed on Apple Silicon (PyTorch on MPS). It falls back to
   CPU, which has not been tried.
 - `--text` picks the source (`frankenstein`, `moby_dick`, `pride_prejudice`,
   `leaves_of_grass`); `--n-words`, `--seed` and `--port` do what they say. Only
   the default text has been run with this version of the tank.
+- `--model` takes another causal language model from Hugging Face. Each gets its
+  own bond scale and tables. The page runs the model on one CPU thread, so size
+  matters: a 135M-parameter model manages about a tenth of the default's speed.
+
+## Put it on the web
+
+The tank needs no server of its own. This writes a folder of five files, 61 MB
+in all and nearly all of it the model, that any static web host can serve:
+
+```bash
+uv run python tank.py --site site
+```
+
+A visitor downloads the model once. Until it arrives, eggs hatch and worms swim,
+but they want nothing and cannot taste. The page also loads ONNX Runtime Web, the
+library that runs the model, from the jsDelivr CDN (about 3 MB).
 
 ## What you are looking at
 
@@ -77,10 +94,11 @@ Then open <http://127.0.0.1:8765>.
 
 ## How it works
 
-**Two halves.** `tank.html` and `tank_sim.js` run the whole simulation in the
-browser, 30 steps a second. `tank.py` holds the language model and answers two
-kinds of question, in batches, over HTTP. The simulation never waits on it: a
-worm that has bitten something holds it in its mouth until the answer arrives.
+**Two halves, both in the browser.** `tank.html` and `tank_sim.js` run the
+simulation, 30 steps a second. `tank_worker.js` runs the language model on a
+thread of its own and answers two kinds of question, in batches. The simulation
+never waits on it: a worm that has bitten something holds it in its mouth until
+the answer arrives. `tank.py` only prepares what the two start from.
 
 - **crave**: given a worm's last words, how much more than usual the model
   expects each word in the tank to come next. The worm steers by this.
@@ -96,10 +114,16 @@ bond(L, R) = log P(R | L) − log P(R) − edge[len L, len R]
 reference contexts (mid-phrase, after a soft pause, after a full stop),
 weighted by how often each occurs in real text. `edge` removes the penalty a
 joint would otherwise pay just for sitting near the end of a short string. On
-this scale a real joint inside a sentence has a median of 4.75, a random graft
-−2.97, and the line between weak and strong sits at 0.89. One sentence
-following another scores about 2 to 2.8, so a sentence boundary is the weakest
-ordinary point in a worm without being a weak joint.
+this scale a real joint inside a sentence has a median of 2.70, a random graft
+−2.83, and the line between weak and strong sits halfway, at −0.06. One sentence
+following another scores about 2 to 2.4, so a sentence boundary is a little
+weaker than an ordinary joint without being a weak one.
+
+**The model.** Pythia-31m is small enough to send to a browser. The tank was
+first built on Qwen2.5-0.5B, whose browser file would be about 1 GB. Pythia tells
+real joints from random grafts less well (AUC 0.885 against 0.924) and its tanks
+make more joins that another model would call weak, but the population behaves
+much the same.
 
 **Sensing.** Scent and wanting are two fields on a grid that spread and fade.
 A worm reads only what reaches its nose and climbs the gradient; within 150 px
@@ -118,7 +142,8 @@ Words are never created or destroyed.
 
 ## Measuring without drawing
 
-Both scripts run the same simulation in Node against the running server.
+Both scripts run the same simulation in Node. They put their questions to the
+running `tank.py`, which answers with the same arithmetic as the page, in PyTorch.
 
 ```bash
 node tank_headless.js 30 4
@@ -136,23 +161,26 @@ From a 30-minute run (seed 4), once settled after minute 8:
 
 | | |
 |---|---|
-| Worms alive | 164–186 |
-| Hunters at any moment | 9–21 |
-| Chases of living worms per minute | about 44 |
-| Kills per minute | 11–27, about 18 on average |
-| Worms splitting off alive per minute | 13–28 |
-| Starved per minute | 6–16 |
+| Worms alive | 172–189 |
+| Hunters at any moment | 11–22 |
+| Chases of living worms per minute | about 57 |
+| Kills per minute | 16–39, about 24 on average |
+| Worms splitting off alive per minute | 17–33 |
+| Starved per minute | 6–17 |
 
-From 287 chases by hunters (seed 3, minutes 3–9): the prey fled in 78%; the
-median chase lasted 3.0 s; 44% ended in a kill, 33% in an escape and 21% in a
-spit; a tail was torn off in about one chase in eight.
+From 268 chases by hunters (seed 3, minutes 3–9): the prey fled in 81%; the
+median chase lasted 3.5 s; 41% ended in a kill, 37% in an escape and 20% in a
+spit; 23 tails were torn off for every hundred chases.
 
 ## Rough edges
 
-- **Speed.** At 1× the model keeps up, answering a taste in about 0.1 s.
-  Faster speeds are expected to ask for more than it can answer, so worms hold
-  meals in their mouths for longer; this has not been measured with the server
-  to itself.
+- **Speed.** On an Apple Silicon Mac the model keeps up even at 4×, typically
+  answering a taste in 25 ms at 1× and under 0.2 s at 4×. A slower machine will
+  have worms holding meals in their mouths for longer, and old joints being
+  measured again later. No real phone has been tried.
+- **Browsers.** Checked in Chromium and in WebKit, the engine Safari uses.
+  Firefox ran it about 20 times slower, but only a test build of it was tried,
+  and that build had its optimising compiler missing.
 - **Spits.** About a fifth of catches are spat out because the model judges
   that the prey's sentence does not follow the hunter's.
 - **Scent trails are all gold**, since only heads leave them and every head is
@@ -165,9 +193,11 @@ spit; a tail was torn off in about one chase in eight.
 
 | | |
 |---|---|
-| `tank.py` | model server: bond scale, word tables, `crave` and `taste` |
+| `tank.py` | builds the bond scale and word tables; serves the tank locally or writes it out as a site |
+| `web_model.py` | makes the copy of the model that the page runs |
 | `tank.html` | the page: drawing, camera, caption, controls |
 | `tank_sim.js` | the simulation; runs in the browser and in Node |
+| `tank_worker.js` | the language model in the browser: `crave` and `taste` |
 | `tank_headless.js` | per-minute population table from a run without drawing |
 | `tank_chases.js` | how chases of living worms begin and end |
 | `score.py`, `bonds.py` | model scoring and text loading shared with the earlier steps |
@@ -179,4 +209,5 @@ spit; a tail was torn off in about one chase in eight.
 
 The texts are from Project Gutenberg (*Frankenstein*, *Moby-Dick*, *Pride and
 Prejudice*, *Leaves of Grass*). Calibration also uses the Penn Treebank sample
-distributed with NLTK. The model is Qwen2.5-0.5B.
+distributed with NLTK. The model is EleutherAI's Pythia-31m, run in the page by
+ONNX Runtime Web.
