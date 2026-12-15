@@ -17,9 +17,9 @@ that follows them. The simulation needs the model for two things:
           much likelier the meal is after those words than after a typical
           stretch of text.
 
-There are two models. The page runs --model on the graphics chip where it can, and
---fallback on the CPU where it cannot. A bond scale and word tables belong to one
-model, so each has its own.
+There are two models. The page runs --model, on the CPU, unless its address asks for
+--large with ?model=large, which needs the graphics chip. A bond scale and word tables
+belong to one model, so each has its own.
 
 The page answers both questions itself. This server answers them too, with the same
 arithmetic in PyTorch, for the scripts that measure the tank without a browser:
@@ -27,7 +27,7 @@ arithmetic in PyTorch, for the scripts that measure the tank without a browser:
 GET  /            the page, its scripts and the model, in pieces
 GET  /tank_<text>.json   one text's /init, and the tables the page scores with
 GET  /tank.json   the same for the text the page opens on (--text)
-GET  /small_<text>.json, /small.json   the same again for the fallback model
+GET  /large_<text>.json, /large.json   the same again for the larger model
 GET  /init        that text's words, their scent vectors and scent families
 POST /batch       {"crave": [[word, ...], ...], "taste": [[[L...], [R...]], ...]}
                -> {"crave": [{"a": [...], "x": [...]}, ...], "taste": [bond, ...]}
@@ -69,9 +69,11 @@ TYPES = {
     ".json": "application/json",
     ".onnx": "application/octet-stream",
 }
-MODEL = "HuggingFaceTB/SmolLM2-135M"
-FALLBACK = "EleutherAI/pythia-31m"
-PIECE = 48_000_000  # bytes of a model in one file: GitHub takes none over 100 MB
+MODEL = "EleutherAI/pythia-31m"
+LARGE = "HuggingFaceTB/SmolLM2-135M"
+# Bytes of a model in one file. Choosing another book loads the page again, and a browser
+# keeps only the pieces it has whole; GitHub, besides, takes no file over 100 MB.
+PIECE = 4_000_000
 # changes with the code, so that a browser never runs files of two versions together
 BUILD = hashlib.sha1(
     b"".join(
@@ -417,15 +419,15 @@ class Tank:
             f.seek(a)
             return f.read(b - a)
 
-    def page_json(self, fallback: bool = False) -> bytes:
+    def page_json(self) -> bytes:
         """The tank's words and, beyond them, what the page needs to answer as `batch`
-        does; `fallback` says whether there is a smaller model to turn to. The model
-        file is made the first time a page asks."""
+        does. The model file is made the first time a page asks."""
         with self.lock:
             if self._page_json is None:
                 if not self.web_model.exists():
                     web_model.build(self.model_name, self.web_model)
-                version = web_model.version(self.web_model)
+                # a piece is told apart by its model and by where the model was cut
+                version = f"{web_model.version(self.web_model)}-{PIECE}"
                 page = self.init | {
                     "build": BUILD,
                     "text": self.text,
@@ -438,7 +440,6 @@ class Tank:
                         "bytes": self.web_model.stat().st_size,
                         "gpu": self.gpu,
                         "largest": web_model.largest(self.web_model),
-                        "fallback": fallback,
                     },
                     "score": self._score(),
                 }
@@ -697,35 +698,37 @@ class Tank:
             )
 
 
-def words_files(tanks, small, default: str) -> dict[str, Tank]:
+def words_files(tanks, large, default: str) -> dict[str, Tank]:
     """The name each tank's words are served under. The page asks for tank.json unless
-    its address names a text, and for small.json where it needs the fallback model."""
+    its address names a text, and for large.json if it names the larger model."""
     out = {}
-    for stem, of_text in (("tank", tanks), ("small", small)):
+    for stem, of_text in (("tank", tanks), ("large", large)):
         if of_text:
             out[f"{stem}.json"] = of_text[default]
             out |= {f"{stem}_{text}.json": tank for text, tank in of_text.items()}
     return out
 
 
-def write_site(out: Path, tanks, small, default: str) -> None:
+def write_site(out: Path, tanks, large, default: str) -> None:
     """Everything the page loads, in one folder."""
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob("*.onnx*"):  # a model no longer used would still be published
-        old.unlink()
-    for name, tank in words_files(tanks, small, default).items():
-        (out / name).write_bytes(tank.page_json(bool(small) and tank.gpu))
+    # what an earlier build left behind would still be published
+    for kind in ("*.onnx*", "tank*.json", "large*.json", "small*.json"):
+        for old in out.glob(kind):
+            old.unlink()
+    for name, tank in words_files(tanks, large, default).items():
+        (out / name).write_bytes(tank.page_json())
     for name in PAGE:
         (out / name).write_bytes(page_file(name))
-    for of_text in filter(None, (tanks, small)):
+    for of_text in filter(None, (tanks, large)):
         tank = of_text[default]
         for name in tank.pieces():
             (out / name).write_bytes(tank.piece(name))
 
 
-def make_handler(tanks: dict[str, Tank], small: dict[str, Tank], default: str):
-    tank, words = tanks[default], words_files(tanks, small, default)
-    models = [of_text[default] for of_text in (tanks, small) if of_text]
+def make_handler(tanks: dict[str, Tank], large: dict[str, Tank], default: str):
+    tank, words = tanks[default], words_files(tanks, large, default)
+    models = [of_text[default] for of_text in (tanks, large) if of_text]
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, body: bytes, ctype: str, code: int = 200) -> None:
@@ -739,9 +742,7 @@ def make_handler(tanks: dict[str, Tank], small: dict[str, Tank], default: str):
         def do_GET(self):
             name = self.path.split("?")[0].lstrip("/") or "index.html"
             if name in words:
-                asked = words[name]
-                body = asked.page_json(bool(small) and asked.gpu)
-                self._send(body, TYPES[".json"])
+                self._send(words[name].page_json(), TYPES[".json"])
             elif name == "init":
                 self._send(json.dumps(tank.init).encode(), TYPES[".json"])
             elif name == "stats":
@@ -772,9 +773,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model", default=MODEL, help="a Hugging Face causal LM")
     ap.add_argument(
-        "--fallback",
-        default=FALLBACK,
-        help="the one for browsers that cannot run --model, or none",
+        "--large",
+        default=LARGE,
+        help="the one for pages opened with ?model=large, or none",
     )
     ap.add_argument(
         "--text",
@@ -798,27 +799,29 @@ def main():
         help="write the tank to a folder that any web host can serve, then exit",
     )
     args = ap.parse_args()
-    if args.fallback != "none" and web_model.on_gpu(args.fallback):
-        ap.error(f"{args.fallback} would need the graphics chip too")
+    if args.large != "none" and not web_model.on_gpu(args.large):
+        ap.error(
+            f"{args.large} cannot be run on the graphics chip; see web_model.on_gpu"
+        )
 
     def tanks_on(model):
         scorer = load_scorer(model)
         shape = (args.n_words, args.channels, args.seed)
         return {t: Tank(scorer, model, t, *shape) for t in TEXTS}
 
-    tanks, small = tanks_on(args.model), {}
-    if args.fallback not in ("none", args.model) and tanks[args.text].gpu:
-        small = tanks_on(args.fallback)
+    tanks, large = tanks_on(args.model), {}
+    if args.large not in ("none", args.model):
+        large = tanks_on(args.large)
     if args.build_only:
         tanks[args.text].describe(args.text, args.n_words, args.seed)
     if args.site:
-        write_site(args.site, tanks, small, args.text)
+        write_site(args.site, tanks, large, args.text)
         size = sum(f.stat().st_size for f in args.site.iterdir()) / 1e6
         print(f"wrote {args.site}: {size:.0f} MB")
     if args.build_only or args.site:
         return
     server = ThreadingHTTPServer(
-        ("127.0.0.1", args.port), make_handler(tanks, small, args.text)
+        ("127.0.0.1", args.port), make_handler(tanks, large, args.text)
     )
     print(f"tank ready at http://127.0.0.1:{args.port}", flush=True)
     server.serve_forever()

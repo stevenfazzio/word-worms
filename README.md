@@ -5,8 +5,8 @@ run of text held together by how strongly a small language model expects each
 word to follow the ones before it. Worms swim, smell, hunt, eat and starve;
 they break where the language is least coherent. You watch; nothing is played.
 
-**Watch it: <https://stevenfazzio.com/word-worms/>** (a 269 MB download the first
-time, or 61 MB where the smaller model runs)
+**Watch it: <https://stevenfazzio.com/word-worms/>** (a 61 MB download the first
+time)
 
 ![A still from the tank](docs/tank_still.jpg)
 
@@ -26,8 +26,8 @@ uv run python tank.py
 
 Then open <http://127.0.0.1:8765>.
 
-- The first start downloads two models (`HuggingFaceTB/SmolLM2-135M` and
-  `EleutherAI/pythia-31m`) and the Penn Treebank sample from NLTK, measures their
+- The first start downloads two models (`EleutherAI/pythia-31m` and
+  `HuggingFaceTB/SmolLM2-135M`) and the Penn Treebank sample from NLTK, measures their
   bond scales, builds the tank's word tables and makes the copies of the models
   that the page runs. With the models already downloaded, that took about four
   minutes. Later starts reuse `cache/`.
@@ -37,24 +37,25 @@ Then open <http://127.0.0.1:8765>.
   `pride_prejudice`, `leaves_of_grass`, `king_james`, `origin`, `beeton`,
   `tender_buttons`) and the one the measuring scripts use. All eight are prepared
   either way. `--n-words`, `--seed` and `--port` do what they say.
-- `--model` takes another causal language model from Hugging Face, and `--fallback`
-  the one for browsers that cannot run it (or `none`). Each gets its own bond scale
-  and tables. The page runs a plain Llama-style model, as SmolLM2 is, on the graphics
-  chip. It runs any other kind on one CPU thread, with no fallback, and there size
+- `--model` takes another causal language model from Hugging Face, and `--large` the one
+  for pages opened with `?model=large` (or `none`). Each gets its own bond scale and
+  tables. The page runs a plain Llama-style model, as SmolLM2 is, on the graphics chip,
+  and `--large` has to be one. It runs any other kind on one CPU thread, and there size
   matters: a 135M-parameter model manages about a tenth of Pythia-31m's speed.
 
 ## Put it on the web
 
-The tank needs no server of its own. This writes a folder of 29 files, 335 MB
+The tank needs no server of its own. This writes a folder of 105 files, 335 MB
 in all and nearly all of it the two models, that any static web host can serve:
 
 ```bash
 uv run python tank.py --site site
 ```
 
-A visitor downloads one of the models once, 269 MB or 61 MB, and about 0.3 MB for each
-text they choose. The models are cut into pieces of 48 MB because GitHub takes no file
-over 100 MB.
+A visitor downloads the smaller model once, 61 MB, and about 0.3 MB for each text they
+choose. The models are cut into pieces of 4 MB. Choosing a book loads the page again, and
+a browser keeps only the pieces it has whole, so a visitor who does that while the model
+is still arriving loses one piece rather than all of it.
 Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
 taste. The page also loads ONNX Runtime Web, the library that runs the model, from
 the jsDelivr CDN.
@@ -143,23 +144,23 @@ bond(L, R) = log P(R | L) − log P(R) − edge[len L, len R]
 reference contexts (mid-phrase, after a soft pause, after a full stop),
 weighted by how often each occurs in real text. `edge` removes the penalty a
 joint would otherwise pay just for sitting near the end of a short string. On
-SmolLM2's scale a real joint inside a sentence has a median of 4.33, a random graft
-−3.04, and the line between weak and strong sits halfway, at 0.64. One sentence
-following another scores about 2.4 to 3, so a sentence boundary is a little
+Pythia's scale a real joint inside a sentence has a median of 2.70, a random graft
+−2.83, and the line between weak and strong sits halfway, at −0.06. One sentence
+following another scores about 2 to 2.4, so a sentence boundary is a little
 weaker than an ordinary joint without being a weak one.
 
 **The models.** The tank was first built on Qwen2.5-0.5B, whose browser file would be
-about 1 GB. SmolLM2-135M tells real joints from random grafts as well (AUC 0.922
-against 0.924) at about a quarter of the size, but it needs the graphics chip, through
-WebGPU, to keep up. Pythia-31m is the fallback. It runs on one CPU thread anywhere and
-is a 61 MB download, but it judges less well (AUC 0.885): its worms are longer, and it
-calls few of their joints weak even where another model would.
+about 1 GB. Pythia-31m is a 61 MB download and runs on one CPU thread in any browser. It
+tells real joints from random grafts less well (AUC 0.885 against 0.924), and its tanks
+make more joins that another model would call weak, but the population behaves much the
+same.
 
-The page takes Pythia if the browser has no WebGPU, if the chip cannot hold SmolLM2 or
-takes over 0.4 s to score 32 short strings, if the browser is set to save data, or on
-any phone, where 269 MB is a lot to ask and SmolLM2 has not been tried. It remembers a
-chip that was not up to it. `?model=large` in the address tries SmolLM2 regardless, and
-`?model=small` asks for Pythia.
+`?model=large` in the address runs SmolLM2-135M instead, which judges as well as Qwen
+did (AUC 0.922) and has words and a bond scale of its own. It is a 269 MB download and
+needs the graphics chip, through WebGPU. The page goes back to Pythia if the browser has
+no WebGPU, or if the chip cannot hold the model or takes over 0.4 s to score 32 short
+strings. SmolLM2 was the public tank's default for a short while, until it proved far too
+slow to load for someone else.
 
 **The window.** Three words on each side is enough. Tanks run with five made joins that
 read no better once ten words of the worm were taken into account, and had about 30%
@@ -197,20 +198,20 @@ Arguments are minutes, seed, optional parameter overrides as JSON, and (for
 the second) minutes to skip before recording. Parameter names are the
 `DEFAULTS` at the top of `tank_sim.js`.
 
-From a 30-minute run of SmolLM2 on *Frankenstein* (seed 4), once settled after minute 8:
+From a 30-minute run on *Frankenstein* (seed 4), once settled after minute 8:
 
-| | |
-|---|---|
-| Worms alive | 153–178 |
-| Hunters at any moment | 11–26 |
-| Chases of living worms per minute | about 49 |
-| Kills per minute | 9–26, about 18 on average |
-| Worms splitting off alive per minute | 9–28 |
-| Starved per minute | 8–21 |
+| | Pythia | SmolLM2 |
+|---|---|---|
+| Worms alive | 172–189 | 153–178 |
+| Hunters at any moment | 11–22 | 11–26 |
+| Chases of living worms per minute | about 57 | about 49 |
+| Kills per minute | 16–39, about 24 on average | 9–26, about 18 on average |
+| Worms splitting off alive per minute | 17–33 | 9–28 |
+| Starved per minute | 6–17 | 8–21 |
 
-From 311 chases by hunters (seed 3, minutes 3–9): the prey fled in 82%; the
-median chase lasted 3.6 s; 33% ended in a kill, 38% in an escape and 27% in a
-spit; 15 tails were torn off for every hundred chases.
+From 268 chases by hunters on Pythia (seed 3, minutes 3–9): the prey fled in 81%; the
+median chase lasted 3.5 s; 41% ended in a kill, 37% in an escape and 20% in a
+spit; 23 tails were torn off for every hundred chases.
 
 ## Rough edges
 
@@ -223,7 +224,7 @@ spit; 15 tails were torn off for every hundred chases.
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** About a quarter of chases end in a spit because the model judges
+- **Spits.** About a fifth of chases end in a spit because the model judges
   that the prey's sentence does not follow the hunter's.
 - **Scent trails are all gold**, since only heads leave them and every head is
   a capital.
@@ -269,5 +270,5 @@ to spare. Every capital is a worm, so how often a text uses them sets how crowde
 its tank is.
 
 Calibration uses *Moby-Dick*, *Pride and Prejudice*, *Leaves of Grass* and the Penn
-Treebank sample distributed with NLTK. The models are Hugging Face's SmolLM2-135M and
-EleutherAI's Pythia-31m, run in the page by ONNX Runtime Web.
+Treebank sample distributed with NLTK. The models are EleutherAI's Pythia-31m and
+Hugging Face's SmolLM2-135M, run in the page by ONNX Runtime Web.
