@@ -46,12 +46,21 @@ BOOKS = {
 }
 
 WORD_RE = re.compile(r"[A-Za-z]+(?:['\-][A-Za-z]+)*")
+SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
 
 # --------------------------------------------------------------------------- corpora
 
 
-def book_sentences(path: Path, start_marker: str) -> list[dict]:
+def book_sentences(
+    path: Path,
+    start_marker: str,
+    word_re: re.Pattern = WORD_RE,
+    sentence_re: re.Pattern = SENTENCE_RE,
+    clean: tuple[tuple[str, str], ...] = (),
+) -> list[dict]:
+    """A Project Gutenberg text's sentences of ordinary length, headings left out.
+    `clean` is regex replacements to make first: (pattern, replacement)."""
     text = path.read_text(encoding="utf-8")
     end = text.find("*** END OF")
     text = text[: end if end > 0 else None]
@@ -59,12 +68,14 @@ def book_sentences(path: Path, start_marker: str) -> list[dict]:
     if start < 0:
         raise ValueError(f"start marker not found in {path.name}: {start_marker!r}")
     text = text[start:].replace("’", "'").replace("‘", "'").replace("_", "")
+    for pattern, new in clean:
+        text = re.sub(pattern, new, text)
 
     out = []
     for para in re.split(r"\n\s*\n", text):
         para = " ".join(para.split())
-        for sent in re.split(r"(?<=[.!?])\s+", para):
-            matches = list(WORD_RE.finditer(sent))
+        for sent in sentence_re.split(para):
+            matches = list(word_re.finditer(sent))
             words = [m.group() for m in matches]
             if not MIN_WORDS <= len(words) <= MAX_WORDS:
                 continue

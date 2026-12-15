@@ -11,6 +11,17 @@
   #c.drag { cursor: grabbing; }
   .hud { position: fixed; letter-spacing: .14em; text-transform: uppercase; color: #7f8c96; pointer-events: none; user-select: none; }
   #side { top: 14px; left: 18px; right: 200px; }
+  #source { position: relative; white-space: nowrap; }
+  #source .name { color: #b9c4cc; border-bottom: 1px solid #3a4853; }
+  #source::after { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 3px 3px 7px;
+    border: solid #b9c4cc; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  #source:hover .name { color: #f6f2e8; border-color: #7f8c96; }
+  #source:focus-within .name { color: #f6f2e8; border-color: #f4c653; }
+  /* the real control lies unseen over the name; under 16px, a phone zooms the page when it opens */
+  #source select { position: absolute; left: 0; top: -8px; width: 100%; height: calc(100% + 16px); opacity: 0;
+    pointer-events: auto; cursor: pointer; font-size: 16px; color: #d5dce1; background: #0b121a; }
+  #credit { margin-top: 3px; letter-spacing: .04em; text-transform: none; color: #8794a0;
+    font: italic 12px "Iowan Old Style", Palatino, Georgia, serif; }
   #hint { margin-top: 10px; max-width: 420px; transition: opacity 1.5s; color: #66727c; }
   #legend { margin-top: 10px; transition: opacity .6s; }
   #legend .row { display: flex; align-items: center; gap: 8px; margin-top: 3px; letter-spacing: .04em; text-transform: none;
@@ -41,6 +52,7 @@
 <canvas id="c"></canvas>
 <div class="hud" id="side">
   <div id="title">Word worms</div>
+  <div id="credit"></div>
   <div id="legend"></div>
   <div id="hint">scroll to zoom · drag to look around · click a worm to follow it, anywhere else to let it go · A drifts from worm to worm · T hides the water's colours · L hides the key</div>
 </div>
@@ -61,10 +73,16 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-  let init;
+  // the address can name a text (?text=moby_dick); one there is no tank for is ignored
+  const wanted = new URLSearchParams(location.search).get('text');
+  let init, file = wanted ? `tank_${encodeURIComponent(wanted)}.json` : 'tank.json';
   for (;;) {
-    try { init = await (await fetch('tank.json')).json(); break; }
-    catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
+    try {
+      const res = await fetch(file);
+      if (res.status === 404 && file !== 'tank.json') { file = 'tank.json'; continue; }
+      init = await res.json();
+      break;
+    } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
   }
   $('msg').textContent = '';
   const { Tank, DIGEST, HUNT, CHASE, TASTE, SWALLOW } = TankSim;
@@ -73,7 +91,19 @@
   // colour is scent: a first word is the colour of how it smells, a worm's body the colour of what it wants
   const FAM = init.families.map((f) => f.color);
   const PALE = '#f6f2e8', DIM = '#8792a0', UNSURE = '#c5cad0', EMBER = '#ff8460';
-  $('title').textContent = `Word worms · ${init.inst.length.toLocaleString()} words of ${init.meta.title}`;
+  // the words' source, and a choice of others: each is a new tank, so the page starts over
+  const here = init.texts.find((t) => t.id === init.text);
+  $('credit').textContent = here.credit;
+  $('title').innerHTML = `Word worms · words from <span id="source"><span class="name">${here.title}</span>` +
+    `<select aria-label="Where the words come from">${init.texts.map((t) => `<option value="${t.id}">${t.title} · ${t.credit}</option>`).join('')}</select></span>`;
+  const source = $('source').querySelector('select');
+  source.value = init.text;
+  source.addEventListener('change', () => {
+    const to = new URL(location.href);
+    to.searchParams.set('text', source.value);
+    source.value = init.text;              // what this page still is, if Back returns to it
+    location.href = to;
+  });
   $('legend').innerHTML = '<div class="note">a body is the colour of what it wants next</div>' +
     init.families.map((f, i) => `<div class="row"><span class="sw" style="background:${f.color}"></span>${f.words.slice(0, 5).join(' · ')}` +
       (i === 0 ? ' <span class="note">&nbsp;a capital: alive</span>' : '') + '</div>').join('');
@@ -618,6 +648,7 @@
   canvas.addEventListener('pointerleave', () => { mouse.over = false; });
   function setSpeed(s) { speed = clamp(s, 0.5, 4); }
   window.addEventListener('keydown', (e) => {
+    if (e.target === source) { if (e.key === 'Escape') source.blur(); return; }  // its own keys
     const step = 140 / cam.z;
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
     else if (e.key === 'a' || e.key === 'A') followChain(pickInteresting(), true);

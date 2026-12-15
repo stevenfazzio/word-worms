@@ -6,7 +6,7 @@
 //           log P(R | L) - log P(R), less what a short window shifts it by
 //
 // This is the arithmetic of Bonds.score in tank.py. The tables it starts from are made
-// there, once, and come with the tank's words in tank.json ("score").
+// there, once, and come with the tank's words ("score").
 //
 //   in    { model, score, scent }              start: load the model
 //         { id, crave: [[word...]...], taste: [[L, R]...] }

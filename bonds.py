@@ -18,6 +18,7 @@ once to fit the opener medians and edge offsets, and saves them as JSON.
 
 import json
 import random
+import re
 from pathlib import Path
 
 import numpy as np
@@ -36,18 +37,58 @@ def frankenstein_sentences() -> list[dict]:
     return book_sentences(DATA / BOOK[0], BOOK[1])
 
 
-TEXTS = {"frankenstein": BOOK, **BOOKS}  # texts a tank can draw its words from
+# Texts added for the tank alone: they take no part in calibration. They are read more
+# closely than the first four, whose reading is left as it was so that their tanks, and
+# the bond scale, stay the same: numbers and accented letters are kept, and a full stop
+# before a lowercase letter does not end a sentence.
+MORE = {
+    "king_james": ("pg10.txt", "In the beginning God created"),
+    "origin": ("pg1228.txt", "When on board H.M.S."),
+    "beeton": ("pg10136.txt", "AS WITH THE COMMANDER"),
+    "tender_buttons": ("pg15396.txt", "A kind in glass"),
+}
+CLEAN = {
+    "king_james": ((r"\d+:\d+", " "),),  # chapter and verse
+    "beeton": (
+        (r"(?m)^\d+\. ", ""),  # paragraph numbers
+        (r"\b(oz|lbs?|qts?|pts?)\.", r"\1"),
+    ),
+}
+WIDE_WORD_RE = re.compile(r"\d+(?:-\d+)?/\d+|[^\W_]+(?:['\-][^\W_]+)*")
+WIDE_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?![a-z])")
+
+TEXTS = {"frankenstein": BOOK, **BOOKS, **MORE}  # texts a tank can draw its words from
+# what the page calls each text: it has to fit a phone
 TITLES = {
     "frankenstein": "Frankenstein",
     "moby_dick": "Moby-Dick",
     "pride_prejudice": "Pride and Prejudice",
     "leaves_of_grass": "Leaves of Grass",
+    "king_james": "King James Bible",
+    "origin": "Origin of Species",
+    "beeton": "Mrs Beeton",
+    "tender_buttons": "Tender Buttons",
+}
+# whose it is, with the year of first publication, whichever edition the file holds
+CREDITS = {
+    "frankenstein": "Mary Shelley, 1818",
+    "moby_dick": "Herman Melville, 1851",
+    "pride_prejudice": "Jane Austen, 1813",
+    "leaves_of_grass": "Walt Whitman, 1855",
+    "king_james": "1611",
+    "origin": "Charles Darwin, 1859",
+    "beeton": "Household Management, 1861",
+    "tender_buttons": "Gertrude Stein, 1914",
 }
 
 
 def text_sentences(name: str) -> list[dict]:
-    fname, marker = TEXTS[name]
-    return book_sentences(DATA / fname, marker)
+    path, marker = DATA / TEXTS[name][0], TEXTS[name][1]
+    if name not in MORE:
+        return book_sentences(path, marker)
+    return book_sentences(
+        path, marker, WIDE_WORD_RE, WIDE_SENTENCE_RE, CLEAN.get(name, ())
+    )
 
 
 def general_sentences() -> list[dict]:

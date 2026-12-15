@@ -10,8 +10,9 @@ time)
 
 ![A still from the tank](docs/tank_still.jpg)
 
-The subject is natural language and artificial life. The words happen to come
-from a novel, but the piece is not about that novel.
+The subject is natural language and artificial life. The words have to come from
+somewhere, and the title at top left offers a choice of eight books, but the piece
+is not about any of them.
 
 ## Run it
 
@@ -32,25 +33,27 @@ Then open <http://127.0.0.1:8765>.
   reuse `cache/`.
 - It was built and timed on Apple Silicon (PyTorch on MPS). It falls back to
   CPU, which has not been tried.
-- `--text` picks the source (`frankenstein`, `moby_dick`, `pride_prejudice`,
-  `leaves_of_grass`); `--n-words`, `--seed` and `--port` do what they say. Only
-  the default text has been run with this version of the tank.
+- `--text` picks the source the page opens on (`frankenstein`, `moby_dick`,
+  `pride_prejudice`, `leaves_of_grass`, `king_james`, `origin`, `beeton`,
+  `tender_buttons`) and the one the measuring scripts use. All eight are prepared
+  either way. `--n-words`, `--seed` and `--port` do what they say.
 - `--model` takes another causal language model from Hugging Face. Each gets its
   own bond scale and tables. The page runs the model on one CPU thread, so size
   matters: a 135M-parameter model manages about a tenth of the default's speed.
 
 ## Put it on the web
 
-The tank needs no server of its own. This writes a folder of five files, 61 MB
+The tank needs no server of its own. This writes a folder of 13 files, 63 MB
 in all and nearly all of it the model, that any static web host can serve:
 
 ```bash
 uv run python tank.py --site site
 ```
 
-A visitor downloads the model once. Until it arrives, eggs hatch and worms swim,
-but they want nothing and cannot taste. The page also loads ONNX Runtime Web, the
-library that runs the model, from the jsDelivr CDN (about 3 MB).
+A visitor downloads the model once, and about 0.3 MB for each text they choose.
+Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
+taste. The page also loads ONNX Runtime Web, the library that runs the model, from
+the jsDelivr CDN (about 3 MB).
 
 The public tank is that folder on GitHub Pages, served from the `gh-pages` branch.
 To update it, build the folder again and replace the branch with a single commit, so
@@ -104,6 +107,10 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 | `T` | hide the water's colours |
 | `L` | hide the key |
 | click the minimap | jump there |
+| click the book's name | start again with words from another |
+
+Choosing a book reloads the page with its name in the address, so
+`?text=moby_dick` links straight to that tank.
 
 ## How it works
 
@@ -170,7 +177,7 @@ Arguments are minutes, seed, optional parameter overrides as JSON, and (for
 the second) minutes to skip before recording. Parameter names are the
 `DEFAULTS` at the top of `tank_sim.js`.
 
-From a 30-minute run (seed 4), once settled after minute 8:
+From a 30-minute run on *Frankenstein* (seed 4), once settled after minute 8:
 
 | | |
 |---|---|
@@ -215,13 +222,31 @@ spit; 23 tails were torn off for every hundred chases.
 | `tank_headless.js` | per-minute population table from a run without drawing |
 | `tank_chases.js` | how chases of living worms begin and end |
 | `score.py`, `bonds.py` | model scoring and text loading shared with the earlier steps |
-| `data/` | four Project Gutenberg texts |
+| `data/` | eight Project Gutenberg texts |
 | `experiments/` | the steps that led here; see its README |
 | `cache/` | built on first run; not tracked |
 
 ## Sources
 
-The texts are from Project Gutenberg (*Frankenstein*, *Moby-Dick*, *Pride and
-Prejudice*, *Leaves of Grass*). Calibration also uses the Penn Treebank sample
-distributed with NLTK. The model is EleutherAI's Pythia-31m, run in the page by
+The texts are from Project Gutenberg. The page gives the year each was first
+published, which is not always the edition the file holds:
+
+| | | Edition used |
+|---|---|---|
+| *Frankenstein* | Mary Shelley, 1818 | the 1831 revision |
+| *Moby-Dick* | Herman Melville, 1851 | |
+| *Pride and Prejudice* | Jane Austen, 1813 | |
+| *Leaves of Grass* | Walt Whitman, 1855 | the last, of 1891–92 |
+| The King James Bible | 1611 | |
+| *On the Origin of Species* | Charles Darwin, 1859 | the first |
+| *The Book of Household Management* | Isabella Beeton, 1861 | |
+| *Tender Buttons* | Gertrude Stein, 1914 | |
+
+To add another, put its file in `data/` and name it in `MORE`, `TITLES` and
+`CREDITS` in `bonds.py`. The tank needs 3,000 words from sentences of 10 to 35 words, and plenty
+to spare. Every capital is a worm, so how often a text uses them sets how crowded
+its tank is.
+
+Calibration uses *Moby-Dick*, *Pride and Prejudice*, *Leaves of Grass* and the Penn
+Treebank sample distributed with NLTK. The model is EleutherAI's Pythia-31m, run in the page by
 ONNX Runtime Web.

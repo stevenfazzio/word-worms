@@ -21,8 +21,9 @@ The page answers both itself. This server answers them too, with the same
 arithmetic in PyTorch, for the scripts that measure the tank without a browser:
 
 GET  /            the page, its scripts and the model file
-GET  /tank.json   /init, and the tables the page scores with
-GET  /init        the tank's words, their scent vectors and scent families
+GET  /tank_<text>.json   one text's /init, and the tables the page scores with
+GET  /tank.json   the same for the text the page opens on (--text)
+GET  /init        that text's words, their scent vectors and scent families
 POST /batch       {"crave": [[word, ...], ...], "taste": [[[L...], [R...]], ...]}
                -> {"crave": [{"a": [...], "x": [...]}, ...], "taste": [bond, ...]}
 """
@@ -41,7 +42,16 @@ import numpy as np
 import torch
 
 import web_model
-from bonds import CACHE, K, ROOT, TITLES, general_sentences, text_sentences
+from bonds import (
+    CACHE,
+    CREDITS,
+    K,
+    ROOT,
+    TEXTS,
+    TITLES,
+    general_sentences,
+    text_sentences,
+)
 from score import Scorer
 
 PAGE = {  # the name each file is served under
@@ -326,12 +336,25 @@ def kmeans(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
     return best[1]
 
 
+def load_scorer(model: str) -> Scorer:
+    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    return Scorer(model, device, 64)
+
+
 class Tank:
-    def __init__(self, model: str, text: str, n_words: int, channels: int, seed: int):
-        device = "mps" if torch.backends.mps.is_available() else "cpu"
-        self.sc = Scorer(model, device, 64)
+    lock = threading.Lock()  # every text's tank shares one model
+
+    def __init__(
+        self,
+        scorer: Scorer,
+        model: str,
+        text: str,
+        n_words: int,
+        channels: int,
+        seed: int,
+    ):
+        self.sc, self.text = scorer, text
         slug = model.lower().replace("/", "--")
-        self.lock = threading.Lock()
         self.stats = {"crave": 0, "taste": 0, "batches": 0, "seconds": 0.0}
         self.craved: dict[tuple, dict] = {}  # an ending -> what a worm with it wants
         cpath = CACHE / f"tank_calib_v4_{slug}_s{seed}.json"
@@ -370,6 +393,11 @@ class Tank:
                     web_model.build(self.model_name, self.web_model)
                 size = self.web_model.stat().st_size
                 page = self.init | {
+                    "text": self.text,
+                    "texts": [
+                        {"id": t, "title": TITLES[t], "credit": CREDITS[t]}
+                        for t in TEXTS
+                    ],
                     "model": {"file": self.web_model.name, "bytes": size},
                     "score": self._score(),
                 }
@@ -388,14 +416,6 @@ class Tank:
             "first": [[round(float(v), 4) for v in b.first[w]] for w in self.vocab],
             "usual": [round(float(v), 4) for v in self.marg],
         }
-
-    def write_site(self, out: Path) -> None:
-        """Everything the page loads, in one folder."""
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "tank.json").write_bytes(self.page_json())
-        for name, source in PAGE.items():
-            shutil.copy(ROOT / source, out / name)
-        shutil.copy(self.web_model, out / self.web_model.name)
 
     # ------------------------------------------------------------------ setup
 
@@ -480,7 +500,7 @@ class Tank:
         c = self.calib
         init = {
             "meta": {
-                "title": TITLES.get(text, text),
+                "title": TITLES[text],
                 "theta": round((c["graft_median"] + c["real_median"]) / 2, 3),
                 "real": round(c["real_median"], 3),
                 "graft": round(c["graft_median"], 3),
@@ -636,7 +656,28 @@ class Tank:
             )
 
 
-def make_handler(tank: Tank):
+def words_files(tanks: dict[str, Tank], default: str) -> dict[str, Tank]:
+    """The name each text's words are served under. The page asks for tank.json unless
+    its address names a text."""
+    return {"tank.json": tanks[default]} | {
+        f"tank_{text}.json": tank for text, tank in tanks.items()
+    }
+
+
+def write_site(out: Path, tanks: dict[str, Tank], default: str) -> None:
+    """Everything the page loads, in one folder."""
+    out.mkdir(parents=True, exist_ok=True)
+    for name, tank in words_files(tanks, default).items():
+        (out / name).write_bytes(tank.page_json())
+    for name, source in PAGE.items():
+        shutil.copy(ROOT / source, out / name)
+    web = tanks[default].web_model
+    shutil.copy(web, out / web.name)
+
+
+def make_handler(tanks: dict[str, Tank], default: str):
+    tank, words = tanks[default], words_files(tanks, default)
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, body: bytes, ctype: str, code: int = 200) -> None:
             self.send_response(code)
@@ -648,8 +689,8 @@ def make_handler(tank: Tank):
 
         def do_GET(self):
             name = self.path.split("?")[0].lstrip("/") or "index.html"
-            if name == "tank.json":
-                self._send(tank.page_json(), TYPES[".json"])
+            if name in words:
+                self._send(words[name].page_json(), TYPES[".json"])
             elif name == "init":
                 self._send(json.dumps(tank.init).encode(), TYPES[".json"])
             elif name == "stats":
@@ -677,7 +718,12 @@ def make_handler(tank: Tank):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model", default=MODEL, help="a Hugging Face causal LM")
-    ap.add_argument("--text", default="frankenstein")
+    ap.add_argument(
+        "--text",
+        default="frankenstein",
+        choices=list(TEXTS),
+        help="the text the page opens on; the others can be chosen there",
+    )
     ap.add_argument("--n-words", type=int, default=3000)
     ap.add_argument("--channels", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
@@ -694,16 +740,22 @@ def main():
         help="write the tank to a folder that any web host can serve, then exit",
     )
     args = ap.parse_args()
-    tank = Tank(args.model, args.text, args.n_words, args.channels, args.seed)
+    scorer = load_scorer(args.model)
+    tanks = {
+        t: Tank(scorer, args.model, t, args.n_words, args.channels, args.seed)
+        for t in TEXTS
+    }
     if args.build_only:
-        tank.describe(args.text, args.n_words, args.seed)
+        tanks[args.text].describe(args.text, args.n_words, args.seed)
     if args.site:
-        tank.write_site(args.site)
+        write_site(args.site, tanks, args.text)
         size = sum(f.stat().st_size for f in args.site.iterdir()) / 1e6
         print(f"wrote {args.site}: {size:.0f} MB")
     if args.build_only or args.site:
         return
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(tank))
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", args.port), make_handler(tanks, args.text)
+    )
     print(f"tank ready at http://127.0.0.1:{args.port}", flush=True)
     server.serve_forever()
 
