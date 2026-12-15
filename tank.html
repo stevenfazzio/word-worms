@@ -436,7 +436,8 @@
     const want = alive ? (ch.fam >= 0 ? FAM[ch.fam] : UNSURE) : '#66727e';
     ctx.globalAlpha = Math.min(1, tubeA);
     for (let k = 0; k < n; k++) {
-      const t = sim.type[ch.words[k]], h = Math.max(0, widths[t] / 2 - BASE * 0.35);
+      // never quite zero: canvas draws nothing for a zero-length line, round caps and all, and "I" would go bare
+      const t = sim.type[ch.words[k]], h = Math.max(0.01, widths[t] / 2 - BASE * 0.35);
       const taper = !alive ? 0.7 : n < 3 ? 1 : k === 0 ? 1.12 : 0.62 + 0.38 * Math.min(1, (n - 1 - k) / 2.5);
       ctx.lineWidth = tubeW * taper * (swollen ? 1 + 0.75 * S[k] : 1);
       const c = Math.cos(A[k]) * h, s = Math.sin(A[k]) * h;
