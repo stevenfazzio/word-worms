@@ -25,6 +25,7 @@ The page answers both questions itself. This server answers them too, with the s
 arithmetic in PyTorch, for the scripts that measure the tank without a browser:
 
 GET  /            the page, its scripts and the model, in pieces
+GET  /next.html   the tank to come, and /intro.html, the short film it opens on
 GET  /tank_<text>.json   one text's /init, and the tables the page scores with
 GET  /tank.json   the same for the text the page opens on (--text)
 GET  /large_<text>.json, /large.json   the same again for the larger model
@@ -37,6 +38,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -60,8 +62,21 @@ from score import Scorer
 
 PAGE = {  # the name each file is served under
     "index.html": "tank.html",
+    # The tank to come: one colour, and an intro for newcomers. It is published beside the
+    # tank and linked from nowhere, until it takes the tank's place as index.html.
+    "next.html": "tank_next.html",
+    "intro.html": "experiments/intro/intro_template.html",
     "tank_sim.js": "tank_sim.js",
     "tank_worker.js": "tank_worker.js",
+}
+STAMPED = ("index.html", "next.html")  # the pages that are told which build they are
+# The intro is a recorded scene that the simulation plays again. It is served as one file:
+# its page, with these written in where the page says /*NAME*/.
+INTRO = {
+    "STEADY": "experiments/intro/steady.js",
+    "SIM": "tank_sim.js",
+    "SCENE_JS": "experiments/intro/scene.js",
+    "SCENE_JSON": "experiments/intro/scene.json",
 }
 TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -77,7 +92,8 @@ PIECE = 4_000_000
 # changes with the code, so that a browser never runs files of two versions together
 BUILD = hashlib.sha1(
     b"".join(
-        (ROOT / f).read_bytes() for f in (*PAGE.values(), "tank.py", "web_model.py")
+        (ROOT / f).read_bytes()
+        for f in (*PAGE.values(), *INTRO.values(), "tank.py", "web_model.py")
     )
 ).hexdigest()[:10]
 KEEP = ",.;:!?"
@@ -101,9 +117,17 @@ def printed(s: dict) -> list[tuple[str, str]]:
 
 
 def page_file(name: str) -> bytes:
-    """One of the page's own files; the page itself is told which build it is."""
+    """One of the page's own files; a page itself is told which build it is."""
     body = (ROOT / PAGE[name]).read_bytes()
-    return body.replace(b"BUILD_ID", BUILD.encode()) if name == "index.html" else body
+    if name == "intro.html":
+
+        def part(m: re.Match) -> bytes:
+            text = (ROOT / INTRO[m[1].decode()]).read_bytes()
+            # the scene sits in a script element, which a "<" in it could end early
+            return text.replace(b"<", rb"\u003c") if m[1] == b"SCENE_JSON" else text
+
+        return re.sub(rb"/\*(%s)\*/" % "|".join(INTRO).encode(), part, body)
+    return body.replace(b"BUILD_ID", BUILD.encode()) if name in STAMPED else body
 
 
 class Bonds:

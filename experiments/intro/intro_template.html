@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Word worms · intro test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #04070c; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #say { position: fixed; left: 0; right: 0; bottom: 0; padding: 110px 6% max(11vh, 84px); text-align: center; pointer-events: none;
+    background: linear-gradient(to top, rgba(4,7,12,.94), rgba(4,7,12,.66) 45%, rgba(4,7,12,0)); }
+  #say p { margin: 0; min-height: 1.3em; text-wrap: balance; color: #f6f2e8; opacity: 0; transition: opacity .3s;
+    font: clamp(24px, 2.6vw, 36px)/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  #say p.on { opacity: 1; transition-duration: .55s; }
+  /* one segment a scene: thin to look at, tall to hit */
+  #scenes { position: fixed; left: 50%; bottom: max(2.5vh, 14px); transform: translateX(-50%); width: min(440px, 88%); display: flex; }
+  #scenes button { flex: 1; height: 40px; padding: 0 3px; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #scenes i { display: block; height: 3px; border-radius: 2px; transition: height .15s;
+    background: linear-gradient(to right, #d5dce1 calc(var(--at, 0) * 100%), #3a4853 0); }
+  #scenes button:hover i { height: 7px; }
+  #scenes button:focus-visible { outline: 1px solid #d5dce1; outline-offset: -4px; border-radius: 4px; }
+  #skip { position: fixed; top: max(1.6vh, 8px); right: 8px; height: 44px; padding: 0 12px; border: 0; background: none; cursor: pointer;
+    color: #98a4ad; font: 11px/1 ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif; letter-spacing: .14em;
+    text-transform: uppercase; -webkit-tap-highlight-color: transparent; }
+  #skip:hover, #skip:focus-visible { color: #f6f2e8; }
+  #skip:focus-visible { outline: 1px solid #d5dce1; outline-offset: -6px; border-radius: 4px; }
+  #skip[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="say" aria-live="polite"><p id="line"></p></div>
+<nav id="scenes" aria-label="Scenes"></nav>
+<button id="skip" type="button" hidden>Skip intro</button>
+<script>/*STEADY*/</script>
+<script>(function (Math) {
+/*SIM*/
+})(SteadyMath);</script>
+<script>/*SCENE_JS*/</script>
+<script id="scene" type="application/json">/*SCENE_JSON*/</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const scene = JSON.parse($('scene').textContent), { Tank, CHASE, SWALLOW, TASTE } = TankSim;
+  const canvas = $('c'), ctx = canvas.getContext('2d');
+  const FONT = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif', TAU = Math.PI * 2;
+  const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const bytes = (s) => Int8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const table = { taste: scene.taste, crave: {} };
+  for (const k in scene.crave) table.crave[k] = { a: scene.crave[k][0], x: IntroScene.unpack(bytes(scene.crave[k][1])) };
+  // The scene brings its word widths with it, as the worms' paths depend on them.
+  const widths = Float32Array.from(scene.widths);
+  // Gold is the only colour, and means one thing: a hunter, body and letters. The rest are a darker blue.
+  const GOLD = [247, 181, 41], PLAIN = [96, 128, 170], DEAD = '#5b6874', PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5';
+  const NEAR = 0.36, NEAR_GOLD = 0.46;         // how much of a body is left close up, where its words are read
+  const css = (c) => `rgb(${c.map(Math.round).join()})`, GOLD_CSS = css(GOLD), PLAIN_CSS = css(PLAIN);
+
+  // ---------------------------------------------------------------- the story
+  // Times are seconds of the simulation. What happens in the scene was found beforehand and is
+  // the same every time, so the recording says when (M), and the rest is hung on that.
+  const M = scene.marks, T = { worms: 0.5, eat: 2.5, afterMeal: 0.9, zoom: 4.2, words: 2.9, end: 4 };
+  const zoom = M.meal + T.afterMeal, letters = zoom + T.zoom * 0.62, judge = letters + T.words, END = M.caught + T.end;
+  // Each scene can be jumped to. Its lines come at their own times.
+  const SCENES = [
+    { t: 0, lines: [[T.worms, 'These are worms.']] },
+    { t: T.eat, lines: [[T.eat, 'Most are foragers. They eat what\u2019s drifting in the water.']] },
+    { t: M.chase, lines: [[M.chase, 'The gold ones are hunters. They eat other worms.']] },
+    { t: zoom, lines: [[zoom, ''], [letters, 'Each one is made of words.']] },
+    { t: judge, lines: [[judge, 'A language model tells it which words could come next.'], [M.no, `\u2018${bare(M.refused)}\u2019 doesn\u2019t follow.`]] },
+    { t: Math.max(M.no + 1, M.yes - 1.4), lines: [[M.yes, `\u2018${M.accepted}\u2019 does.`]] },
+    { t: M.land - 0.35, lines: [[M.land, 'That period ends its sentence.']] },
+    { t: M.after - 0.15, lines: [[M.after - 0.15, 'So now it\u2019s a hunter. It wants a capital letter, and every worm starts with one.']] },
+  ];
+  function bare(w) { return w.replace(/[^a-z]+$/i, ''); }
+  const CUES = SCENES.flatMap((c) => c.lines);
+  // How fast the film runs, so that there is time to read and to see a word being tasted.
+  const pace = (t) => (t >= END ? 0 : t < M.chase ? 0.8 : t > M.after ? 0.85 : t > M.land ? clamp((M.after - M.land) / 3.4, 0.25, 0.8) : t < zoom + T.zoom ? 1
+    : (t > M.no - 0.55 && t < M.no) || (t > M.yes - 0.55 && t < M.yes) ? 0.3 : (t >= M.no && t < M.no + 0.9) || (t >= M.yes && t < M.yes + 0.9) ? 0.5 : 0.8);
+
+  let sim, cam, was, story, fx;
+  function begin() {
+    sim = IntroScene.start(Tank, scene, widths, scene.chains, scene.seed);
+    story = { quiet: 1, golds: 0, heads: 0, spurn: 1, spat: 0, side: 1, ax: 0, ay: 0, head: 0, pair: 0, want: 0, pull: 0, prey: null, z0: 0, d: null };
+    cam = { x: sim.p.W / 2, y: sim.p.H / 2, z: shot.far, hx: 0, hy: 0 };
+    fx = [];
+    [cam.hx, cam.hy] = middle(hunter());
+    was = Object.assign({}, cam);
+  }
+  const hunter = () => sim.chains.get(scene.hunter);
+  // what it is after or has in its mouth
+  const quarry = (ch) => (ch && sim.chains.get(ch.target || (ch.hold && ch.hold.prey) || (ch.swallow && ch.swallow.food))) || null;
+  function middle(ch) {                    // the middle of its body, meal included once it has landed
+    if (!ch || !ch.words.length) return [cam.hx, cam.hy];
+    const n = ch.words.length; let x = 0, y = 0;
+    for (let k = 0; k < n; k++) { x += ch.xs[k] / n; y += ch.ys[k] / n; }
+    return [x, y];
+  }
+
+  // ---------------------------------------------------------------- camera
+  let W = 0, H = 0, dpr = 1;
+  const shot = { far: 0.2, near: 0.3, read: 1.6, chase: 1.2, k: 1 }, TANK = TankSim.DEFAULTS;
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const cover = Math.max(W / TANK.W, H / TANK.H);        // never so far out that the glass shows
+    shot.far = Math.max(cover * 1.02, 0.22);
+    shot.near = Math.max(shot.far * 1.45, W < 700 ? 0.42 : 0.55);   // close enough to follow a chase
+    shot.read = clamp(W / 560, 1, 2);                      // the finished worm fits across a phone
+    shot.chase = clamp(W / 1150, 0.8, 1.35);               // hunter and hunted both in view, still readable
+    // the tank shows letters from a zoom of 0.34; here they wait until the camera goes in
+    shot.k = Math.max(1, (shot.near * 1.04) / 0.34);
+  }
+  const ease = (k, to, by) => { story[k] += (to - story[k]) * by; };
+  // The worm swims on over a word it has let go, which would hide the word just as it is spoken of.
+  // So the picture (not the tank) sets that word to one side: by how much, to lie clear of the body.
+  function setAside(ch, t) {
+    let P = null, last = t, tx = 0, ty = 0;
+    if (ch && ch.alive && t < M.after + 1) for (const [id, until] of ch.avoid) {
+      const c = sim.chains.get(id);
+      if (c && !c.alive && c.words.length === 1 && !c.heldBy && until > last) { last = until; P = c; }
+    }
+    if (P) {
+      const n = ch.words.length, half = Math.max(0, widths[sim.type[P.words[0]]] / 2 - 4), ROOM = BASE * 1.3;
+      let need = 0;
+      for (const e of [0, -1, 1]) {        // its middle and both its ends
+        const px = P.xs[0] + e * half * Math.cos(P.ang), py = P.ys[0] + e * half * Math.sin(P.ang);
+        let bd = Infinity, bx = 0, by = 0, ux = 1, uy = 0;
+        for (let k = -1; k < n - 1; k++) { // along the body, from the mouth
+          const x0 = k < 0 ? ch.hx : ch.xs[k], y0 = k < 0 ? ch.hy : ch.ys[k], dx = ch.xs[k + 1] - x0, dy = ch.ys[k + 1] - y0, l2 = dx * dx + dy * dy || 1;
+          const u = clamp(((px - x0) * dx + (py - y0) * dy) / l2, 0, 1), qx = x0 + u * dx, qy = y0 + u * dy, d = Math.hypot(px - qx, py - qy);
+          if (d < bd) { bd = d; bx = qx; by = qy; const l = Math.sqrt(l2); ux = dx / l; uy = dy / l; }
+        }
+        const off = (px - bx) * -uy + (py - by) * ux;      // how far to the body's left it lies
+        // the side its middle is on is its side, and stays so while it is too near the line to tell
+        if (e === 0 && (story.spat !== P.id || Math.abs(off) > 6)) { story.spat = P.id; story.side = off < 0 ? -1 : 1; }
+        if (bd < ROOM && ROOM - off * story.side > need) { need = ROOM - off * story.side; tx = -uy * story.side * need; ty = ux * story.side * need; }
+      }
+    }
+    story.ax += (tx - story.ax) * 0.15; story.ay += (ty - story.ay) * 0.15;
+  }
+  function direct() {                      // one step of the camera
+    const t = sim.t, p = sim.p, ch = hunter(), [mx, my] = middle(ch), Q = quarry(ch), close = t > zoom + T.zoom;
+    Object.assign(was, cam);
+    if (t > M.after && Q && Q.alive) story.prey = [Q.xs[0], Q.ys[0]];
+    // close up, look toward the mouth when there is food about (on a phone its last words need the room, and
+    // the more so when the meal lands there), and toward the prey in a chase
+    ease('head', !close ? 0 : t < M.yes ? (W < 700 ? 0.25 : 1) : t < M.after && W < 700 ? -0.22 : 0, 0.04);
+    ease('pair', t > M.after && t < M.caught ? 1 : 0, 0.035);
+    // everything else steps back: a little for the first hunt, nearly out of sight close up
+    ease('quiet', t < M.chase ? 1 : t < zoom + 1 ? 0.4 : t < judge - 1 ? 0.5 : t < M.after ? 0.17 : 0.28, 0.04);
+    ease('golds', t >= M.chase && t < zoom ? 1 : 0, 0.04);   // while hunters are being pointed out, they all stay bright
+    ease('heads', t > M.after ? 1 : 0, 0.05);
+    setAside(ch, t);
+    ease('spurn', t < M.after ? 1 : 0, 0.03);    // a word it would not have stays in sight until it has moved on
+    let lx = mx, ly = my;
+    if (ch) { lx += 0.5 * story.head * (ch.hx - mx); ly += 0.5 * story.head * (ch.hy - my); }
+    if (story.prey) { lx += 0.5 * story.pair * (story.prey[0] - lx); ly += 0.5 * story.pair * (story.prey[1] - ly); }
+    cam.hx += (lx - cam.hx) * 0.12; cam.hy += (ly - cam.hy) * 0.12;
+    if (t < zoom) {                        // drift in, toward the worm that is about to hunt
+      const u = smooth(1, 8, t);
+      cam.z = shot.far * Math.pow(shot.near / shot.far, u);
+      const hw = W / 2 / cam.z, hh = H / 2 / cam.z;
+      cam.x = clamp(lerp(p.W / 2, cam.hx, u), Math.min(hw, p.W / 2), Math.max(p.W - hw, p.W / 2));
+      cam.y = clamp(lerp(p.H / 2, cam.hy, u), Math.min(hh, p.H / 2), Math.max(p.H - hh, p.H / 2));
+    } else {                               // go in, bringing it to the middle of the screen on the way
+      if (!story.d) { story.z0 = cam.z; story.d = [(cam.hx - cam.x) * cam.z, (cam.hy - cam.y) * cam.z]; }
+      const u = smooth(0, T.zoom, t - zoom), off = 1 - u;
+      ease('want', t > M.after ? Math.log(shot.chase / shot.read) : 0, 0.03); ease('pull', story.want, 0.05);
+      cam.z = story.z0 * Math.pow(shot.read / story.z0, u) * Math.exp(story.pull);
+      cam.x = cam.hx - (story.d[0] * off) / cam.z; cam.y = cam.hy - (story.d[1] * off) / cam.z + (0.06 * H * u) / cam.z;
+    }
+  }
+
+  // ---------------------------------------------------------------- one step of everything
+  const ring = (e, o) => fx.push(Object.assign({ x: e.x, y: e.y, t: 0, life: 0.7, r0: 4, r1: 30, col: '#dfe6ea', w: 1.2 }, o));
+  function step() {
+    sim.step();
+    IntroScene.answer(sim, table);
+    for (const e of sim.events) {
+      const who = sim.chains.get(e.id), hunts = who && who.crave && who.crave.hunter;
+      if (e.type === 'hatch' || e.type === 'birth') ring(e, { life: 1.1, r0: 6, r1: 44 });
+      else if (e.type === 'eat') ring(e, { life: 0.6, r0: 6, r1: 34, w: 1.4 });
+      else if (e.type === 'gulp') ring(e, { life: 0.35, r0: 5, r1: 16 });
+      else if (e.type === 'land') ring(e, { life: 0.5, r0: 3, r1: 20, w: 1.4 });
+      else if (e.type === 'spit') ring(e, { life: 0.5, r1: 18, col: '#8b98a3', w: 1 });
+      else if (e.type === 'kill') ring(e, { life: 1.3, r0: 8, r1: 80, col: hunts ? GOLD_CSS : '#dfe6ea', w: 2 });
+      else if (e.type === 'tear' || e.type === 'part' || e.type === 'snap') ring(e, { r1: 26 });
+    }
+    sim.events.length = 0;
+    for (const ch of sim.chains.values()) {  // when each worm last took up hunting, or gave it up
+      const h = !!(ch.alive && ch.crave && ch.crave.hunter);
+      if (ch.hunts !== h) { ch.since = ch.hunts === undefined ? -9 : sim.t; ch.hunts = h; }
+    }
+    for (const f of fx) f.t += DT;
+    fx = fx.filter((f) => f.t < f.life);
+    direct();
+  }
+  // How gold word k is, from 0 to 1. It spreads up the body from the tail: from the word that did it.
+  function gilt(ch, k, n) {
+    const a = clamp((sim.t - ch.since - (ch.id === scene.hunter && sim.t > M.yes ? 0.45 : 0)) / 0.3 - (n - 1 - k) * 0.3, 0, 1);
+    return ch.hunts ? a : 1 - a;
+  }
+
+  // ---------------------------------------------------------------- jumping between scenes
+  // Each scene's start is kept as a saved moment. A second run goes on ahead, a little every
+  // frame, to collect them, so that a scene not yet reached can be jumped to as well.
+  let saves = [], ahead = null;
+  const copy = (o) => JSON.parse(JSON.stringify(o));
+  const keep = () => ({ tank: IntroScene.save(sim), rest: copy({ cam, was, story, fx }) });
+  function recall(s) { IntroScene.restore(sim, s.tank); ({ cam, was, story, fx } = copy(s.rest)); }
+  function aside(fn) {                     // do something to the run ahead, leaving the one on show alone
+    const shown = { sim, cam, was, story, fx };
+    ({ sim, cam, was, story, fx } = ahead);
+    fn();
+    Object.assign(ahead, { sim, cam, was, story, fx });
+    ({ sim, cam, was, story, fx } = shown);
+  }
+  function scout() {                       // start the run ahead; again if the window changes, as the camera goes by its size
+    saves = []; ahead = {};
+    aside(() => { begin(); saves[0] = keep(); });
+  }
+  function goAhead(ms, want) {
+    if (!ahead) return;
+    const t0 = performance.now();
+    aside(() => {
+      while (saves.length < SCENES.length && (want === undefined ? performance.now() - t0 < ms : !saves[want])) {
+        step();
+        if (sim.t >= SCENES[saves.length].t) saves.push(keep());
+      }
+    });
+    if (saves.length === SCENES.length) ahead = null;
+  }
+  function jump(i) {
+    goAhead(0, i);
+    recall(saves[i]);
+    acc = 0; rate = pace(sim.t); caption(true); mark();
+  }
+  const current = () => { let i = 0; while (i < SCENES.length - 1 && sim.t >= SCENES[i + 1].t) i++; return i; };
+
+  const bars = SCENES.map((c, i) => {
+    const b = document.createElement('button'), text = c.lines[c.lines.length - 1][1];
+    b.type = 'button'; b.title = text; b.setAttribute('aria-label', `Scene ${i + 1}: ${c.lines.map((l) => l[1]).filter(Boolean).join(' ')}`);
+    b.append(document.createElement('i'));
+    b.addEventListener('click', () => jump(i));
+    $('scenes').append(b);
+    return b;
+  });
+  function mark() {                        // how far along it is
+    const now = current();
+    bars.forEach((b, i) => {
+      const to = i < SCENES.length - 1 ? SCENES[i + 1].t : END;
+      b.firstChild.style.setProperty('--at', i < now ? 1 : i > now ? 0 : clamp((sim.t - SCENES[i].t) / (to - SCENES[i].t), 0, 1).toFixed(3));
+      if (i === now) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+  }
+  // The tank's page lays this one over itself. There the film can be left, and leaves by itself a
+  // moment after it is over; the tank waits to be told.
+  const host = window.parent !== window ? window.parent : null, LINGER = 2500;
+  let left = false, over = 0;
+  function leave() {
+    if (left || !host) return;
+    left = true;
+    host.postMessage({ wordWormsIntro: 'done' }, '*');
+  }
+  if (host) { $('skip').hidden = false; $('skip').addEventListener('click', leave); }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { leave(); return; }
+    if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    const i = current();
+    e.preventDefault();
+    // back goes to the start of this scene, or if that has only just begun, to the one before
+    if (e.key === 'ArrowLeft') jump(sim.t - SCENES[i].t > 1 ? i : Math.max(0, i - 1));
+    else if (i < SCENES.length - 1) jump(i + 1);
+  });
+
+  let line = '', later = 0;
+  function caption(atOnce) {
+    let text = '';
+    for (const [t, words] of CUES) if (sim.t >= t) text = words;
+    if (sim.t < SCENES[current()].lines[0][0]) text = '';   // a scene begins with a clean slate
+    if (text === line && !atOnce) return;
+    const p = $('line'), blank = !line || atOnce;
+    line = text;
+    clearTimeout(later);
+    if (blank && text) { p.textContent = text; p.classList.add('on'); return; }
+    p.classList.remove('on');
+    if (text) later = setTimeout(() => { p.textContent = text; p.classList.add('on'); }, 320);
+  }
+
+  // ---------------------------------------------------------------- drawing, as tank.html does it
+  const sprites = new Map(), SS = 4, SH = Math.ceil(BASE * 1.5);
+  function sprite(type, kind) {            // kind 0: loose; 1: pale, on a living body; 2: dim, on a dead one; 3: gold, on a hunter
+    const key = type * 4 + kind;
+    let s = sprites.get(key);
+    if (s) return s;
+    const w = Math.ceil(widths[type]) + 4, cv = document.createElement('canvas');
+    cv.width = w * SS; cv.height = SH * SS;
+    const c = cv.getContext('2d');
+    c.scale(SS, SS);
+    c.font = `${BASE}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = kind === 0 ? LOOSE : kind === 1 ? PALE : kind === 2 ? DIM : GILT;
+    c.fillText(scene.vocab[type], w / 2, SH / 2 + 1, widths[type] + 1);   // another font is squeezed to fit
+    sprites.set(key, s = { cv, w, h: SH });
+    return s;
+  }
+  const MAXW = 96, X = new Float32Array(MAXW), Y = new Float32Array(MAXW), A = new Float32Array(MAXW), S = new Float32Array(MAXW), Cc = new Float32Array(MAXW);
+  function pose(ch, alpha) {
+    const n = Math.min(MAXW, ch.words.length);
+    for (let k = 0; k < n; k++) { X[k] = lerp(ch.pxs[k], ch.xs[k], alpha); Y[k] = lerp(ch.pys[k], ch.ys[k], alpha); }
+    if (n === 1) { A[0] = ch.ang; return; }
+    for (let k = 0; k < n; k++) {
+      const a = k > 0 ? k - 1 : k, b = k < n - 1 ? k + 1 : k;
+      A[k] = Math.atan2(Y[b] - Y[a], X[b] - X[a]);
+    }
+    if (!ch.alive) return;
+    const thrash = ch.heldBy ? 2.4 : ch.stun > sim.t ? 1.8 : ch.flee > sim.t || ch.state === CHASE ? 1.35 : 1;
+    for (let k = 0; k < n; k++) {
+      const amp = 5 * thrash * ch.trans[k] * Math.min(1, k * 0.6), ph = ch.phase - k * 0.85, o = amp * Math.sin(ph);
+      X[k] -= Math.sin(A[k]) * o; Y[k] += Math.cos(A[k]) * o;
+      A[k] -= Math.atan((amp * 0.85 * Math.cos(ph)) / 50);
+    }
+  }
+  const MID = (scene.meta.theta + scene.meta.real) / 2, strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
+  const snow = [];
+  for (let i = 0; i < 900; i++) snow.push([Math.random() * 6400, Math.random() * 4400, 0.4 + Math.random()]);
+
+  function draw(alpha) {
+    const z = Math.exp(lerp(Math.log(was.z), Math.log(cam.z), alpha)), cx = lerp(was.x, cam.x, alpha), cy = lerp(was.y, cam.y, alpha);
+    const v = { z, ox: W / 2 - cx * z, oy: H / 2 - cy * z };
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#07111a'); g.addColorStop(1, '#04070c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    v.x0 = -v.ox / z - 90; v.x1 = (W - v.ox) / z + 90; v.y0 = -v.oy / z - 90; v.y1 = (H - v.oy) / z + 90;
+    const inside = (x, y) => x > v.x0 && x < v.x1 && y > v.y0 && y < v.y1;
+    ctx.fillStyle = '#9fb4c4';
+    for (const s of snow) if (inside(s[0], s[1])) { ctx.globalAlpha = 0.1 * s[2]; ctx.fillRect(s[0] * z + v.ox, s[1] * z + v.oy, 1.2, 1.2); }
+
+    v.free = smooth(0.5 * shot.k, 0.8 * shot.k, z); v.text = smooth(0.34 * shot.k, 0.58 * shot.k, z);
+    v.tube = Math.max(2.4, BASE * 1.22 * z);
+    const H0 = hunter(), Q0 = quarry(H0), prey = Q0 && Q0.id;
+    const quiet = story.quiet, live = [], back = (ch) => (ch.id === prey ? 1 : ch.hunts ? Math.max(quiet, 0.9 * story.golds) : quiet);
+    for (const ch of sim.chains.values()) {
+      const n = ch.words.length;
+      if (!n) continue;
+      if (ch.alive) { live.push(ch); continue; }
+      if (n > 1) { body(ch, alpha, v, ch.id === prey ? 1 : quiet); continue; }
+      const mine = ch.id === story.spat, x = lerp(ch.pxs[0], ch.xs[0], alpha) + (mine ? story.ax : 0), y = lerp(ch.pys[0], ch.ys[0], alpha) + (mine ? story.ay : 0);
+      if (!inside(x, y)) continue;
+      const t = sim.type[ch.words[0]], sx = x * z + v.ox, sy = y * z + v.oy;
+      if (v.free < 1) {                    // from far off a loose word is a speck: food
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = (1 - v.free) * 0.7 * quiet; ctx.fillStyle = LOOSE;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, TAU); ctx.fill();
+      }
+      if (v.free > 0) {
+        const it = ch.heldBy === scene.hunter || ch.id === prey, sp = sprite(t, it ? 1 : 0), c = Math.cos(ch.ang) * z * dpr, s = Math.sin(ch.ang) * z * dpr;
+        const let_go = !it && H0 && H0.avoid && H0.avoid.get(ch.id) > sim.t ? story.spurn : 0;
+        ctx.setTransform(c, s, -s, c, sx * dpr, sy * dpr);
+        ctx.globalAlpha = v.free * (it ? 1 : Math.max(0.75 * quiet, 0.8 * let_go));
+        ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+      }
+    }
+    for (const ch of live) if (ch !== H0) body(ch, alpha, v, back(ch));
+    if (H0 && H0.alive) body(H0, alpha, v, 1);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const f of fx) {
+      const u = f.t / f.life, r = lerp(f.r0, f.r1, 1 - (1 - u) * (1 - u)) * z;
+      ctx.globalAlpha = (1 - u) * 0.7; ctx.strokeStyle = f.col; ctx.lineWidth = f.w;
+      ctx.beginPath(); ctx.arc(f.x * z + v.ox, f.y * z + v.oy, r, 0, TAU); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function body(ch, alpha, v, shade) {
+    const n = Math.min(ch.words.length, MAXW), { z, ox, oy } = v, alive = ch.alive;
+    let seen = false;
+    for (let k = 0; k < n && !seen; k++) seen = ch.xs[k] > v.x0 && ch.xs[k] < v.x1 && ch.ys[k] > v.y0 && ch.ys[k] < v.y1;
+    if (!seen) return;
+    pose(ch, alpha);
+    const ef = alive ? clamp(ch.E / sim.p.eRef, 0, 1) : 0, gut = alive ? ch.gut : null, pop = alive ? 1 - (sim.t - ch.grew) / 0.4 : 0;
+    let swollen = false;
+    if ((gut && gut.length) || pop > 0) {  // a meal going down swells the words it passes
+      swollen = true;
+      let c = widths[sim.type[ch.words[0]]] / 2;
+      for (let k = 0; k < n; k++) {
+        if (k > 0) c += (widths[sim.type[ch.words[k - 1]]] + widths[sim.type[ch.words[k]]]) / 2 + sim.p.gap;
+        Cc[k] = c;
+        let s = 0;
+        for (const it of gut) { const d = (c - it.s) / 34; s += Math.exp(-d * d); }
+        S[k] = Math.min(1.25, s);
+      }
+      if (pop > 0) S[n - 1] = Math.max(S[n - 1], pop);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < n - 1; k++) {
+      const st = strength(ch.bonds[k]);
+      const ha = widths[sim.type[ch.words[k]]] / 2, hb = widths[sim.type[ch.words[k + 1]]] / 2;
+      ctx.strokeStyle = alive ? '#f1ead8' : '#8793a0';
+      ctx.globalAlpha = (alive ? 0.3 + 0.6 * st : 0.2 + 0.3 * st) * shade;
+      ctx.lineWidth = Math.max(0.8, (1 + 5 * st) * z * (alive ? 1 : 0.6));
+      ctx.beginPath();
+      ctx.moveTo((X[k] + Math.cos(A[k]) * ha) * z + ox, (Y[k] + Math.sin(A[k]) * ha) * z + oy);
+      ctx.lineTo((X[k + 1] - Math.cos(A[k + 1]) * hb) * z + ox, (Y[k + 1] - Math.sin(A[k + 1]) * hb) * z + oy);
+      ctx.stroke();
+    }
+    const star = ch.id === scene.hunter && alive, tubeA = alive ? 0.45 + 0.55 * ef : lerp(0.4, 0.07, v.text), up = star ? 1.2 : 1;
+    // once it has been said what hunters want, the first word of every worm lights up
+    const first = alive && !star ? Math.max(shade, 0.95 * story.heads) : shade;
+    for (let k = 0; k < n; k++) {
+      const t = sim.type[ch.words[k]], h = Math.max(0.01, widths[t] / 2 - BASE * 0.35);
+      const taper = !alive ? 0.7 : n < 3 ? 1 : k === 0 ? 1.12 : 0.62 + 0.38 * Math.min(1, (n - 1 - k) / 2.5);
+      const c = Math.cos(A[k]) * h, s = Math.sin(A[k]) * h;
+      ctx.lineWidth = v.tube * taper * (swollen ? 1 + 0.75 * S[k] : 1);
+      const g = alive ? gilt(ch, k, n) : 0;
+      ctx.strokeStyle = !alive ? DEAD : g <= 0 ? PLAIN_CSS : g >= 1 ? GOLD_CSS : css(PLAIN.map((c, i) => lerp(c, GOLD[i], g)));
+      // a hunter's body fades less close up, as its letters are gold too
+      ctx.globalAlpha = tubeA * (alive ? lerp(0.92, up * lerp(NEAR, NEAR_GOLD, g), v.text) : 1) * (k ? shade : first);
+      ctx.beginPath(); ctx.moveTo((X[k] - c) * z + ox, (Y[k] - s) * z + oy); ctx.lineTo((X[k] + c) * z + ox, (Y[k] + s) * z + oy); ctx.stroke();
+    }
+    if (gut) for (const it of gut) {
+      let k = 0;
+      while (k < n - 1 && Cc[k + 1] < it.s) k++;
+      const u = k < n - 1 ? clamp((it.s - Cc[k]) / (Cc[k + 1] - Cc[k]), 0, 1) : 0, k1 = Math.min(n - 1, k + 1);
+      ctx.fillStyle = PALE; ctx.globalAlpha = 0.8 * shade;
+      ctx.beginPath(); ctx.arc(lerp(X[k], X[k1], u) * z + ox, lerp(Y[k], Y[k1], u) * z + oy, Math.max(1.6, v.tube * 0.42), 0, TAU); ctx.fill();
+    }
+    if (alive) {
+      const r = widths[sim.type[ch.words[0]]] / 2 + 5, mx = (X[0] - Math.cos(A[0]) * r) * z + ox, my = (Y[0] - Math.sin(A[0]) * r) * z + oy;
+      ctx.fillStyle = '#fffaf0'; ctx.globalAlpha = (0.55 + 0.45 * ef) * shade;
+      ctx.beginPath(); ctx.arc(mx, my, Math.max(1.5, 3 * z), 0, TAU); ctx.fill();
+      if (ch.state === TASTE || ch.state === SWALLOW) {
+        ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1; ctx.globalAlpha = 0.75 * shade;
+        ctx.beginPath(); ctx.arc(mx, my, (8.5 + 3.5 * Math.sin(sim.t * 20)) * z, 0, TAU); ctx.stroke();
+      }
+    }
+    if (v.text <= 0) return;
+    for (let k = 0; k < n; k++) {
+      const type = sim.type[ch.words[k]], g = alive ? gilt(ch, k, n) : 0, a = v.text * (alive ? 1 : 0.62) * (k ? shade : first);
+      const sc = z * dpr * (swollen ? 1 + 0.4 * S[k] : 1), c = Math.cos(A[k]) * sc, s = Math.sin(A[k]) * sc;
+      ctx.setTransform(c, s, -s, c, (X[k] * z + ox) * dpr, (Y[k] * z + oy) * dpr);
+      if (g < 1) {
+        const sp = sprite(type, alive ? 1 : k === 0 ? 0 : 2);
+        ctx.globalAlpha = a * (1 - g);
+        ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+      }
+      if (g > 0) {                         // the letters turn gold with the body
+        const sp = sprite(type, 3);
+        ctx.globalAlpha = a * g;
+        ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+      }
+    }
+    if (star && sim.t >= M.land && sim.t < M.caught) period(ch, v);
+  }
+
+  // The full stop that has just gone down: rings close in on it twice, and it stays larger and gold.
+  function period(ch, v) {
+    const k = ch.words.findIndex((i) => scene.vocab[sim.type[i]] === M.accepted), t = sim.t - M.land;
+    if (k < 0) return;
+    const a = widths[sim.type[ch.words[k]]] / 2 - 2.2, b = 4.4, c = Math.cos(A[k]), s = Math.sin(A[k]);
+    const x = (X[k] + c * a - s * b) * v.z + v.ox, y = (Y[k] + s * a + c * b) * v.z + v.oy, fade = 1 - smooth(M.caught - M.land - 1, M.caught - M.land, t);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = ctx.strokeStyle = '#ffe08a';
+    ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(x, y, (1.5 + 2.6 * Math.exp(-t * 1.6) + 0.6) * v.z, 0, TAU); ctx.fill();
+    for (const t0 of [0, 0.55]) {
+      const u = (t - t0) / 0.55;
+      if (u < 0 || u > 1) continue;
+      ctx.globalAlpha = Math.sin(u * Math.PI); ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(x, y, lerp(30, 5, smooth(0, 1, u)) * v.z, 0, TAU); ctx.stroke();
+    }
+  }
+
+  // ---------------------------------------------------------------- the loop
+  let last = 0, acc = 0, held = false, rate = 1, frames = 0;
+  function frame(t) {
+    const dt = clamp((t - last) / 1000, 0, 0.1);
+    last = t;
+    if (!held) {
+      rate += (pace(sim.t) - rate) * Math.min(1, dt * 6);
+      acc += dt * rate;
+      while (acc >= DT) { acc -= DT; step(); }
+      caption();
+      if (sim.t < END) over = 0;           // gone back to a scene: it is not over
+      else if (!over) over = t;
+      else if (t - over > LINGER) leave();
+    }
+    goAhead(3);
+    draw(held ? 1 : acc / DT);
+    if (frames++ % 4 === 0) mark();
+    requestAnimationFrame(frame);
+  }
+  resize(); begin(); scout();
+  let settle = 0;
+  window.addEventListener('resize', () => { resize(); clearTimeout(settle); settle = setTimeout(scout, 250); });
+  requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
+  // for testing: go to a moment and stop there, or to a scene
+  window.intro = {
+    SCENES, M, END, jump,
+    seek(t) { held = true; let i = 0; while (i < SCENES.length - 1 && SCENES[i + 1].t <= t) i++; jump(i); while (sim.t < t) step(); caption(true); mark(); draw(1); return { t: sim.t, z: cam.z, line, text: sim.text(hunter()), missed: table.missed || 0 }; },
+    play() { held = false; }, get sim() { return sim; }, get saved() { return saves.length; },
+  };
+})();
+</script>
+</body>
+</html>
