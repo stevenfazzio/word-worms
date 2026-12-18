@@ -53,8 +53,8 @@
   for (const k in scene.crave) table.crave[k] = { a: scene.crave[k][0], x: IntroScene.unpack(bytes(scene.crave[k][1])) };
   // The scene brings its word widths with it, as the worms' paths depend on them.
   const widths = Float32Array.from(scene.widths);
-  // Gold is the only colour, and means one thing: a hunter, body and letters. The rest are a darker blue.
-  const GOLD = [247, 181, 41], PLAIN = [96, 128, 170], DEAD = '#5b6874', PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5';
+  // Gold is the only colour, and means one thing: a hunter, body and letters. The rest are a blue-violet.
+  const GOLD = [247, 181, 41], PLAIN = [128, 112, 194], DEAD = '#5b6874', PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5';
   const NEAR = 0.36, NEAR_GOLD = 0.46;         // how much of a body is left close up, where its words are read
   const css = (c) => `rgb(${c.map(Math.round).join()})`, GOLD_CSS = css(GOLD), PLAIN_CSS = css(PLAIN);
 

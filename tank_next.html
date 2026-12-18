@@ -31,6 +31,14 @@
   #hint { margin-top: 10px; max-width: 420px; transition: opacity 1.5s; color: #66727c; }
   #stats { bottom: 14px; left: 18px; }
   .gold { color: #f7b529; }
+  /* the counts that lead somewhere: text to look at, with room round it for a finger */
+  #stats button { pointer-events: auto; cursor: pointer; padding: 10px 3px; margin: -10px -3px; border: 0; background: none;
+    color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; -webkit-tap-highlight-color: transparent; }
+  #stats button.gold { color: #f7b529; }
+  #stats button span { padding-bottom: 1px; border-bottom: 1px solid #3a4853; }
+  #stats button:focus-visible span { color: #f6f2e8; border-color: #7f8c96; }
+  @media (hover: hover) { #stats button:hover span { color: #f6f2e8; border-color: #7f8c96; } }   /* a finger leaves no hover behind */
+  #stats button:focus { outline: none; }
   #ctl { top: 138px; right: 14px; pointer-events: auto; cursor: pointer; text-align: right; }
   #msg { top: 45%; left: 0; right: 0; text-align: center; font-size: 13px; color: #c9b08a; }
   #capbox { position: fixed; left: 0; right: 0; bottom: 40px; text-align: center; pointer-events: none;
@@ -44,8 +52,6 @@
   #capbox .gut { color: #7f8c96; font-style: italic; }
   #capbox .sub { margin-top: 5px; letter-spacing: .14em; text-transform: uppercase; color: #8794a0; min-height: 15px; }
   #capbox .who { color: #f6f2e8; }
-  #capbox .sub b { font-weight: 500; letter-spacing: .04em; text-transform: none;
-    font: italic 13px "Iowan Old Style", Palatino, Georgia, serif; }
   /* the intro, laid over everything; the tank waits under it */
   #intro { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 10; background: #04070c; transition: opacity .8s; }
   #intro.out { opacity: 0; pointer-events: none; }
@@ -62,11 +68,11 @@
   <div id="title">Word worms</div>
   <div id="credit"></div>
   <button id="again" type="button">Replay intro</button>
-  <div id="hint">scroll to zoom · drag to look around · click a worm to follow it, anywhere else to let it go · A drifts from worm to worm · T shows the scent hunters leave in the water</div>
+  <div id="hint">scroll to zoom · drag to look around · click a worm to follow it, anywhere else to let it go · A drifts from worm to worm · T hides or shows the glows in the water</div>
 </div>
 <div class="hud" id="msg">waking the tank…</div>
 <div id="capbox"><div id="near"></div><div id="cap"></div><div id="sub" class="sub"></div></div>
-<div class="hud" id="stats"></div>
+<div class="hud" id="stats"><span id="st-worms"></span> · <button id="go-hunters" class="gold" type="button"><span id="st-hunters"></span></button> · <button id="go-longest" type="button"><span id="st-longest"></span></button> · <span id="st-time"></span></div>
 <div class="hud" id="ctl"></div>
 <canvas id="map" width="336" height="232"></canvas>
 <script src="tank_sim.js?v=BUILD_ID"></script>
@@ -156,9 +162,9 @@
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
   const V = init.vocab.length;
   // Gold is the only colour, and means one thing: a hunter. A worm whose sentence is finished is
-  // gold, body and letters; the rest are a darker blue, with pale letters. Weak joints show in red
+  // gold, body and letters; the rest are a blue-violet, with pale letters. Weak joints show in red
   // on a worm being read.
-  const GOLD = [247, 181, 41], PLAIN = [96, 128, 170], DEAD = '#66727e';
+  const GOLD = [247, 181, 41], PLAIN = [128, 112, 194], DEAD = '#66727e';
   const PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5', SPLASH = '#dfe6ea', EMBER = '#ff8460';
   const NEAR = 0.36, NEAR_GOLD = 0.46;         // how much of a body is left close up, where its words are read
   const css = (c) => `rgb(${c.map(Math.round).join()})`, GOLD_CSS = css(GOLD), PLAIN_CSS = css(PLAIN);
@@ -209,8 +215,8 @@
   // ---------------------------------------------------------------- camera
   let W = 0, H = 0, dpr = 1;
   const cam = { x: P.W / 2, y: P.H / 2, z: 0.85 };
-  let zmin = 0.1;
-  const ZMAX = 2.4;
+  let zmin = 0.1, zoomTo = 0;              // zoomTo: where the zoom is easing to, when it has been sent somewhere
+  const ZMAX = 2.4, ZREAD = 0.7;           // ZREAD: close enough to read a worm
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
@@ -223,6 +229,7 @@
   const toWorld = (sx, sy) => [cam.x + (sx - W / 2) / cam.z, cam.y + (sy - H / 2) / cam.z];
   function zoomAt(sx, sy, f) {  // about a point on the screen, or about the worm the camera is with
     const [wx, wy] = toWorld(sx, sy);
+    zoomTo = 0;
     cam.z = clamp(cam.z * f, zmin, ZMAX);
     if (follow.id) return;
     cam.x = wx - (sx - W / 2) / cam.z; cam.y = wy - (sy - H / 2) / cam.z;
@@ -265,8 +272,12 @@
 
   // What the worm the camera is with would go for lights up: every first word that passes the test
   // the worm itself makes at close range (sniff, in tank_sim.js), how it smells to this worm
-  // against how hungry the worm is. A word it has just refused stays in sight, unlit, until it may try it again.
-  const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, bonus: 0 };
+  // against how hungry the worm is. It can only tell words apart within reach of its mouth, where
+  // a ring is drawn: inside it a word is lit as the worm weighs it, nearness and all; outside, only
+  // faintly, as one it would take if it came by. A word it has just refused stays in sight, unlit,
+  // until it may try it again.
+  const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, bonus: 0, hunter: false };
+  const FAR = 0.3;                         // how much of its light a wanted word out of reach has
   function wishing(real) {
     const ch = followed(), ok = ch && ch.alive && ch.crave && !ch.gut.length && !ch.heldBy, key = ok ? ch.id + ' ' + ch.craveKey : '';
     if (key !== wish.key) {                // let the old wish fade before the new one shows
@@ -279,6 +290,7 @@
     wish.x = ch.crave.x;
     wish.lim = lerp(P.biteStarve, P.biteSated, clamp(ch.E / P.eRef, 0, 1));
     wish.bonus = ch.crave.hunter ? P.liveBonus : P.grazeBonus;
+    wish.hunter = !!ch.crave.hunter;
   }
   function refused(ch) {                   // tried by that worm and let go, not long since (a dead worm keeps no list)
     const until = wish.on && wish.ch.avoid ? wish.ch.avoid.get(ch.id) : undefined;
@@ -287,7 +299,10 @@
   function appeal(ch) {                    // 0 to 1
     if (!wish.on || ch.id === wish.id || ch.eaten || (ch.heldBy && ch.heldBy !== wish.id)) return 0;
     if (refused(ch)) return 0;
-    return wish.on * smooth(-0.15, 0.1, wish.x[sim.type[ch.words[0]]] + (ch.alive ? wish.bonus : 0) - wish.lim);
+    const s = wish.x[sim.type[ch.words[0]]] + (ch.alive ? wish.bonus : 0) - wish.lim, me = wish.ch;
+    const d = me.state === CHASE && me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.nearR;   // what it is after stays lit
+    const near = 1 - smooth(1, 1.06, d);
+    return wish.on * lerp(FAR * smooth(-0.15, 0.1, s), smooth(-0.15, 0.1, s - 0.5 * Math.min(d, 1)), near);
   }
 
   // ---------------------------------------------------------------- the language model
@@ -403,7 +418,8 @@
     for (let w = 0; w < V; w++) if (sim.cap[w]) { tot += sim.cnt[w]; for (let c = 0; c < sim.D; c++) headScent[c] += sim.cnt[w] * init.scent[w][c]; }
     for (let c = 0; c < sim.D; c++) headScent[c] /= tot || 1;
   }
-  let showDye = false;
+  let showWater = true;                        // T: the glows in the water, both of them
+  const HAZE = 0.8;                            // how strong the haze is drawn
   const WANT = 0.05 / P.fearThr;               // the haze is just visible where a worm would just take fright
   function paintDye() {
     const F = sim.F, C = sim.C, D = sim.D, px = dimg.data, n = sim.gw * sim.gh;
@@ -413,6 +429,58 @@
       px[q] = want * WANT < 0.004 ? 0 : 185 * (1 - Math.exp(-want * WANT * 2.4));
     }
     dctx.putImageData(dimg, 0, 0);
+  }
+
+  // Over the haze, the water as the worm the camera is with would smell it, in a light of its own:
+  // the number it steers by while it looks for something (smellAt, in tank_sim.js), worked out for
+  // every place in the tank. The worm has no such map. It smells at its mouth and at two places just
+  // ahead of it, to left and right (noseOff), turns to the stronger side, and turns about more often
+  // while the smell is falling: so it climbs the light it is in, and the light elsewhere shows where
+  // that would lead. Where the number is above nothing, the water smells of what the worm wants: to
+  // most hunters that is round other worms' heads, their own among them, which is how they close on
+  // one from afar. If much of the tank smells good to it, the light runs from its middling water
+  // (lo) to its best (hi). To most foragers nearly all the water smells of worms they do not want,
+  // and nothing lights: loose words leave no scent, and a forager comes on them only by the other
+  // sense, within its reach.
+  const waterCv = document.createElement('canvas');   // the two glows together, a cell to a dot
+  waterCv.width = sim.gw; waterCv.height = sim.gh;
+  const wctx = waterCv.getContext('2d');
+  const smellCv = document.createElement('canvas');
+  smellCv.width = sim.gw; smellCv.height = sim.gh;
+  const sctx = smellCv.getContext('2d'), simg = sctx.createImageData(sim.gw, sim.gh);
+  const SMELL = { lo: 0.6, hi: 0.992, least: 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the foragers' colour, lighter
+  const smell = { key: '', lo: 0, hi: 1, at: -1e9, some: new Float32Array(Math.ceil(sim.gw / SMELL.step) * Math.ceil(sim.gh / SMELL.step)) };
+  function paintSmell() {
+    const cr = wish.ch && wish.ch.crave;
+    if (!cr) return;                       // between cravings: what was there stays while it fades
+    const a = cr.a, F = sim.F, C = sim.C, D = sim.D, gw = sim.gw, gh = sim.gh, px = simg.data;
+    if (smell.rgb !== SMELL.rgb) {         // its colour, laid in once
+      const [r, g, b] = (smell.rgb = SMELL.rgb);
+      for (let q = 0; q < px.length; q += 4) { px[q] = r; px[q + 1] = g; px[q + 2] = b; }
+    }
+    const fresh = smell.key !== wish.key;
+    if (fresh || now - smell.at > 0.3) {   // where the middling and the best lie: from a sample, a few times a second
+      const some = smell.some, st = SMELL.step;
+      let k = 0;
+      for (let y = 0; y < gh; y += st)
+        for (let x = 0; x < gw; x += st) {
+          let v = 0;
+          for (let c = 0, o = (y * gw + x) * C; c < D; c++) v += a[c] * F[o + c];
+          some[k++] = v;
+        }
+      some.sort();
+      const lo = some[Math.floor(SMELL.lo * (k - 1))], hi = some[Math.floor(SMELL.hi * (k - 1))], e = fresh ? 1 : 0.3;
+      smell.lo += (lo - smell.lo) * e; smell.hi += (hi - smell.hi) * e;
+      smell.key = wish.key; smell.at = now;
+    }
+    const lo = Math.max(0, smell.lo), span = Math.max(SMELL.least, smell.hi - lo), top = 255 * SMELL.top;
+    for (let i = 0, o = 0, q = 3, n = gw * gh; i < n; i++, o += C, q += 4) {
+      let v = 0;
+      for (let c = 0; c < D; c++) v += a[c] * F[o + c];
+      const u = (v - lo) / span;
+      px[q] = u <= 0 ? 0 : u >= 1 ? top : top * u * u * (3 - 2 * u);
+    }
+    sctx.putImageData(simg, 0, 0);
   }
 
   const snow = [];
@@ -430,11 +498,34 @@
     // the glass
     ctx.strokeStyle = 'rgba(120,150,175,.22)'; ctx.lineWidth = 1;
     ctx.strokeRect(ox, oy, P.W * z, P.H * z);
-    if (showDye) {
+    // The water: what hunters leave in it, always; and over that, with a worm, how it smells to that
+    // worm. The two are light, not paint: they are added together small, a cell to a dot, and the part
+    // in view is then spread over the screen once.
+    if (showWater) {
+      const both = wish.on > 0;
       if (frames % 2 === 0) paintDye();
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.globalAlpha = 1;
-      ctx.drawImage(dyeCv, ox, oy, sim.gw * P.cell * z, sim.gh * P.cell * z);
+      if (both && (frames % 2 === 1 || smell.key !== wish.key)) paintSmell();
+      wctx.globalCompositeOperation = 'copy'; wctx.globalAlpha = HAZE;
+      wctx.drawImage(dyeCv, 0, 0);
+      if (both) { wctx.globalCompositeOperation = 'lighter'; wctx.globalAlpha = wish.on; wctx.drawImage(smellCv, 0, 0); }
+      const cs = P.cell * z;               // two cells more than are in view, for the smoothing to draw on
+      const x0 = clamp(Math.floor(-ox / cs) - 2, 0, sim.gw), x1 = clamp(Math.ceil((W - ox) / cs) + 2, 0, sim.gw);
+      const y0 = clamp(Math.floor(-oy / cs) - 2, 0, sim.gh), y1 = clamp(Math.ceil((H - oy) / cs) + 2, 0, sim.gh);
+      if (x1 > x0 && y1 > y0) {
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+        ctx.drawImage(waterCv, x0, y0, x1 - x0, y1 - y0, ox + x0 * cs, oy + y0 * cs, (x1 - x0) * cs, (y1 - y0) * cs);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+    if (wish.on > 0 && wish.ch.alive && wish.ch.words.length) {   // its reach: how far from its mouth it can tell one thing from another (smell is not bounded by it)
+      const me = wish.ch;
+      pose(me, alpha);
+      const half = widths[sim.type[me.words[0]]] / 2;
+      ctx.globalAlpha = 0.34 * wish.on; ctx.strokeStyle = wish.hunter ? GILT : PALE; ctx.lineWidth = 1;
+      ctx.setLineDash([2, 6]);
+      ctx.beginPath(); ctx.arc((X[0] - Math.cos(A[0]) * half) * z + ox, (Y[0] - Math.sin(A[0]) * half) * z + oy, P.nearR * z, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
     }
     const vx0 = -ox / z - 90, vx1 = (W - ox) / z + 90, vy0 = -oy / z - 90, vy1 = (H - oy) / z + 90;
     ctx.fillStyle = '#9fb4c4';
@@ -643,22 +734,6 @@
     if (ch.alive && ch.gut.length) html += ` <span class="gut">${sim.names(ch.gut.map((it) => it.w)).join(' ')}</span>`;
     return html;
   }
-  const bare = (w) => w.replace(/[,.;:!?—]+$/, '');
-  function cravings(ch) {
-    if (!ch.crave) return '';
-    if (ch._topKey !== ch.craveKey) {
-      const x = ch.crave.x, idx = Array.from({ length: V }, (_, i) => i).sort((a, b) => x[b] - x[a]);
-      const seen = new Set(), top = [];
-      for (const i of idx) {
-        const b = bare(init.vocab[i]), k = b.toLowerCase() === 'i' ? 'I' : b;
-        if (seen.has(k) || sim.cnt[i] === 0) continue;
-        seen.add(k); top.push(b);
-        if (top.length === 4) break;
-      }
-      ch._top = top.join(', '); ch._topKey = ch.craveKey;
-    }
-    return ch._top;
-  }
   function doing(ch) {
     if (ch.heldBy) return 'caught';
     if (ch.stun > sim.t) return 'grabbed';
@@ -673,9 +748,11 @@
     const n = ch.words.length;
     if (!ch.alive) return ch.eaten ? 'being swallowed' : n > 1 ? (ch.corpse ? `a starved worm · ${n} words, coming apart` : `a dead string · ${n} words, coming apart`)
       : isCap(ch.words[0]) ? 'a capital on its own: about to wake' : 'a loose word';
-    const bars = Math.round(clamp(ch.E / P.eRef, 0, 1) * 5), want = cravings(ch);
+    const bars = Math.round(clamp(ch.E / P.eRef, 0, 1) * 5);
+    let weak = 0;                          // the red dots in its sentence, and the red joints on its body
+    for (const b of ch.bonds) if (b < sim.theta) weak++;
     return `${doing(ch)} · ${n} word${n > 1 ? 's' : ''} · fed ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}` +
-      (want && !ch.gut.length ? ` · wants <b style="color:${PALE}">${want}</b>` : '');
+      (weak ? ` · <span class="weak">${weak} weak joint${weak > 1 ? 's' : ''}</span>` : '');
   }
   const shown = {};
   function put(id, html) { if (shown[id] !== html) { shown[id] = html; $(id).innerHTML = html; } }
@@ -778,10 +855,10 @@
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
     else if (e.key === 'a' || e.key === 'A') followChain(pickInteresting(), true);
     else if (e.key === 'Escape') followChain(null, false);
-    else if (e.key === '0') { followChain(null, false); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; }
+    else if (e.key === '0') { followChain(null, false); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; zoomTo = 0; }
     else if (e.key === '=' || e.key === '+') zoomAt(W / 2, H / 2, 1.25);
     else if (e.key === '-' || e.key === '_') zoomAt(W / 2, H / 2, 0.8);
-    else if (e.key === 't' || e.key === 'T') showDye = !showDye;
+    else if (e.key === 't' || e.key === 'T') showWater = !showWater;
     else if (e.key === ']') setSpeed(speed * 2);
     else if (e.key === '[') setSpeed(speed / 2);
     else if (e.key.startsWith('Arrow')) {
@@ -793,6 +870,25 @@
     hideHint();
   });
   $('ctl').addEventListener('click', () => setSpeed(speed >= 4 ? 0.5 : speed * 2));
+  // The counts at the bottom lead to what they count: the nearest one first, then, click by click,
+  // each of the others in turn. For the longest, those are the worms that share the greatest length.
+  function goTo(list) {
+    if (!list.length) return;
+    list.sort((a, b) => a.id - b.id);
+    const at = list.indexOf(followed());
+    let ch = list[(at + 1) % list.length];
+    if (at < 0) for (const c of list) if (Math.hypot(c.xs[0] - cam.x, c.ys[0] - cam.y) < Math.hypot(ch.xs[0] - cam.x, ch.ys[0] - cam.y)) ch = c;
+    followChain(ch, false);
+    if (cam.z < ZREAD) zoomTo = ZREAD;
+    hideHint();
+  }
+  const living = (test) => [...sim.chains.values()].filter((ch) => ch.alive && test(ch));
+  $('go-hunters').addEventListener('click', (e) => { e.currentTarget.blur(); goTo(living((ch) => ch.crave && ch.crave.hunter)); });
+  $('go-longest').addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    const most = sim.stats().longest;
+    goTo(living((ch) => ch.words.length === most));
+  });
 
   const map = $('map'), mc = map.getContext('2d');
   function mapGo(e) {
@@ -824,7 +920,10 @@
 
   function hud() {
     const st = sim.stats(), m = Math.floor(sim.t / 60), s = Math.floor(sim.t % 60);
-    $('stats').innerHTML = `${st.worms} worms · <span class="gold">${st.hunters} hunter${st.hunters === 1 ? '' : 's'}</span> · longest ${st.longest} · ${m}:${String(s).padStart(2, '0')}`;
+    $('st-worms').textContent = `${st.worms} worms`;
+    $('st-hunters').textContent = `${st.hunters} hunter${st.hunters === 1 ? '' : 's'}`;
+    $('st-longest').textContent = `longest ${st.longest}`;
+    $('st-time').textContent = `${m}:${String(s).padStart(2, '0')}`;
     $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed${follow.auto && follow.id ? ' · drifting' : ''}`;
     $('msg').textContent = modelMsg;
   }
@@ -849,6 +948,10 @@
       const k = 1 - Math.exp(-real * 2.2);
       cam.x += (ch.xs[0] - cam.x) * k; cam.y += (ch.ys[0] - cam.y) * k;
     }
+    if (zoomTo) {
+      cam.z += (zoomTo - cam.z) * (1 - Math.exp(-real * 3));
+      if (Math.abs(zoomTo - cam.z) < 0.004) zoomTo = 0;
+    }
     wishing(real);
     const hw = W / 2 / cam.z, hh = H / 2 / cam.z;
     cam.x = clamp(cam.x, Math.min(hw, P.W / 2) - 80, Math.max(P.W - hw, P.W / 2) + 80);
@@ -870,7 +973,7 @@
 
   // for testing: step without drawing (the pane's animation pauses when hidden)
   window.tank = {
-    sim, cam, follow, followChain, ask, appeal, wish, playIntro, endIntro, get covered() { return !!covered; },
+    sim, cam, follow, followChain, followed, ask, appeal, wish, smell, SMELL, get water() { return showWater; }, playIntro, endIntro, get covered() { return !!covered; },
     async run(sec) { for (let i = 0; i < sec / DT; i++) { sim.step(); onEvents(); if (i % 6 === 5) await pump(); } return sim.stats(); },
     draw: () => { draw(1); caption(); drawMap(); hud(); },
   };
