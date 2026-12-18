@@ -108,8 +108,9 @@
 
   // ---------------------------------------------------------------- the intro
   // A short film for newcomers (intro.html, a page of its own) is laid over the tank, which gets
-  // going under it, unseen, as the language model loads. It plays once a visit: not again when another book is
-  // chosen, which loads this page anew. ?intro=1 in the address asks for it, ?intro=0 goes without.
+  // going under it, unseen, as the language model loads. It plays for a browser that has not yet seen
+  // it out or skipped it, and not again on a later visit; Replay intro brings it back. ?intro=1 in
+  // the address asks for it, ?intro=0 goes without.
   const SEEN = 'word-worms: intro seen', whenSeen = [];   // whenSeen: what waits for the tank to be looked at
   let covered = null;                      // the film's frame, while it is up
   function playIntro() {
@@ -124,7 +125,7 @@
     const f = covered;
     if (!f) return;
     covered = null;
-    try { sessionStorage.setItem(SEEN, '1'); } catch { /* private browsing: it plays again next time */ }
+    try { localStorage.setItem(SEEN, '1'); } catch { /* nowhere to keep it: it plays again next time */ }
     f.classList.add('out');
     if (played) f.classList.add('slow');
     setTimeout(() => f.remove(), played ? 2000 : 900);
@@ -137,7 +138,7 @@
   {
     const ask = address.get('intro');
     let seen = false;
-    try { seen = !!sessionStorage.getItem(SEEN); } catch { /* as above */ }
+    try { seen = !!localStorage.getItem(SEEN); } catch { /* as above */ }
     if (ask === '1' || (ask !== '0' && !seen)) playIntro();
   }
   $('again').addEventListener('click', () => { $('again').blur(); playIntro(); });

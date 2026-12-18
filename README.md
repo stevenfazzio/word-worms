@@ -78,14 +78,15 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 
 ## What you are looking at
 
-A visit opens on a short film, about a minute long, laid over the tank while the
-model loads. It follows one worm: a forager that finishes its sentence, turns
-hunter, makes a catch and is a forager again. **Skip intro** or `Esc` leaves it,
-the left and right arrows go from scene to scene, and **Replay intro**, under
-the title, brings it back. It plays once a visit, and `?intro=0` in the address
-goes without it. It ends on the whole tank, and that is how the tank is first
-seen, film or no film: from afar, where worms are strokes of colour, and with
-no worm picked. Words can be read from closer in.
+A first visit opens on a short film, about a minute long, laid over the tank
+while the model loads. It follows one worm: a forager that finishes its
+sentence, turns hunter, makes a catch and is a forager again. **Skip intro** or
+`Esc` leaves it, the left and right arrows go from scene to scene, and **Replay
+intro**, under the title, brings it back. Once seen out or skipped it does not
+play again in that browser; `?intro=1` in the address asks for it and
+`?intro=0` goes without it. It ends on the whole tank, and that is how the tank
+is first seen, film or no film: from afar, where worms are strokes of colour,
+and with no worm picked. Words can be read from closer in.
 
 - **Words as printed.** Each word keeps its capitals and any `, . ; : ! ?` or
   dash that followed it. Quotation marks are dropped.
