@@ -69,7 +69,7 @@
   <div id="title">Word worms</div>
   <div id="credit"></div>
   <button id="again" type="button">Replay intro</button>
-  <div id="hint">scroll to zoom · drag to look around · click a worm to follow it, anywhere else to let it go · A drifts from worm to worm · T hides or shows the glows in the water</div>
+  <div id="hint">scroll to zoom · drag to look around · click a worm to follow it, anywhere else to let it go · T hides or shows the glows in the water</div>
 </div>
 <div class="hud" id="msg">waking the tank…</div>
 <div id="capbox"><div id="near"></div><div id="cap"></div><div id="sub" class="sub"></div></div>
@@ -216,10 +216,8 @@
 
   // ---------------------------------------------------------------- camera
   let W = 0, H = 0, dpr = 1;
-  const cam = { x: P.W / 2, y: P.H / 2, z: 0.85 };
+  const cam = { x: 0, y: 0, z: 1 };
   let zmin = 0.1, zoomTo = 0;              // zoomTo: where the zoom is easing to, when it has been sent somewhere
-  let glide = null;                        // a slower way in, after the film
-  const YOUNG = 20;                        // seconds of life before a tank looks full from afar
   const ZMAX = 2.4, ZREAD = 0.7;           // ZREAD: close enough to read a worm
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -230,29 +228,31 @@
   }
   window.addEventListener('resize', resize);
   resize();
-  // The film ends looking at the whole tank. So the tank is first seen that way, under the film as it
-  // fades, and then goes in to where it was. A tank that has hardly begun (it could not live under the
-  // film, or the film was hurried through) is not much to see from afar, and is met close up.
-  whenSeen.push((played) => {
-    const far = Math.max(Math.max(W / P.W, H / P.H) * 1.02, 0.22), to = zoomTo || cam.z;
-    if (!played || far >= to || sim.t < YOUNG) return;
-    zoomTo = 0; cam.z = far;
-    glide = { t: -1.3, from: far, to };
-  });
+  // The film ends looking at the whole tank, the tank filling the screen, and with a worm still to
+  // be picked. That is how the tank is first seen, film or no film, and how it is seen again
+  // whenever the film has been played to its end.
+  const far = () => Math.max(Math.max(W / P.W, H / P.H) * 1.02, 0.22);
+  const home = () => { cam.x = P.W / 2; cam.y = P.H / 2; cam.z = far(); zoomTo = 0; };
+  home();
+  whenSeen.push((played) => { if (played) { followChain(null); home(); } });
   const toWorld = (sx, sy) => [cam.x + (sx - W / 2) / cam.z, cam.y + (sy - H / 2) / cam.z];
   function zoomAt(sx, sy, f) {  // about a point on the screen, or about the worm the camera is with
     const [wx, wy] = toWorld(sx, sy);
-    zoomTo = 0; glide = null;
+    zoomTo = 0;
     cam.z = clamp(cam.z * f, zmin, ZMAX);
     if (follow.id) return;
     cam.x = wx - (sx - W / 2) / cam.z; cam.y = wy - (sy - H / 2) / cam.z;
   }
 
-  // who the camera is with: a worm the viewer picked, or (auto) whichever is worth watching
-  const follow = { id: 0, inst: -1, auto: true, since: 0 };
-  function followChain(ch, auto) {
-    follow.id = ch ? ch.id : 0; follow.auto = !!auto; follow.since = sim.t;
+  // who the camera is with: a worm the viewer picked, or none
+  const follow = { id: 0, inst: -1 };
+  function followChain(ch) {
+    follow.id = ch ? ch.id : 0;
     follow.inst = ch ? ch.words[0] : -1;
+  }
+  function goWith(ch) {  // and from afar the camera goes in, to where the worm can be read
+    followChain(ch);
+    if (ch && cam.z < ZREAD) zoomTo = ZREAD;
   }
   function followed() {
     if (!follow.id) return null;
@@ -263,24 +263,6 @@
     }
     if (ch && !ch.eaten) follow.inst = ch.words[0];
     return ch || null;
-  }
-  const picked = () => (follow.auto ? null : followed());   // chosen by the viewer, not drifted to
-  function interest(ch) {
-    let s = ch.words.length * 0.4 + ch.E / 40 + 6 * Math.random();
-    if (ch.crave && ch.crave.hunter) s += 5;
-    if (ch.state === CHASE) { const t = sim.chains.get(ch.target); s += t && t.alive ? 16 : 2; }
-    if (ch.state === TASTE || ch.state === SWALLOW) s += 5;
-    if (ch.flee > sim.t && !bold(ch)) s += 7;
-    return s;
-  }
-  function pickInteresting() {
-    let best = null, bs = -1;
-    for (const ch of sim.chains.values()) {
-      if (!ch.alive) continue;
-      const s = interest(ch);
-      if (s > bs) { bs = s; best = ch; }
-    }
-    return best;
   }
 
   // What the worm the camera is with would go for lights up: every first word that passes the test
@@ -549,13 +531,13 @@
     }
 
     const textFree = smooth(0.5, 0.8, z), textBody = smooth(0.34, 0.58, z);
-    const tubeW = Math.max(2.4, BASE * 1.22 * z), fol = followed(), sel = picked();
+    const tubeW = Math.max(2.4, BASE * 1.22 * z), fol = followed();
     const live = [], chain = (ch, edge) => drawChain(ch, alpha, z, ox, oy, vx0, vx1, vy0, vy1, textBody, tubeW, ch.alive, fol, edge);
     // dead matter first: loose words, eggs, strings
     for (const ch of sim.chains.values()) {
       const n = ch.words.length;
       if (ch.alive) { live.push(ch); continue; }
-      if (ch === sel) continue;
+      if (ch === fol) continue;
       if (n === 1) {
         const x = ch.pxs[0] + (ch.xs[0] - ch.pxs[0]) * alpha, y = ch.pys[0] + (ch.ys[0] - ch.pys[0]) * alpha;
         if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
@@ -585,8 +567,8 @@
       }
       chain(ch, null);
     }
-    for (const ch of live) if (ch !== sel) chain(ch, ch === hover ? EDGE_HOVER : null);
-    if (sel) chain(sel, EDGE_PICKED);      // last, so that nothing swims over it
+    for (const ch of live) if (ch !== fol) chain(ch, ch === hover ? EDGE_HOVER : null);
+    if (fol) chain(fol, EDGE_PICKED);      // last, so that nothing swims over it
 
     // effects
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -773,7 +755,7 @@
     const fol = followed(), ch = fol || hover, near = fol && hover !== fol ? hover : null;
     const ok = ch && ch.words.length;
     put('cap', ok ? sentence(ch) : '');
-    put('sub', ok ? (ch === picked() ? '<span class="who">following</span> · ' : '') + describe(ch) : '');
+    put('sub', ok ? (ch === fol ? '<span class="who">following</span> · ' : '') + describe(ch) : '');
     put('near', near && near.words.length ? `<div class="words">${sentence(near)}</div><div class="sub">${describe(near)}</div>` : '');
   }
 
@@ -814,11 +796,8 @@
   const armHint = () => { clearTimeout(hintTimer); hintTimer = setTimeout(hideHint, 16000); };   // from when it can be read
   whenSeen.push(armHint);
   if (!covered) armHint();
-  // zooming at a place is asking to see that place: it ends a drift, but not a pick
-  const endDrift = () => { if (follow.auto) followChain(null, false); };
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    endDrift();
     zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0016)));
     hideHint();
   }, { passive: false });
@@ -840,20 +819,19 @@
     at.x = e.clientX; at.y = e.clientY;
     if (was) {                             // the water under the fingers stays under them
       const is = pinch();
-      endDrift();
       if (!follow.id) { cam.x -= (is.x - was.x) / cam.z; cam.y -= (is.y - was.y) / cam.z; }
       zoomAt(is.x, is.y, is.d / was.d);
       hideHint();
       return;
     }
     moved += Math.abs(dx) + Math.abs(dy);
-    if (moved > slop(e)) { followChain(null, false); cam.x -= dx / cam.z; cam.y -= dy / cam.z; }
+    if (moved > slop(e)) { followChain(null); cam.x -= dx / cam.z; cam.y -= dy / cam.z; }
   });
   function lift(e) {
     if (!down.delete(e.pointerId) || down.size) return;
     canvas.classList.remove('drag');
     if (e.type === 'pointerup' && moved <= slop(e)) {
-      followChain(pick(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH_TOUCH : REACH, false), false);
+      goWith(pick(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH_TOUCH : REACH, false));
       hideHint();
     }
   }
@@ -866,16 +844,15 @@
     if (e.target === source) { if (e.key === 'Escape') source.blur(); return; }  // its own keys
     const step = 140 / cam.z;
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
-    else if (e.key === 'a' || e.key === 'A') followChain(pickInteresting(), true);
-    else if (e.key === 'Escape') followChain(null, false);
-    else if (e.key === '0') { followChain(null, false); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; zoomTo = 0; glide = null; }
+    else if (e.key === 'Escape') followChain(null);
+    else if (e.key === '0') { followChain(null); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; zoomTo = 0; }
     else if (e.key === '=' || e.key === '+') zoomAt(W / 2, H / 2, 1.25);
     else if (e.key === '-' || e.key === '_') zoomAt(W / 2, H / 2, 0.8);
     else if (e.key === 't' || e.key === 'T') showWater = !showWater;
     else if (e.key === ']') setSpeed(speed * 2);
     else if (e.key === '[') setSpeed(speed / 2);
     else if (e.key.startsWith('Arrow')) {
-      followChain(null, false);
+      followChain(null);
       cam.x += (e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0);
       cam.y += (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0);
       e.preventDefault();
@@ -891,9 +868,7 @@
     const at = list.indexOf(followed());
     let ch = list[(at + 1) % list.length];
     if (at < 0) for (const c of list) if (Math.hypot(c.xs[0] - cam.x, c.ys[0] - cam.y) < Math.hypot(ch.xs[0] - cam.x, ch.ys[0] - cam.y)) ch = c;
-    followChain(ch, false);
-    glide = null;
-    if (cam.z < ZREAD) zoomTo = ZREAD;
+    goWith(ch);
     hideHint();
   }
   const living = (test) => [...sim.chains.values()].filter((ch) => ch.alive && test(ch));
@@ -907,7 +882,7 @@
   const map = $('map'), mc = map.getContext('2d');
   function mapGo(e) {
     const r = map.getBoundingClientRect();
-    followChain(null, false);
+    followChain(null);
     cam.x = ((e.clientX - r.left) / r.width) * P.W; cam.y = ((e.clientY - r.top) / r.height) * P.H;
   }
   map.addEventListener('pointerdown', (e) => { map.setPointerCapture(e.pointerId); mapGo(e); });
@@ -923,7 +898,7 @@
       const s = ch.alive ? 2 + Math.min(5, n * 0.3) : 2;
       mc.fillRect(ch.xs[0] * kx - s / 2, ch.ys[0] * ky - s / 2, s, s);
     }
-    const sel = picked();
+    const sel = followed();
     if (sel) {
       mc.globalAlpha = 1; mc.strokeStyle = EDGE_PICKED.col; mc.lineWidth = 2.5;
       mc.beginPath(); mc.arc(sel.xs[0] * kx, sel.ys[0] * ky, 9, 0, TAU); mc.stroke();
@@ -938,7 +913,7 @@
     $('st-hunters').textContent = `${st.hunters} hunter${st.hunters === 1 ? '' : 's'}`;
     $('st-longest').textContent = `longest ${st.longest}`;
     $('st-time').textContent = `${m}:${String(s).padStart(2, '0')}`;
-    $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed${follow.auto && follow.id ? ' · drifting' : ''}`;
+    $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed`;
     $('msg').textContent = modelMsg;
   }
 
@@ -953,24 +928,17 @@
       for (const f of fx) f.t += real * speed;
       for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].life) fx.splice(i, 1);
     }
-    let ch = followed();
-    if (follow.auto && (!ch || !ch.alive || sim.t - follow.since > (interest(ch) > 14 ? 90 : 45))) {
-      const c = pickInteresting();
-      if (c) { followChain(c, true); ch = c; }
-    }
-    if (ch && ch.words.length) {
-      const k = 1 - Math.exp(-real * 2.2);
-      cam.x += (ch.xs[0] - cam.x) * k; cam.y += (ch.ys[0] - cam.y) * k;
-    }
-    if (glide) {                           // waits while the film fades, then goes in, slowly at both ends
-      glide.t += real;
-      const u = clamp(glide.t / 3.8, 0, 1);
-      cam.z = glide.from * Math.pow(glide.to / glide.from, u * u * (3 - 2 * u));
-      if (u >= 1) glide = null;
-    }
+    const ch = followed(), was = cam.z;
     if (zoomTo) {
       cam.z += (zoomTo - cam.z) * (1 - Math.exp(-real * 3));
       if (Math.abs(zoomTo - cam.z) < 0.004) zoomTo = 0;
+    }
+    // The worm the camera is with comes to the middle of the screen. As the camera goes in as well,
+    // it is the distance on the screen that shrinks, so that the worm comes steadily across and is
+    // not first carried out of sight.
+    if (ch && ch.words.length) {
+      const k = (Math.exp(-real * 2.2) * was) / cam.z;
+      cam.x = ch.xs[0] - (ch.xs[0] - cam.x) * k; cam.y = ch.ys[0] - (ch.ys[0] - cam.y) * k;
     }
     wishing(real);
     const hw = W / 2 / cam.z, hh = H / 2 / cam.z;

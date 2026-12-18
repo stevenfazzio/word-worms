@@ -83,7 +83,9 @@ model loads. It follows one worm: a forager that finishes its sentence, turns
 hunter, makes a catch and is a forager again. **Skip intro** or `Esc` leaves it,
 the left and right arrows go from scene to scene, and **Replay intro**, under
 the title, brings it back. It plays once a visit, and `?intro=0` in the address
-goes without it.
+goes without it. It ends on the whole tank, and that is how the tank is first
+seen, film or no film: from afar, where worms are strokes of colour, and with
+no worm picked. Words can be read from closer in.
 
 - **Words as printed.** Each word keeps its capitals and any `, . ; : ! ?` or
   dash that followed it. Quotation marks are dropped.
@@ -131,9 +133,8 @@ goes without it.
 | scroll, pinch, `+` `-` | zoom |
 | drag, arrow keys | look around |
 | hover over a worm | read it, above the words of any worm being followed |
-| click or tap a worm | follow it: it is outlined, and its words stay at the bottom |
+| click or tap a worm | follow it: it is outlined, its words stay at the bottom, and from afar the camera goes in to where it can be read |
 | click or tap anywhere else | stop following |
-| `A` | drift from worm to worm |
 | `Esc` | stop following |
 | `0` | whole tank |
 | space | pause |
