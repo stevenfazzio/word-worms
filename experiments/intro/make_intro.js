@@ -26,12 +26,14 @@ async function record(foundFile, widthsFile, seed, hunter, seconds) {
     sim.step();
     const h = sim.chains.get(hunter), T = h && h.state === CHASE && sim.chains.get(h.target);
     if (T && T.alive && sim.t > 5) at(marks.yes ? 'after' : 'chase');
+    if (marks.caught && h && !(h.crave && h.crave.hunter)) at('again');   // its catch has landed, and it hunts no longer
     for (const e of sim.events) {
       if (e.id !== hunter) continue;
       const word = init.vocab[e.b === undefined ? e.a : e.b];
       if (e.type === 'kill') at(marks.meal ? 'caught' : 'meal');
       else if (e.type === 'spit' && marks.meal && !marks.no) { at('no'); marks.refused = word; }
       else if (e.type === 'eat' && marks.no && !marks.yes) { at('yes'); marks.accepted = word; }
+      else if (e.type === 'eat' && marks.again) at('fed');
       else if (e.type === 'land' && marks.yes) at('land');
     }
     for (const e of sim.events) if (e.id === hunter && ['snap', 'spit', 'eat', 'kill'].includes(e.type)) log.push(`${sim.t.toFixed(2)} ${e.type} ${e.b === undefined ? '' : init.vocab[e.b]}`);

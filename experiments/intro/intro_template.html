@@ -61,29 +61,40 @@
   // ---------------------------------------------------------------- the story
   // Times are seconds of the simulation. What happens in the scene was found beforehand and is
   // the same every time, so the recording says when (M), and the rest is hung on that.
-  const M = scene.marks, T = { worms: 0.5, eat: 2.5, afterMeal: 0.9, zoom: 4.2, words: 2.9, end: 4 };
-  const zoom = M.meal + T.afterMeal, letters = zoom + T.zoom * 0.62, judge = letters + T.words, END = M.caught + T.end;
+  const M = scene.marks, T = { worms: 0.5, eat: 2.5, afterMeal: 0.9, zoom: 4.2, words: 2.9, chase: 12.2, out: 4.6, end: 5.4, rest: 3 };
+  const zoom = M.meal + T.afterMeal, letters = zoom + T.zoom * 0.62, judge = letters + T.words;
+  // The last chase is slowed, to T.chase seconds, for there is the water to tell of while it lasts: how it
+  // smells to the hunter (smelt), and what the hunter leaves in it (dread).
+  const smelt = lerp(M.after, M.caught, 0.31), dread = lerp(M.after, M.caught, 0.6), chasing = clamp((M.caught - M.after) / T.chase, 0.3, 0.85);
+  // The ending: its catch goes down and it is a forager once more (again), it eats a word to show it, and the
+  // camera draws away to the whole tank. The film is over at END, and runs on to STOP while the tank takes its place.
+  const again = M.again, away = (M.fed || again + 3.6) + 0.3, END = away + T.end, STOP = END + T.rest;
   // Each scene can be jumped to. Its lines come at their own times.
   const SCENES = [
     { t: 0, lines: [[T.worms, 'These are worms.']] },
-    { t: T.eat, lines: [[T.eat, 'Most are foragers. They eat what\u2019s drifting in the water.']] },
-    { t: M.chase, lines: [[M.chase, 'The gold ones are hunters. They eat other worms.']] },
+    { t: T.eat, lines: [[T.eat, 'Most are foraging. They eat what\u2019s drifting in the water.']] },
+    { t: M.chase, lines: [[M.chase, 'The gold ones are hunting. They eat other worms.']] },
     { t: zoom, lines: [[zoom, ''], [letters, 'Each one is made of words.']] },
     { t: judge, lines: [[judge, 'A language model tells it which words could come next.'], [M.no, `\u2018${bare(M.refused)}\u2019 doesn\u2019t follow.`]] },
     { t: Math.max(M.no + 1, M.yes - 1.4), lines: [[M.yes, `\u2018${M.accepted}\u2019 does.`]] },
     { t: M.land - 0.35, lines: [[M.land, 'That period ends its sentence.']] },
     { t: M.after - 0.15, lines: [[M.after - 0.15, 'So now it\u2019s a hunter. It wants a capital letter, and every worm starts with one.']] },
+    { t: smelt, lines: [[smelt, 'The violet light is where the water smells of what it wants.']] },
+    { t: dread, lines: [[dread, 'Hunting leaves gold in the water. Worms that feel it flee.']] },
+    { t: M.caught - 0.2, lines: [[M.caught + 0.4, 'It swallows the worm whole, and a new sentence begins.']] },
+    { t: again - 0.4, lines: [[again + 0.15, 'The new sentence isn\u2019t finished, so it\u2019s a forager again.']] },
+    { t: away, lines: [[away + 0.5, 'Every worm in the tank lives this way. Pick one and follow it.']] },
   ];
   function bare(w) { return w.replace(/[^a-z]+$/i, ''); }
   const CUES = SCENES.flatMap((c) => c.lines);
   // How fast the film runs, so that there is time to read and to see a word being tasted.
-  const pace = (t) => (t >= END ? 0 : t < M.chase ? 0.8 : t > M.after ? 0.85 : t > M.land ? clamp((M.after - M.land) / 3.4, 0.25, 0.8) : t < zoom + T.zoom ? 1
+  const pace = (t) => (t >= STOP ? 0 : t < M.chase ? 0.8 : t > M.caught ? 0.85 : t > M.after ? chasing : t > M.land ? clamp((M.after - M.land) / 3.4, 0.25, 0.8) : t < zoom + T.zoom ? 1
     : (t > M.no - 0.55 && t < M.no) || (t > M.yes - 0.55 && t < M.yes) ? 0.3 : (t >= M.no && t < M.no + 0.9) || (t >= M.yes && t < M.yes + 0.9) ? 0.5 : 0.8);
 
   let sim, cam, was, story, fx;
   function begin() {
     sim = IntroScene.start(Tank, scene, widths, scene.chains, scene.seed);
-    story = { quiet: 1, golds: 0, heads: 0, spurn: 1, spat: 0, side: 1, ax: 0, ay: 0, head: 0, pair: 0, want: 0, pull: 0, prey: null, z0: 0, d: null };
+    story = { quiet: 1, golds: 0, heads: 0, light: 0, haze: 0, spurn: 1, spat: 0, side: 1, ax: 0, ay: 0, head: 0, pair: 0, want: 0, pull: 0, prey: null, z0: 0, d: null };
     cam = { x: sim.p.W / 2, y: sim.p.H / 2, z: shot.far, hx: 0, hy: 0 };
     fx = [];
     [cam.hx, cam.hy] = middle(hunter());
@@ -147,13 +158,19 @@
     Object.assign(was, cam);
     if (t > M.after && Q && Q.alive) story.prey = [Q.xs[0], Q.ys[0]];
     // close up, look toward the mouth when there is food about (on a phone its last words need the room, and
-    // the more so when the meal lands there), and toward the prey in a chase
-    ease('head', !close ? 0 : t < M.yes ? (W < 700 ? 0.25 : 1) : t < M.after && W < 700 ? -0.22 : 0, 0.04);
+    // the more so when the meal lands there, and most of all when its catch does), and toward the prey in a chase
+    ease('head', !close ? 0 : t < M.yes ? (W < 700 ? 0.25 : 1) : W >= 700 ? 0 : t < M.after ? -0.22 : t > M.caught && t < again + 1 ? -0.9 : 0, 0.04);
     ease('pair', t > M.after && t < M.caught ? 1 : 0, 0.035);
     // everything else steps back: a little for the first hunt, nearly out of sight close up
-    ease('quiet', t < M.chase ? 1 : t < zoom + 1 ? 0.4 : t < judge - 1 ? 0.5 : t < M.after ? 0.17 : 0.28, 0.04);
+    ease('quiet', t < M.chase ? 1 : t < zoom + 1 ? 0.4 : t < judge - 1 ? 0.5 : t < M.after ? 0.17 : t < away ? 0.28 : 1, 0.04);
     ease('golds', t >= M.chase && t < zoom ? 1 : 0, 0.04);   // while hunters are being pointed out, they all stay bright
-    ease('heads', t > M.after ? 1 : 0, 0.05);
+    ease('heads', t > M.after && t < again ? 1 : 0, 0.05);
+    // The water. What hunters leave in it steps back with them, but not while this one hunts, when it is
+    // this one's. How the water smells to it comes on as it turns hunter (as a forager nothing would
+    // light in any case), and goes when the gold is spoken of: the tank shows the two together, but
+    // over this worm's own gold the violet makes rose, and the gold has to be seen for what it is.
+    ease('haze', t > M.land && t < again ? 1 : 0, 0.04);
+    ease('light', t > M.land + 0.45 && t < dread - 0.2 ? 1 : 0, t < smelt ? 0.05 : 0.12);
     setAside(ch, t);
     ease('spurn', t < M.after ? 1 : 0, 0.03);    // a word it would not have stays in sight until it has moved on
     let lx = mx, ly = my;
@@ -172,6 +189,13 @@
       ease('want', t > M.after ? Math.log(shot.chase / shot.read) : 0, 0.03); ease('pull', story.want, 0.05);
       cam.z = story.z0 * Math.pow(shot.read / story.z0, u) * Math.exp(story.pull);
       cam.x = cam.hx - (story.d[0] * off) / cam.z; cam.y = cam.hy - (story.d[1] * off) / cam.z + (0.06 * H * u) / cam.z;
+      if (t > away) {                      // and at the end draw away to the whole tank, staying over the worm as far as the glass allows
+        const o = smooth(0, T.out, t - away), hw = W / 2 / shot.far, hh = H / 2 / shot.far;
+        const ex = clamp(cam.x, Math.min(hw, p.W / 2), Math.max(p.W - hw, p.W / 2)), ey = clamp(cam.y, Math.min(hh, p.H / 2), Math.max(p.H - hh, p.H / 2));
+        cam.z *= Math.pow(shot.far / cam.z, o);
+        // the worm goes steadily across the screen to where it will be, rather than out of it and back
+        cam.x -= ((cam.x - ex) * shot.far * o) / cam.z; cam.y -= ((cam.y - ey) * shot.far * o) / cam.z;
+      }
     }
   }
 
@@ -257,18 +281,19 @@
       if (i === now) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
   }
-  // The tank's page lays this one over itself. There the film can be left, and leaves by itself a
-  // moment after it is over; the tank waits to be told.
-  const host = window.parent !== window ? window.parent : null, LINGER = 2500;
-  let left = false, over = 0;
-  function leave() {
+  // The tank's page lays this one over itself. There the film can be left, and leaves by itself when
+  // it is over; the tank waits to be told, and is told which, as it takes the film's place more
+  // slowly at the end than when the film is cut short.
+  const host = window.parent !== window ? window.parent : null;
+  let left = false;
+  function leave(how) {
     if (left || !host) return;
     left = true;
-    host.postMessage({ wordWormsIntro: 'done' }, '*');
+    host.postMessage({ wordWormsIntro: 'done', how }, '*');
   }
-  if (host) { $('skip').hidden = false; $('skip').addEventListener('click', leave); }
+  if (host) { $('skip').hidden = false; $('skip').addEventListener('click', () => leave('skip')); }
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { leave(); return; }
+    if (e.key === 'Escape') { leave('skip'); return; }
     if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     const i = current();
     e.preventDefault();
@@ -324,6 +349,74 @@
       A[k] -= Math.atan((amp * 0.85 * Math.cos(ph)) / 50);
     }
   }
+  // The water, as tank.html paints it: the gold that hunters leave (their wanting, read as the average
+  // living head would feel it), and over it, in violet, how the water smells to this film's worm (the
+  // number it steers by, worked out for every place). Both are light: added together small, a cell to
+  // a dot, and the part in view then spread over the screen.
+  const HAZE = 0.8, SMELL = { lo: 0.6, hi: 0.992, least: 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };
+  let wet = null;
+  function water(v) {
+    // (this worm's own gold is drawn a little stronger than the tank draws it, while it is the subject)
+    const haze = lerp(HAZE * story.quiet, 1, story.haze), light = story.light, D = sim.D, C = sim.C, gw = sim.gw, gh = sim.gh, F = sim.F, n = gw * gh;
+    if (!wet) {
+      const cv = () => { const c = document.createElement('canvas'); c.width = gw; c.height = gh; return c; };
+      wet = { all: cv(), dye: cv(), smell: cv(), head: new Float32Array(D), lo: 0, hi: 1, at: -1e9, lit: false, some: new Float32Array(Math.ceil(gw / SMELL.step) * Math.ceil(gh / SMELL.step)) };
+      for (const k of ['all', 'dye', 'smell']) wet[k + 'x'] = wet[k].getContext('2d');
+      wet.dimg = wet.dyex.createImageData(gw, gh); wet.simg = wet.smellx.createImageData(gw, gh);
+      for (let q = 0; q < wet.dimg.data.length; q += 4) {
+        wet.dimg.data[q] = 255; wet.dimg.data[q + 1] = 150; wet.dimg.data[q + 2] = 22;
+        [wet.simg.data[q], wet.simg.data[q + 1], wet.simg.data[q + 2]] = SMELL.rgb;
+      }
+      let tot = 0;
+      for (let w = 0; w < scene.vocab.length; w++) if (sim.cap[w]) { tot += sim.cnt[w]; for (let c = 0; c < D; c++) wet.head[c] += sim.cnt[w] * scene.scent[w][c]; }
+      for (let c = 0; c < D; c++) wet.head[c] /= tot || 1;
+    }
+    const WANT = 0.05 / sim.p.fearThr, dpx = wet.dimg.data, head = wet.head;   // just visible where a worm would just take fright
+    for (let i = 0, o = D, q = 3; i < n; i++, o += C, q += 4) {
+      let want = 0;
+      for (let c = 0; c < D; c++) want += head[c] * F[o + c];
+      dpx[q] = want * WANT < 0.004 ? 0 : 185 * (1 - Math.exp(-want * WANT * 2.4));
+    }
+    wet.dyex.putImageData(wet.dimg, 0, 0);
+    const me = hunter(), a = light > 0.004 && me && me.crave ? me.crave.a : null;
+    if (a) {
+      const now = performance.now() / 1000, fresh = !wet.lit;
+      if (fresh || held || now - wet.at > 0.3) {   // where its middling water and its best lie: from a sample, a few times a second
+        const some = wet.some, st = SMELL.step;
+        let k = 0;
+        for (let y = 0; y < gh; y += st)
+          for (let x = 0; x < gw; x += st) {
+            let val = 0;
+            for (let c = 0, o = (y * gw + x) * C; c < D; c++) val += a[c] * F[o + c];
+            some[k++] = val;
+          }
+        some.sort();
+        const e = fresh || held ? 1 : 0.3;
+        wet.lo += (some[Math.floor(SMELL.lo * (k - 1))] - wet.lo) * e; wet.hi += (some[Math.floor(SMELL.hi * (k - 1))] - wet.hi) * e;
+        wet.at = now;
+      }
+      const lo = Math.max(0, wet.lo), span = Math.max(SMELL.least, wet.hi - lo), top = 255 * SMELL.top, spx = wet.simg.data;
+      for (let i = 0, o = 0, q = 3; i < n; i++, o += C, q += 4) {
+        let val = 0;
+        for (let c = 0; c < D; c++) val += a[c] * F[o + c];
+        const u = (val - lo) / span;
+        spx[q] = u <= 0 ? 0 : u >= 1 ? top : top * u * u * (3 - 2 * u);
+      }
+      wet.smellx.putImageData(wet.simg, 0, 0);
+    }
+    wet.lit = !!a;
+    const x = wet.allx;
+    x.globalCompositeOperation = 'copy'; x.globalAlpha = haze; x.drawImage(wet.dye, 0, 0);
+    if (a) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = light; x.drawImage(wet.smell, 0, 0); }
+    const cs = sim.p.cell * v.z;         // two cells more than are in view, for the smoothing to draw on
+    const x0 = clamp(Math.floor(-v.ox / cs) - 2, 0, gw), x1 = clamp(Math.ceil((W - v.ox) / cs) + 2, 0, gw);
+    const y0 = clamp(Math.floor(-v.oy / cs) - 2, 0, gh), y1 = clamp(Math.ceil((H - v.oy) / cs) + 2, 0, gh);
+    if (x1 <= x0 || y1 <= y0) return;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
+    ctx.drawImage(wet.all, x0, y0, x1 - x0, y1 - y0, v.ox + x0 * cs, v.oy + y0 * cs, (x1 - x0) * cs, (y1 - y0) * cs);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   const MID = (scene.meta.theta + scene.meta.real) / 2, strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
   const snow = [];
   for (let i = 0; i < 900; i++) snow.push([Math.random() * 6400, Math.random() * 4400, 0.4 + Math.random()]);
@@ -336,6 +429,7 @@
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#07111a'); g.addColorStop(1, '#04070c');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    water(v);
     v.x0 = -v.ox / z - 90; v.x1 = (W - v.ox) / z + 90; v.y0 = -v.oy / z - 90; v.y1 = (H - v.oy) / z + 90;
     const inside = (x, y) => x > v.x0 && x < v.x1 && y > v.y0 && y < v.y1;
     ctx.fillStyle = '#9fb4c4';
@@ -486,9 +580,7 @@
       acc += dt * rate;
       while (acc >= DT) { acc -= DT; step(); }
       caption();
-      if (sim.t < END) over = 0;           // gone back to a scene: it is not over
-      else if (!over) over = t;
-      else if (t - over > LINGER) leave();
+      if (sim.t >= END) leave('end');
     }
     goAhead(3);
     draw(held ? 1 : acc / DT);
