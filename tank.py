@@ -25,7 +25,7 @@ The page answers both questions itself. This server answers them too, with the s
 arithmetic in PyTorch, for the scripts that measure the tank without a browser:
 
 GET  /            the page, its scripts and the model, in pieces
-GET  /next.html   the tank to come, and /intro.html, the short film it opens on
+GET  /intro.html  the short film the page opens on, for newcomers
 GET  /tank_<text>.json   one text's /init, and the tables the page scores with
 GET  /tank.json   the same for the text the page opens on (--text)
 GET  /large_<text>.json, /large.json   the same again for the larger model
@@ -62,14 +62,11 @@ from score import Scorer
 
 PAGE = {  # the name each file is served under
     "index.html": "tank.html",
-    # The tank to come: one colour, and an intro for newcomers. It is published beside the
-    # tank and linked from nowhere, until it takes the tank's place as index.html.
-    "next.html": "tank_next.html",
-    "intro.html": "experiments/intro/intro_template.html",
+    "intro.html": "experiments/intro/intro_template.html",  # the short film it opens on
     "tank_sim.js": "tank_sim.js",
     "tank_worker.js": "tank_worker.js",
 }
-STAMPED = ("index.html", "next.html")  # the pages that are told which build they are
+STAMPED = ("index.html",)  # the pages that are told which build they are
 # The intro is a recorded scene that the simulation plays again. It is served as one file:
 # its page, with these written in where the page says /*NAME*/.
 INTRO = {
@@ -738,7 +735,7 @@ def write_site(out: Path, tanks, large, default: str) -> None:
     """Everything the page loads, in one folder."""
     out.mkdir(parents=True, exist_ok=True)
     # what an earlier build left behind would still be published
-    for kind in ("*.onnx*", "tank*.json", "large*.json", "small*.json"):
+    for kind in ("*.onnx*", "tank*.json", "large*.json", "small*.json", "*.html"):
         for old in out.glob(kind):
             old.unlink()
     for name, tank in words_files(tanks, large, default).items():

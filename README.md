@@ -45,17 +45,18 @@ Then open <http://127.0.0.1:8765>.
 
 ## Put it on the web
 
-The tank needs no server of its own. This writes a folder of 105 files, 335 MB
+The tank needs no server of its own. This writes a folder of 106 files, 336 MB
 in all and nearly all of it the two models, that any static web host can serve:
 
 ```bash
 uv run python tank.py --site site
 ```
 
-A visitor downloads the smaller model once, 61 MB, and about 0.3 MB for each text they
-choose. The models are cut into pieces of 4 MB. Choosing a book loads the page again, and
-a browser keeps only the pieces it has whole, so a visitor who does that while the model
-is still arriving loses one piece rather than all of it.
+A visitor downloads the smaller model once, 61 MB, the opening film, 1.2 MB, and about
+0.3 MB for each text they choose. The models are cut into pieces of 4 MB. Choosing a
+book loads the page again, and a browser keeps only the pieces it has whole, so a
+visitor who does that while the model is still arriving loses one piece rather than
+all of it.
 A piece that fails, or sends nothing for 20 seconds, is asked for up to five times
 before the page gives up.
 Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
@@ -77,6 +78,13 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 
 ## What you are looking at
 
+A visit opens on a short film, about a minute long, laid over the tank while the
+model loads. It follows one worm: a forager that finishes its sentence, turns
+hunter, makes a catch and is a forager again. **Skip intro** or `Esc` leaves it,
+the left and right arrows go from scene to scene, and **Replay intro**, under
+the title, brings it back. It plays once a visit, and `?intro=0` in the address
+goes without it.
+
 - **Words as printed.** Each word keeps its capitals and any `, . ; : ! ?` or
   dash that followed it. Quotation marks are dropped.
 - **A worm's head is its first word.** The mouth and nose are there, so a worm
@@ -88,16 +96,30 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
   scores the join), and either spits it out or swallows. A swallowed word
   travels down the body as a bulge and is added at the tail. Whole worms are
   swallowed head first, a word at a time.
-- **Colour.** Words fall into six scent families: gold for capitals, grey for
-  function words, and four others shown in the key at top left. A head is the
-  colour of its own word, so every living head is gold. A body is the colour
-  of what the worm wants next, so a finished sentence is gold all over. Those
-  are the hunters.
-- **Joints.** Thick and pale is a strong bond; thin and ember-coloured is one
-  below the weak line.
-- **Water.** Coloured dye is scent, which only heads and dead strings give
-  off. Red haze is wanting: a worm that smells its own head being wanted
-  doubles back and runs.
+- **Colour.** There is one: gold, for a hunter. A worm whose sentence is
+  finished wants a capital next, and it is gold, letters and all. Every other
+  worm is a forager: blue-violet, with pale letters.
+- **What a followed worm senses.** A dotted ring round its mouth is its
+  reach: inside it the worm can tell one word from another (smell is another
+  sense, and has no ring: see Water). There, the first words it would go for
+  light up, and the other loose words dim. For a hunter those are the heads
+  of other worms. Beyond the ring such a word shows only faintly: the worm
+  would take it, and does not know it is there. A word it has just refused
+  stays in sight, unlit.
+- **Joints.** Thick is a strong bond and thin a weak one. On a worm being
+  followed, or under the mouse, a joint below the weak line is ember-coloured,
+  as is the dot at that place in its sentence at the bottom of the screen; the
+  line under the sentence says how many there are.
+- **Water.** A gold haze is wanting, which hunters leave, and so does any
+  worm lunging at a living one: a worm that smells its own head being wanted
+  doubles back and runs. With a worm followed there is a violet light as well:
+  how good the water would smell to that worm, all over the tank. The worm has
+  no such map. It smells only at its mouth and just ahead of it, to left and
+  right, and turns to the stronger side, so it climbs whatever light it is in.
+  Only heads and dead strings give off scent, so to a hunter the light is
+  mostly round other worms, and round its own head. To most foragers little or
+  nothing lights: loose words have no scent, and a forager finds them only by
+  the other sense, inside the ring.
 - **Catching.** A catch at the head is tasted, then swallowed whole or spat
   out. A grab from behind tears the prey's tail off at its weakest joint, or
   makes it stumble if nothing gives.
@@ -116,8 +138,8 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 | `0` | whole tank |
 | space | pause |
 | `[` `]` | halve or double the speed |
-| `T` | hide the water's colours |
-| `L` | hide the key |
+| `T` | hide the glows in the water, or show them again |
+| click a count at the bottom | go to the next hunter, or the next of the longest worms |
 | click the minimap | jump there |
 | click the book's name | start again with words from another |
 
@@ -228,8 +250,6 @@ spit; 23 tails were torn off for every hundred chases.
   compiler missing.
 - **Spits.** About a fifth of chases end in a spit because the model judges
   that the prey's sentence does not follow the hunter's.
-- **Scent trails are all gold**, since only heads leave them and every head is
-  a capital.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.
 - **No sound yet.**
@@ -243,6 +263,7 @@ spit; 23 tails were torn off for every hundred chases.
 | `tank.html` | the page: drawing, camera, caption, controls |
 | `tank_sim.js` | the simulation; runs in the browser and in Node |
 | `tank_worker.js` | the language model in the browser: `crave` and `taste` |
+| `experiments/intro/` | the opening film: a recorded scene (`scene.json`), the page that plays it again, and the scripts that found and recorded it |
 | `tank_headless.js` | per-minute population table from a run without drawing |
 | `tank_chases.js` | how chases of living worms begin and end |
 | `score.py`, `bonds.py` | model scoring and text loading shared with the earlier steps |
