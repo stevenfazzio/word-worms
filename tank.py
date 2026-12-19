@@ -17,6 +17,11 @@ that follows them. The simulation needs the model for two things:
           much likelier the meal is after those words than after a typical
           stretch of text.
 
+A worm asks both with the whole of itself, unless the simulation is told to use only
+its last three words (`span` in tank_sim.js, ?span=0 in the page's address). More
+words make the model surer, which lifts every bond and craving, so what a longer left
+side adds on average is taken off again (`long_edges`).
+
 There are two models. The page runs --model, on the CPU, unless its address asks for
 --large with ?model=large, which needs the graphics chip. A bond scale and word tables
 belong to one model, so each has its own.
@@ -94,6 +99,10 @@ BUILD = hashlib.sha1(
     )
 ).hexdigest()[:10]
 KEEP = ",.;:!?"
+# The bond scale is that of a joint seen through K words on each side. A worm judges by
+# more of itself than that (`span` in tank_sim.js); a left side of up to this many words
+# is brought back to the scale on its own, and a longer one as this many are.
+SPAN = 16
 # family 0 is every capitalised word (the living); 1 is the largest lowercase family
 FAMILY_COLORS = ["#f4c653", "#8e9aa6", "#55c8d8", "#b596f7", "#f283b6", "#6fd38d"]
 
@@ -287,7 +296,7 @@ class Bonds:
 
     def shifted(self, junctions, values) -> list[float]:
         return [
-            v - self.edge.get(f"{len(L)},{len(R)}", 0.0)
+            v - self.edge.get(f"{min(len(L), SPAN)},{len(R)}", 0.0)
             for (L, R), v in zip(junctions, values)
         ]
 
@@ -360,6 +369,29 @@ def calibrate(scorer: Scorer, seed: int) -> dict:
     }
 
 
+def long_edges(scorer: Scorer, calib: dict, seed: int) -> dict:
+    """What a left side longer than K words does to a bond: `calibrate`'s short-window
+    shifts, carried on the other way. More of what came before makes a real joint
+    likelier, by about two on Pythia's scale at ten words, so without this a worm that
+    judges by its whole body would find every joint far from its head strong."""
+    rng = random.Random(seed + 1)
+    forms = [[f for f, _ in printed(s)] for s in general_sentences()]
+    b = Bonds(scorer, calib["contexts"], calib["weights"])
+    edge = {}
+    for n in range(K + 1, SPAN + 1):
+        fit = [s for s in forms if len(s) >= n + K]
+        real = []
+        while len(real) < 500:  # joints with n words of their sentence before them
+            s = rng.choice(fit)
+            i = rng.randrange(n - 1, len(s) - K)
+            real.append((tuple(s[i + 1 - n : i + 1]), tuple(s[i + 1 : i + 1 + K])))
+        full = np.array(b.pmi([(L[-K:], R) for L, R in real]))
+        for nr in range(1, K + 1):
+            v = np.array(b.pmi([(L, R[:nr]) for L, R in real]))
+            edge[f"{n},{nr}"] = float((v - full).mean())
+    return edge
+
+
 def kmeans(x: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
     """Spherical k-means, best of a few starts."""
     best = None
@@ -402,7 +434,11 @@ class Tank:
         if not cpath.exists():
             cpath.write_text(json.dumps(calibrate(self.sc, seed), indent=1))
         self.calib = c = json.loads(cpath.read_text())
-        self.bonds = Bonds(self.sc, c["contexts"], c["weights"], c["edge"])
+        lpath = CACHE / f"tank_long_v1_{slug}_s{seed}.json"
+        if not lpath.exists():
+            lpath.write_text(json.dumps(long_edges(self.sc, c, seed), indent=1))
+        edge = c["edge"] | json.loads(lpath.read_text())
+        self.bonds = Bonds(self.sc, c["contexts"], c["weights"], edge)
         key = hashlib.sha1(
             f"{model}|{text}|{n_words}|{channels}|{seed}|v4".encode()
         ).hexdigest()[:10]
@@ -476,10 +512,20 @@ class Tank:
             "contexts": [[t for w in c for t in sc.word_ids(w)] for c in b.ctx],
             "logw": b.logw.tolist(),
             "edge": b.edge,
+            "span": SPAN,
+            "k": K,
             "top": b.top,
             "first": [[round(float(v), 4) for v in b.first[w]] for w in self.vocab],
             "usual": [round(float(v), 4) for v in self.marg],
         }
+
+    def _long(self, n: int) -> float:
+        """What n words of its own, more than K, add to how much a worm wants the word
+        that really comes next: taken off its craving for every word alike, so that a
+        long worm is no keener to bite than a short one. Without this it goes for
+        things that its taste, which is brought back to the scale, then refuses."""
+        e = self.bonds.edge
+        return e[f"{min(n, SPAN)},1"] - e[f"{K},1"] if n > K else 0.0
 
     # ------------------------------------------------------------------ setup
 
@@ -624,7 +670,7 @@ class Tank:
                     round(float(v), 2) for v in self.bonds.shifted(taste, values)
                 ]
                 for c, row in zip(new, rows):
-                    x = row - self.marg
+                    x = row - self.marg - self._long(len(c))
                     a = x @ self.basis
                     self.craved[c] = {
                         "a": [round(float(v), 2) for v in a],

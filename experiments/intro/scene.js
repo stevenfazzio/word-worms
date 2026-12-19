@@ -8,6 +8,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+  // The scene in scene.json was recorded when a worm went by its last three words only, and
+  // the answers it holds are to those. It is played that way, and a new one is looked for
+  // that way, until one is recorded with the whole worm.
+  const AS_RECORDED = { span: 0 };
 
   // Where everything is now. The water is left out: it starts clear, and fills as they swim.
   function snapshot(sim) {
@@ -39,7 +43,7 @@
         };
       }
     }
-    const sim = new Kept(Object.assign({}, init, { inst: chains.flatMap((c) => c.w) }), { seed, widths });
+    const sim = new Kept(Object.assign({}, init, { inst: chains.flatMap((c) => c.w) }), { seed, widths, params: AS_RECORDED });
     sim.chains.clear();
     let i = 0;
     for (const c of chains) {
@@ -113,5 +117,5 @@
     return m.exports;
   }
 
-  return { snapshot, start, save, restore, answer, pack, unpack, extend, stretch, steadySim };
+  return { snapshot, start, save, restore, answer, pack, unpack, extend, stretch, steadySim, AS_RECORDED };
 });

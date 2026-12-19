@@ -5,6 +5,10 @@
 //   taste   the bond between a worm's last words L and a meal's first words R:
 //           log P(R | L) - log P(R), less what a short window shifts it by
 //
+// A worm asks with the whole of itself, which is more than the three words the bond scale
+// was set for (`span` in tank_sim.js). score.edge says what each length of left side does to
+// a bond, up to score.span words, and that is taken off: from a taste, and from a craving.
+//
 // This is the arithmetic of Bonds.score in tank.py. The tables it starts from are made
 // there, once, and come with the tank's words ("score"). The larger model runs on the
 // graphics chip (WebGPU), the smaller one on a CPU thread; model.gpu says which this is.
@@ -120,6 +124,8 @@ async function run(jobs) {
 }
 
 const toks = (words) => words.flatMap((w) => S.toks[w]);
+const edge = (nl, nr) => S.edge[`${Math.min(nl, S.span)},${nr}`] || 0;
+const long = (n) => (n > S.k ? edge(n, 1) - edge(S.k, 1) : 0);   // what words beyond the usual add to a craving
 
 // P(R) is a mix over the reference contexts. How likely the first word is after each of
 // them is known; the rest of R is scored after only the few that make that word likeliest.
@@ -148,15 +154,15 @@ async function answer(m) {
       jobs.push(...u.jobs);
     }
     jobs.push({ ids: [...head, ...toks(R)], from: head.length });
-    return { key, i: jobs.length - 1, edge: S.edge[`${L.length},${R.length}`] || 0 };
+    return { key, i: jobs.length - 1, edge: edge(L.length, R.length) };
   });
   const lp = await run(jobs);
   for (const [key, { u, i }] of fresh) usualOf.set(key, usual(u, lp.slice(i, i + u.jobs.length)));
   const D = scent[0].length;
-  const crave = m.crave.map((_, i) => {
-    const x = lp[i], a = new Float32Array(D);
+  const crave = m.crave.map((words, i) => {
+    const x = lp[i], a = new Float32Array(D), off = long(words.length);
     for (let w = 0; w < x.length; w++) {
-      x[w] -= S.usual[w];
+      x[w] -= S.usual[w] + off;
       for (let c = 0; c < D; c++) a[c] += x[w] * scent[w][c];
     }
     return { a, x };

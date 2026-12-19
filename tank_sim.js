@@ -70,6 +70,9 @@
     transSoft: 1.2,                      // how sharply a joint's stiffness follows its bond
     // life
     hatchMin: 2, hatchMax: 8, startSpread: 25, maxLen: 36,
+    // how many of its own last words a worm wants and tastes by, and a joint is judged by
+    // on its left: 99 for the whole of the worm, 0 for only the three the bond scale was set by
+    span: 99,
     // water
     brown: 5, flow: 5,
   };
@@ -96,6 +99,7 @@
       const p = (this.p = Object.assign({}, DEFAULTS, opts.params || {}));
       const m = (this.meta = init.meta);
       this.K = m.k; this.theta = m.theta; this.real = m.real;
+      this.KL = p.span > 0 ? p.span : this.K;   // words to the left of a joint; to its right, always K
       this.vocab = init.vocab;
       this.type = Int32Array.from(init.inst);
       this.N = this.type.length; this.V = this.vocab.length; this.D = m.channels;
@@ -299,7 +303,7 @@
     tkey(ids) { let s = ''; for (const i of ids) s += this.type[i] + ','; return s; }
 
     needCrave(ch) {
-      const ids = ch.words.slice(-this.K), key = this.tkey(ids);
+      const ids = ch.words.slice(-this.KL), key = this.tkey(ids);
       if (key === ch.craveKey && ch.crave) return;
       ch.craveKey = key;
       ch.crave = this.craveCache.get(key) || null;
@@ -312,7 +316,7 @@
 
     askTaste(H) {
       const P = this.chains.get(H.hold.prey);
-      const L = H.words.slice(-this.K), R = P.words.slice(0, this.K);
+      const L = H.words.slice(-this.KL), R = P.words.slice(0, this.K);
       const key = this.tkey(L) + '|' + this.tkey(R);
       const c = this.tasteCache.get(key);
       if (c !== undefined) { H.hold.v = c; return; }
@@ -322,7 +326,7 @@
     retaste(H) { H.hold.token = ++this.tok; H.hold.v = null; this.askTaste(H); }
 
     jointKey(ch, i) {
-      const L = ch.words.slice(Math.max(0, i - this.K + 1), i + 1), R = ch.words.slice(i + 1, i + 1 + this.K);
+      const L = ch.words.slice(Math.max(0, i - this.KL + 1), i + 1), R = ch.words.slice(i + 1, i + 1 + this.K);
       return [this.tkey(L) + '|' + this.tkey(R), L, R];
     }
 
@@ -728,14 +732,20 @@
     }
 
     settle(H) {  // the meal is on the tail: measure the joints around the join again, and want anew
-      for (let i = H.mealAt - 3; i <= H.mealAt + 1; i++) this.rescore(H, i);
+      this.rejoin(H);
       this.refresh(H);
       if (H.alive) this.needCrave(H);
     }
 
     flush(H) {  // everything in the gut lands at once
       while (H.gut.length) this.land(H, H.gut.shift());
-      for (let i = H.mealAt - 3; i <= H.mealAt + 1; i++) this.rescore(H, i);
+      this.rejoin(H);
+    }
+
+    // The joints a meal changed: the few before the join, whose right side now reaches into
+    // the meal, and those in the meal whose left side now reaches back into the eater.
+    rejoin(H) {
+      for (let i = H.mealAt - 3; i <= H.mealAt + this.KL - 2; i++) this.rescore(H, i);
     }
 
     tryGrab(H, P, mx, my) {  // the mouth has run into the prey's body instead of its head
@@ -784,7 +794,7 @@
       if (ch.hold) this.retaste(ch);       // its ending changed under what it is tasting
       if (ch.heldBy && j + 1 < this.K) { const C = this.chains.get(ch.heldBy); if (C && C.hold) this.retaste(C); }
       this.rescore(ch, j - 1); this.rescore(ch, j - 2);
-      this.rescore(back, 0); this.rescore(back, 1);
+      for (let i = 0; i < this.KL - 1; i++) this.rescore(back, i);   // what came away has lost what was to its left
       if (this.isCap(back.words[0]) && (ch.alive || m > 1)) {
         let E = p.e0;
         if (ch.alive) { const share = (ch.E * m) / n; ch.E -= share; E = Math.max(share, p.eBirth); }

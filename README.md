@@ -156,11 +156,12 @@ thread of its own and answers two kinds of question, in batches. The simulation
 never waits on it: a worm that has bitten something holds it in its mouth until
 the answer arrives. `tank.py` only prepares what the two start from.
 
-- **crave**: given a worm's last words, how much more than usual the model
+- **crave**: given a worm's words, how much more than usual the model
   expects each word in the tank to come next. The worm steers by this.
-- **taste**: the bond between a worm's last words and a meal's first words.
+- **taste**: the bond between a worm's words and a meal's first words.
 
-**The bond.** For up to three words on each side of a joint,
+**The bond.** For the words to the left of a joint, as many as the worm has there,
+and up to three to its right,
 
 ```
 bond(L, R) = log P(R | L) − log P(R) − edge[len L, len R]
@@ -168,12 +169,29 @@ bond(L, R) = log P(R | L) − log P(R) − edge[len L, len R]
 
 `P(R)` is how likely the right-hand words are in general: an average over 12
 reference contexts (mid-phrase, after a soft pause, after a full stop),
-weighted by how often each occurs in real text. `edge` removes the penalty a
-joint would otherwise pay just for sitting near the end of a short string. On
-Pythia's scale a real joint inside a sentence has a median of 2.70, a random graft
-−2.83, and the line between weak and strong sits halfway, at −0.06. One sentence
-following another scores about 2 to 2.4, so a sentence boundary is a little
-weaker than an ordinary joint without being a weak one.
+weighted by how often each occurs in real text. `edge` brings every joint to one
+scale, that of three words on each side: it removes the penalty a joint would
+otherwise pay just for sitting near the end of a short string, and the lift it
+would get from a long left side (see *The window*). On that scale, for Pythia, a
+real joint inside a sentence has a median of 2.70, a random graft −2.83, and the
+line between weak and strong sits halfway, at −0.06. One sentence following another
+scores about 2 to 2.4, so a sentence boundary is a little weaker than an ordinary
+joint without being a weak one.
+
+**Rarity.** The bond credits a rare word with its rarity: one that is barely
+plausible still scores well if it is seldom seen anywhere. With exact probabilities
+that is as it should be, and a small model overdoes it. A trial gave a word only a
+share of the credit, fitted to each model: an ending is taken from real text, the
+word that follows it is hidden among 19 others met as often as text has them, and
+the share is where the word the bond picks is as common, on average, as the word
+that was really there. That is 0.90 for Pythia and 0.91 for SmolLM2, and on text it
+finds the true word a little more often (37.8% of the time against 36.5%, on
+Pythia). In the tank it did not pay. Worms were made of somewhat commoner words, in
+an order no better or worse, and on Pythia there was less hunting: over five
+half-hour runs of *Frankenstein*, minutes 9 to 30, 15 hunters at any moment against
+18, 44 chases a minute against 59 and 20 kills a minute against 24. The gap narrowed
+over the second half of an hour, and on SmolLM2 none showed in three runs. So all of
+the rarity counts.
 
 **The models.** The tank was first built on Qwen2.5-0.5B, whose browser file would be
 about 1 GB. Pythia-31m is a 61 MB download and runs on one CPU thread in any browser. It
@@ -188,9 +206,38 @@ no WebGPU, or if the chip cannot hold the model or takes over 0.4 s to score 32 
 strings. SmolLM2 was the public tank's default for a short while, until it proved far too
 slow to load for someone else.
 
-**The window.** Three words on each side is enough. Tanks run with five made joins that
-read no better once ten words of the worm were taken into account, and had about 30%
-fewer worms.
+**The window.** A worm wants and tastes by the whole of itself, and a joint is judged
+by all of the worm's words before it and three after. The tank first went by three
+words on each side, and `span` goes back to that: `?span=0` in the address,
+`'{"span": 0}'` for the scripts below. More of what came before lifts every bond and
+craving (a real joint with ten words before it scores about two higher on Pythia's
+scale), so what a longer left side adds on average is measured, for up to sixteen
+words, and taken off again, as `edge` does for short ones.
+
+What the whole worm buys is how a worm's later words fit. A larger model
+(Qwen2.5-0.5B) reads each worm and then the same words shuffled; the difference, per
+word, is what their order adds. For *Frankenstein*'s own sentences that is 4.0. In its
+tank it is 2.6 on Pythia, against 2.3 with three words, and 3.1 on SmolLM2, against
+2.8. With three words the figure falls along a worm, on Pythia from 3.1 over words two
+to four to 1.6 from the ninth on: worms lose the thread. With the whole worm it is
+nearly level, 2.7 and then 2.4 (on SmolLM2, 3.0 or more throughout), from a lower
+start. The seven other books gain as much, between 0.2 and 0.4 each, in one half-hour
+run each way.
+
+What it costs is a sparser tank. Worms eat less (on Pythia about a fifth fewer meals
+a minute) and more of them starve, two to four more a minute. Book by book there are
+3 to 9% fewer worms. Kills hold on *Frankenstein* (25 a minute against 23 over three
+half-hour runs each way, a gap that two runs of the same tank can also show) and on
+*Leaves of Grass*, and are 6 to 19% fewer on the other six books, where *Tender
+Buttons* also loses a third of its hunters. On SmolLM2 there are a sixth fewer worms
+and a sixth fewer kills. Pythia has about a quarter more to do: 0.27 s of the model's
+time for each second of the tank, against 0.22 s, on one CPU thread of an Apple Silicon
+Mac. That is nothing at normal speed and shows at 4× (see *Rough edges*). It has not
+been timed on a phone.
+
+The intro film is a recording made with three words, and plays that way. An earlier
+trial of five words on both sides, without the correction, had about 30% fewer worms
+and joins that read no better.
 
 **Sensing.** Scent and wanting are two fields on a grid that spread and fade.
 A worm reads only what reaches its nose and climbs the gradient; within 150 px
@@ -228,29 +275,30 @@ From a 30-minute run on *Frankenstein* (seed 4), once settled after minute 8:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 172–189 | 153–178 |
-| Hunters at any moment | 11–22 | 11–26 |
-| Chases of living worms per minute | about 57 | about 49 |
-| Kills per minute | 16–39, about 24 on average | 9–26, about 18 on average |
-| Worms splitting off alive per minute | 17–33 | 9–28 |
-| Starved per minute | 6–17 | 8–21 |
+| Worms alive | 152–172 | 135–158 |
+| Hunters at any moment | 11–25 | 12–24 |
+| Chases of living worms per minute | about 61 | about 44 |
+| Kills per minute | 17–35, about 24 on average | 8–29, about 17 on average |
+| Worms splitting off alive per minute | 18–33 | 10–28 |
+| Starved per minute | 4–19 | 9–27 |
 
-From 268 chases by hunters on Pythia (seed 3, minutes 3–9): the prey fled in 81%; the
-median chase lasted 3.5 s; 41% ended in a kill, 37% in an escape and 20% in a
-spit; 23 tails were torn off for every hundred chases.
+From 435 chases by hunters on Pythia (seed 3, minutes 3–9): the prey fled in 84%; the
+median chase lasted 3.1 s; 36% ended in a kill, 35% in an escape and 27% in a
+spit; 17 tails were torn off for every hundred chases.
 
 ## Rough edges
 
-- **Speed.** On an Apple Silicon Mac both models keep up even at 4×, where SmolLM2
-  typically answers in about 60 ms and Pythia in under 0.2 s. A slower machine will
-  have worms holding meals in their mouths for longer, and old joints being
-  measured again later. Pythia has been opened on one phone, a Pixel 8, but not timed
-  there.
+- **Speed.** On an Apple Silicon Mac both models keep up at normal speed and at 2×.
+  At 4× SmolLM2 still does, typically answering in about 50 ms. Pythia does not: it is
+  busy nearly all the time there, questions wait in line, worms hold meals in their
+  mouths for longer, and old joints are measured again later. With three words
+  (`?span=0`) it just kept up. A slower machine will show the same at lower speeds.
+  Pythia has been opened on one phone, a Pixel 8, but not timed there.
 - **Browsers.** SmolLM2 has been run only in Chromium, on one Mac. Pythia was checked
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** About a fifth of chases end in a spit because the model judges
+- **Spits.** About a quarter of chases end in a spit because the model judges
   that the prey's sentence does not follow the hunter's.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.

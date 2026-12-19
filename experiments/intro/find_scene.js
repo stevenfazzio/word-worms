@@ -5,7 +5,7 @@
 //   node find_scene.js widths.json out_dir [tank seed]
 const fs = require('fs'), path = require('path');
 const { Tank, CHASE } = require('../../tank_sim.js');
-const { snapshot, start, pack, unpack } = require('./scene.js');
+const { snapshot, start, pack, unpack, AS_RECORDED } = require('./scene.js');
 const BASE = process.env.TANK || 'http://127.0.0.1:8765';
 const [, , widthsFile, outDir, seedArg] = process.argv;
 const AT = [4, 5, 6, 7], TRIES = 36, LOOK = 20;
@@ -29,7 +29,7 @@ async function pump(sim) {
 (async () => {
   const init = await (await fetch(BASE + '/init')).json();
   const widths = JSON.parse(fs.readFileSync(widthsFile)), seed = +(seedArg || 1);
-  const sim = new Tank(init, { seed, widths });
+  const sim = new Tank(init, { seed, widths, params: AS_RECORDED });
   const found = [];
   for (const min of AT) {
     while (sim.t < min * 60) { sim.step(); sim.events.length = 0; if (sim.tick % 12 === 0) await pump(sim); }
