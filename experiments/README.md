@@ -23,6 +23,9 @@ be rerun from the one before it.
 | 4. Aquarium | `aquarium.py`, `aquarium_template.html`, `colors.py` | A recorded soup run replayed as swimming chains, with colour from word embeddings and sound. The events were real but the swimming was staged, which is why it was replaced. |
 | 5. First tank | `tank_v1/` | The first live, spatial simulation: scent fields, tug of war, starvation, hatching. Worms mostly grazed on loose words rather than hunting each other, which the current tank set out to change. |
 
+`coherence/` came after the tank rather than before it: measurements of what
+makes its strings coherent and how long they last. It has its own README.
+
 The bond scale changed between steps, so numbers from different rows are not
 comparable with each other or with the main README.
 
