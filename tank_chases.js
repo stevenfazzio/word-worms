@@ -37,7 +37,7 @@ const q = (a, f) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
       let c = open.get(ch.id);
       const P = ch.state === CHASE ? sim.chains.get(ch.target) : null;
       if (!c && P && P.alive) {
-        c = { t0: sim.t, hunter: !!(ch.crave && ch.crave.hunter), hl: ch.words.length, pl: P.words.length, d0: Math.hypot(P.hx - ch.hx, P.hy - ch.hy), fled: false, grabs: 0, tears: 0, prey: P.id, tChase: 0, end: null, dmin: 1e9, fear: 0 };
+        c = { t0: sim.t, hunter: ch.want > 0.5, hl: ch.words.length, pl: P.words.length, d0: Math.hypot(P.hx - ch.hx, P.hy - ch.hy), fled: false, grabs: 0, tears: 0, prey: P.id, tChase: 0, end: null, dmin: 1e9, fear: 0 };
         open.set(ch.id, c);
       }
       if (!c) continue;
@@ -59,7 +59,7 @@ const q = (a, f) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
       console.log(`min ${String(s / perMin).padStart(2)}: worms ${st.worms} hunters ${st.hunters} len ${st.meanLen.toFixed(1)} E ${st.meanE.toFixed(0)} free ${st.free} strings ${st.frags} | hunts${d('hunt')} kills${d('kill')} flee${d('flee')} tear${d('tear')} births${d('birth')} hatch${d('hatch')} deaths${d('death')} snaps${d('snap')}`);
       lastc = Object.assign({}, k);
     }
-    if (s % 30 === 0 && sim.t >= skip * 60) { for (const ch of sim.chains.values()) if (ch.alive) { worms++; if (ch.crave && ch.crave.hunter) hunters++; if (ch.flee > sim.t) fleeing++; } samples++; }
+    if (s % 30 === 0 && sim.t >= skip * 60) { for (const ch of sim.chains.values()) if (ch.alive) { worms++; if (ch.gold > 0.5) hunters++; if (ch.flee > sim.t) fleeing++; } samples++; }
   }
   const mins = minutes - skip;
   console.log(`params ${JSON.stringify(params)}  minutes ${skip}-${minutes}  worms ${(worms / samples).toFixed(0)}  hunters ${(hunters / samples).toFixed(1)}  fleeing at any moment ${(fleeing / samples).toFixed(1)}`);

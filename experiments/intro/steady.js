@@ -1,7 +1,8 @@
 // The same arithmetic in every browser. Browsers may differ in the last digit of Math.sin
 // and its like, and half a minute of tank life turns a last digit into another story. Plain
-// arithmetic and square roots are exact everywhere, so the intro runs tank_sim.js, as it
-// stands, with these in place of Math's own. They are good to about 12 digits.
+// arithmetic and square roots are exact everywhere, so the intro runs its simulation
+// (experiments/old_tank/tank_sim.js) with these in place of Math's own. They are good to
+// about 12 digits.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SteadyMath = factory();

@@ -55,7 +55,7 @@ function line(sim, ch) {
   }
   const worms = [...sim.chains.values()].filter((c) => c.alive).sort((a, b) => b.words.length - a.words.length);
   console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s of real time. Longest worms:`);
-  for (const ch of worms.slice(0, 14)) console.log(`  [${ch.words.length}w E${ch.E.toFixed(0)} phi${ch.phi.toFixed(2)} ${ch.crave && ch.crave.hunter ? 'HUNTER' : 'fam' + ch.fam}] ${line(sim, ch)}`);
+  for (const ch of worms.slice(0, 14)) console.log(`  [${ch.words.length}w E${ch.E.toFixed(0)} phi${ch.phi.toFixed(2)} gold ${Math.round(100 * ch.gold)}%] ${line(sim, ch)}`);
   const heads = {};
   for (const ch of worms) { const h = sim.vocab[sim.type[ch.words[0]]]; heads[h] = (heads[h] || 0) + 1; }
   console.log('Heads: ' + Object.entries(heads).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([h, n]) => `${h}×${n}`).join(' '));

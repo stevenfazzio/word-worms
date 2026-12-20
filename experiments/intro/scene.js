@@ -1,7 +1,8 @@
 // A scene for the intro: a moment of a real tank, and how to start the simulation from it.
 // Used by the scripts here to find and record a scene, and by the page to play it. The worms
-// are run by tank_sim.js as it stands; a scene only says where everything is at the start
-// and holds the model's answers, so that nothing has to wait for the model.
+// are run by the tank as it was when the film was recorded (experiments/old_tank/tank_sim.js);
+// a scene only says where everything is at the start and holds the model's answers, so that
+// nothing has to wait for the model.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.IntroScene = factory();
@@ -114,10 +115,10 @@
   }
   const stretch = (x, at) => Array.from(x).concat(at.map((i) => x[i]));
 
-  // Node only: tank_sim.js, as it stands, running on steady.js
+  // Node only: the tank the film was recorded on, running on steady.js
   function steadySim() {
     const fs = require('fs'), path = require('path'), m = { exports: {} };
-    new Function('module', 'Math', fs.readFileSync(path.join(__dirname, '../../tank_sim.js'), 'utf8'))(m, require('./steady.js'));
+    new Function('module', 'Math', fs.readFileSync(path.join(__dirname, '../old_tank/tank_sim.js'), 'utf8'))(m, require('./steady.js'));
     return m.exports;
   }
 

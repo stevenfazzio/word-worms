@@ -6,12 +6,13 @@
 // <change> is a name from changes.js, or default for none (the tank as it was when they were
 // first made: see AS_MEASURED there). Writes
 // cache/settings/<change>_s<seed>.json, which experiments/coherence/judge.py can score
-// for word order. tank_sim.js is not changed: its methods are wrapped on one tank, and
+// for word order. The tank is the one these runs were made on, with hunters and foragers
+// (experiments/old_tank/tank_sim.js). It is not changed: its methods are wrapped on one tank, and
 // nothing here draws on the tank's own dice.
 //
 // Each minute's books are checked against the tank itself. `off` in a row is how far they
 // are out, in words and in energy, and should be 0.
-const { Tank, TASTE, SWALLOW } = require('../../tank_sim.js');
+const { Tank, TASTE, SWALLOW } = require('../old_tank/tank_sim.js');
 const CHANGES = require('./changes.js');
 const fs = require('fs'), path = require('path');
 const BASE = process.env.TANK || 'http://127.0.0.1:8765';

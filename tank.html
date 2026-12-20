@@ -165,13 +165,16 @@
   const { Tank, DIGEST, HUNT, CHASE, TASTE, SWALLOW } = TankSim;
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
   const V = init.vocab.length;
-  // Gold is the only colour, and means one thing: a hunter. A worm whose sentence is finished is
-  // gold, body and letters; the rest are a blue-violet, with pale letters. Weak joints show in red
-  // on a worm being read.
+  // Gold is the only colour, and means one thing: how much a worm wants a capital, which is to say
+  // a living worm (ch.gold, in tank_sim.js). All gold, body and letters, is a finished sentence or
+  // a worm going for a living one; none is a blue-violet, with pale letters; most worms are nearly
+  // that. A worm more than half gold is counted as hunting. Weak joints show in red on a worm being read.
   const GOLD = [247, 181, 41], PLAIN = [128, 112, 194], DEAD = '#66727e';
   const PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5', SPLASH = '#dfe6ea', EMBER = '#ff8460';
   const NEAR = 0.36, NEAR_GOLD = 0.46;         // how much of a body is left close up, where its words are read
   const css = (c) => `rgb(${c.map(Math.round).join()})`, GOLD_CSS = css(GOLD), PLAIN_CSS = css(PLAIN);
+  const MIX = Array.from({ length: 65 }, (_, i) => css(PLAIN.map((v, c) => v + (GOLD[c] - v) * (i / 64))));
+  const mix = (g) => MIX[Math.round(g * 64)];
   // the words' source, and a choice of others: each is a new tank, so the page starts over
   const here = init.texts.find((t) => t.id === init.text);
   $('credit').textContent = here.credit;
@@ -192,7 +195,7 @@
   const widths = new Float32Array(V);
   for (let w = 0; w < V; w++) widths[w] = mctx.measureText(init.vocab[w]).width;
   const SS = 3, SH = Math.ceil(BASE * 1.5), sprites = new Map();
-  function sprite(type, kind) {  // kind 0: loose; 1: pale, on a living body or wanted; 2: dim, on a dead one; 3: gold, on a hunter
+  function sprite(type, kind) {  // kind 0: loose; 1: pale, on a living body or wanted; 2: dim, on a dead one; 3: gold
     const key = type * 4 + kind;
     let s = sprites.get(key);
     if (s) return s;
@@ -217,8 +220,6 @@
   const P = sim.p, MID = (sim.theta + sim.real) / 2;
   const strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
   const isCap = (i) => sim.cap[sim.type[i]] === 1;
-  // a worm that will not be frightened off: a finished sentence searching, or anything lunging at a living worm
-  const bold = (ch) => !!ch.crave && ((ch.crave.hunter && ch.state === HUNT) || (ch.state === CHASE && sim.lunging(ch)));
 
   // ---------------------------------------------------------------- camera
   let W = 0, H = 0, dpr = 1;
@@ -277,7 +278,7 @@
   // a ring is drawn: inside it a word is lit as the worm weighs it, nearness and all; outside, only
   // faintly, as one it would take if it came by. A word it has just refused stays in sight, unlit,
   // until it may try it again.
-  const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, bonus: 0, hunter: false };
+  const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, gold: 0 };
   const FAR = 0.3;                         // how much of its light a wanted word out of reach has
   function wishing(real) {
     const ch = followed(), ok = ch && ch.alive && ch.crave && !ch.gut.length && !ch.heldBy, key = ok ? ch.id + ' ' + ch.craveKey : '';
@@ -290,8 +291,7 @@
     wish.on = Math.min(1, wish.on + real / 0.5);
     wish.x = ch.crave.x;
     wish.lim = lerp(P.biteStarve, P.biteSated, clamp(ch.E / P.eRef, 0, 1));
-    wish.bonus = ch.crave.hunter ? P.liveBonus : P.grazeBonus;
-    wish.hunter = !!ch.crave.hunter;
+    wish.gold = ch.gold;
   }
   function refused(ch) {                   // tried by that worm and let go, not long since (a dead worm keeps no list)
     const until = wish.on && wish.ch.avoid ? wish.ch.avoid.get(ch.id) : undefined;
@@ -300,7 +300,7 @@
   function appeal(ch) {                    // 0 to 1
     if (!wish.on || ch.id === wish.id || ch.eaten || (ch.heldBy && ch.heldBy !== wish.id)) return 0;
     if (refused(ch)) return 0;
-    const s = wish.x[sim.type[ch.words[0]]] + (ch.alive ? wish.bonus : 0) - wish.lim, me = wish.ch;
+    const s = wish.x[sim.type[ch.words[0]]] - wish.lim, me = wish.ch;
     const d = me.state === CHASE && me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.nearR;   // what it is after stays lit
     const near = 1 - smooth(1, 1.06, d);
     return wish.on * lerp(FAR * smooth(-0.15, 0.1, s), smooth(-0.15, 0.1, s - 0.5 * Math.min(d, 1)), near);
@@ -362,7 +362,7 @@
       else if (e.type === 'gulp') ring(e, { life: 0.35, r0: 5, r1: 16, col });
       else if (e.type === 'land') ring(e, { life: 0.5, r0: 3, r1: 20, col, w: 1.4 });
       else if (e.type === 'kill') {
-        ring(e, { life: 1.3, r0: 8, r1: 80, col: who && who.fam === 0 ? GOLD_CSS : SPLASH, w: 2.2 });
+        ring(e, { life: 1.3, r0: 8, r1: 80, col: who && who.gold > 0.5 ? GOLD_CSS : SPLASH, w: 2.2 });
         ring(e, { t: -0.18, life: 1.2, r0: 8, r1: 54, col: '#ffffff', w: 1 });
       } else if (e.type === 'spit') ring(e, { life: 0.5, r1: 18, col: '#8b98a3', w: 1 });
       else if (e.type === 'flee') ring(e, { life: 0.45, r0: 10, r1: 34, col: SPLASH, w: 1 });
@@ -372,15 +372,15 @@
       else if (e.type === 'death') ring(e, { life: 2.2, r0: 10, r1: 80, col: '#6b7f96' });
     }
     sim.events.length = 0;
-    for (const ch of sim.chains.values()) {  // when each worm last took up hunting, or gave it up
-      const h = ch.alive && ch.fam === 0;
-      if (ch.hunts !== h) { ch.since = ch.hunts === undefined ? -9 : sim.t; ch.hunts = h; }
+    for (const ch of sim.chains.values()) {  // when each worm's gold last changed, and from what
+      const g = ch.alive ? ch.gold : 0;
+      if (ch.shown === undefined) { ch.shown = ch.was = g; ch.since = -9; }
+      else if (ch.shown !== g) { ch.was = ch.shown; ch.shown = g; ch.since = sim.t; }
     }
   }
-  function gilt(ch, k, n) {                // gold spreads up the body from the word that ended the sentence
-    if (ch.hunts === undefined) return ch.fam === 0 ? 1 : 0;   // not seen before
-    const a = clamp((sim.t - ch.since) / 0.3 - (n - 1 - k) * 0.3, 0, 1);
-    return ch.hunts ? a : 1 - a;
+  function gilt(ch, k, n) {                // its gold; a change spreads up the body from the tail
+    if (ch.shown === undefined) return ch.gold;   // not seen before
+    return lerp(ch.was, ch.shown, clamp((sim.t - ch.since) / 0.3 - (n - 1 - k) * 0.3, 0, 1));
   }
 
   // ---------------------------------------------------------------- drawing
@@ -407,26 +407,19 @@
     }
   }
 
-  // The water made visible, when asked (T): a gold haze where hunters have been wanting heads,
-  // which is what the other worms flee.
+  // The water made visible (T hides it): a gold haze where worms have been wanting capitals, which
+  // is what worms less gold than it flee.
   const dyeCv = document.createElement('canvas');
   dyeCv.width = sim.gw; dyeCv.height = sim.gh;
   const dctx = dyeCv.getContext('2d'), dimg = dctx.createImageData(sim.gw, sim.gh);
   for (let q = 0; q < dimg.data.length; q += 4) { dimg.data[q] = 255; dimg.data[q + 1] = 150; dimg.data[q + 2] = 22; }
-  const headScent = new Float32Array(sim.D);   // the average living head, to read the want through
-  {
-    let tot = 0;
-    for (let w = 0; w < V; w++) if (sim.cap[w]) { tot += sim.cnt[w]; for (let c = 0; c < sim.D; c++) headScent[c] += sim.cnt[w] * init.scent[w][c]; }
-    for (let c = 0; c < sim.D; c++) headScent[c] /= tot || 1;
-  }
   let showWater = true;                        // T: the glows in the water, both of them
   const HAZE = 0.8;                            // how strong the haze is drawn
   const WANT = 0.05 / P.fearThr;               // the haze is just visible where a worm would just take fright
   function paintDye() {
     const F = sim.F, C = sim.C, D = sim.D, px = dimg.data, n = sim.gw * sim.gh;
     for (let i = 0, o = D, q = 3; i < n; i++, o += C, q += 4) {
-      let want = 0;
-      for (let c = 0; c < D; c++) want += headScent[c] * F[o + c];
+      const want = F[o];
       px[q] = want * WANT < 0.004 ? 0 : 185 * (1 - Math.exp(-want * WANT * 2.4));
     }
     dctx.putImageData(dimg, 0, 0);
@@ -437,10 +430,10 @@
   // every place in the tank. The worm has no such map. It smells at two places just ahead of its
   // mouth, to left and right (noseOff), and turns to the stronger side: so it climbs the light it is
   // in, and the light elsewhere shows where that would lead. Where the number is above nothing, the
-  // water smells more of what the worm wants than the average word would: to most hunters that is
+  // water smells more of what the worm wants than the average word would: to a gold worm that is
   // round other worms' heads, their own among them, which is how they close on one from afar. If much
   // of the tank smells good to it, the light runs from its middling water (lo) to its best (hi). To
-  // a forager it lights round whatever comes nearest to its taste, worm or dead string, which is more
+  // a violet one it lights round whatever comes nearest to its taste, worm or dead string, which is more
   // often than not still nothing it would take. Loose words leave no scent, and it comes on them only
   // by the other sense, within its reach.
   const waterCv = document.createElement('canvas');   // the two glows together, a cell to a dot
@@ -449,7 +442,7 @@
   const smellCv = document.createElement('canvas');
   smellCv.width = sim.gw; smellCv.height = sim.gh;
   const sctx = smellCv.getContext('2d'), simg = sctx.createImageData(sim.gw, sim.gh);
-  const SMELL = { lo: 0.6, hi: 0.992, least: 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the foragers' colour, lighter
+  const SMELL = { lo: 0.6, hi: 0.992, least: 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the violet of worms, lighter
   const smell = { key: '', lo: 0, hi: 1, at: -1e9, some: new Float32Array(Math.ceil(sim.gw / SMELL.step) * Math.ceil(sim.gh / SMELL.step)) };
   function paintSmell() {
     const cr = wish.ch && wish.ch.crave;
@@ -499,7 +492,7 @@
     // the glass
     ctx.strokeStyle = 'rgba(120,150,175,.22)'; ctx.lineWidth = 1;
     ctx.strokeRect(ox, oy, P.W * z, P.H * z);
-    // The water: what hunters leave in it, always; and over that, with a worm, how it smells to that
+    // The water: the gold worms leave in it, always; and over that, with a worm, how it smells to that
     // worm. The two are light, not paint: they are added together small, a cell to a dot, and the part
     // in view is then spread over the screen once.
     if (showWater) {
@@ -523,7 +516,7 @@
       const me = wish.ch;
       pose(me, alpha);
       const half = widths[sim.type[me.words[0]]] / 2;
-      ctx.globalAlpha = 0.34 * wish.on; ctx.strokeStyle = wish.hunter ? GILT : PALE; ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.34 * wish.on; ctx.strokeStyle = wish.gold > 0.5 ? GILT : PALE; ctx.lineWidth = 1;
       ctx.setLineDash([2, 6]);
       ctx.beginPath(); ctx.arc((X[0] - Math.cos(A[0]) * half) * z + ox, (Y[0] - Math.sin(A[0]) * half) * z + oy, P.nearR * z, 0, TAU); ctx.stroke();
       ctx.setLineDash([]);
@@ -666,7 +659,7 @@
       ctx.lineWidth = Math.max(0.8, (1 + 5 * st) * z * (alive ? 1 : 0.6));
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     }
-    // body: gold on a hunter, and less faded close up, as its letters are gold too
+    // body: violet to gold, and gold less faded close up, as its letters are gold too
     if (want > 0) glow(X[0] * z + ox, Y[0] * z + oy, A[0], widths[sim.type[ch.words[0]]], Math.max(z, tubeW / (BASE * 1.22)), want);
     for (let k = 0; k < n; k++) {
       // never quite zero: canvas draws nothing for a zero-length line, round caps and all, and "I" would go bare
@@ -675,7 +668,7 @@
       ctx.lineWidth = tubeW * taper * (swollen ? 1 + 0.75 * S[k] : 1);
       const c = Math.cos(A[k]) * h, s = Math.sin(A[k]) * h;
       const g = alive ? gilt(ch, k, n) : 0;
-      ctx.strokeStyle = !alive ? DEAD : g <= 0 ? PLAIN_CSS : g >= 1 ? GOLD_CSS : css(PLAIN.map((v, i) => lerp(v, GOLD[i], g)));
+      ctx.strokeStyle = !alive ? DEAD : g <= 0 ? PLAIN_CSS : g >= 1 ? GOLD_CSS : mix(g);
       ctx.globalAlpha = Math.min(1, tubeA * (alive ? lerp(0.92, lerp(NEAR, NEAR_GOLD, g), textBody) * (lit ? lerp(1.35, 1.15, g * textBody) : 1) : 1));
       ctx.beginPath();
       ctx.moveTo((X[k] - c) * z + ox, (Y[k] - s) * z + oy); ctx.lineTo((X[k] + c) * z + ox, (Y[k] + s) * z + oy);
@@ -738,8 +731,8 @@
   function doing(ch) {
     if (ch.heldBy) return 'caught';
     if (ch.stun > sim.t) return 'grabbed';
-    const hunter = ch.crave && ch.crave.hunter;
-    if (ch.flee > sim.t && !bold(ch) && ch.state !== TASTE && ch.state !== SWALLOW) return 'fleeing';
+    const hunter = ch.gold > 0.5;
+    if (ch.flee > sim.t && ch.state !== TASTE && ch.state !== SWALLOW) return 'fleeing';
     if (ch.state === DIGEST) return 'digesting';
     if (ch.state === HUNT) return hunter ? '<span class="gold">hunting</span>' : 'foraging';
     if (ch.state === CHASE) { const t = sim.chains.get(ch.target); return t && t.alive ? `<span class="${hunter ? 'gold' : ''}">chasing a worm</span>` : 'going for a word'; }
@@ -752,7 +745,7 @@
     const bars = Math.round(clamp(ch.E / P.eRef, 0, 1) * 5);
     let weak = 0;                          // the red dots in its sentence, and the red joints on its body
     for (const b of ch.bonds) if (b < sim.theta) weak++;
-    return `${doing(ch)} · ${n} word${n > 1 ? 's' : ''} · fed ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}` +
+    return `${doing(ch)} · ${Math.round(ch.gold * 100)}% gold · ${n} word${n > 1 ? 's' : ''} · fed ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}` +
       (weak ? ` · <span class="weak">${weak} weak joint${weak > 1 ? 's' : ''}</span>` : '');
   }
   const shown = {};
@@ -878,7 +871,7 @@
     hideHint();
   }
   const living = (test) => [...sim.chains.values()].filter((ch) => ch.alive && test(ch));
-  $('go-hunters').addEventListener('click', (e) => { e.currentTarget.blur(); goTo(living((ch) => ch.crave && ch.crave.hunter)); });
+  $('go-hunters').addEventListener('click', (e) => { e.currentTarget.blur(); goTo(living((ch) => ch.gold > 0.5)); });
   $('go-longest').addEventListener('click', (e) => {
     e.currentTarget.blur();
     const most = sim.stats().longest;
@@ -900,7 +893,7 @@
       const n = ch.words.length;
       if (!ch.alive && n < 3) continue;
       mc.globalAlpha = ch.alive ? 0.95 : 0.35;
-      mc.fillStyle = ch.alive ? (ch.fam === 0 ? GOLD_CSS : PLAIN_CSS) : '#5b6874';
+      mc.fillStyle = ch.alive ? mix(ch.gold) : '#5b6874';
       const s = ch.alive ? 2 + Math.min(5, n * 0.3) : 2;
       mc.fillRect(ch.xs[0] * kx - s / 2, ch.ys[0] * ky - s / 2, s, s);
     }

@@ -1,0 +1,885 @@
+// The tank as it was until 20 December 2026, with hunters and foragers, kept unchanged for what
+// was recorded or measured on it: the opening film (experiments/intro), and the settings study
+// (experiments/settings). The tank itself is ../../tank_sim.js; experiments/gold says what changed.
+//
+// The worm tank: a spatial artificial-life simulation whose matter is words.
+//
+// Every thing is a string of words, exactly as printed. A string that begins with
+// a capital letter is alive: a worm. Its head is its FIRST word, where its mouth
+// and nose are, and it swims head first. What it wants is whatever would come next
+// after its LAST words, so a meal goes in at the head and comes out on the tail.
+//
+//   scent   a worm leaks the scent of its head word into the water, which spreads
+//           and fades; so does a dead string. Other worms read the water through
+//           their own craving, and have one reflex: curve toward the stronger side.
+//           What counts is how a scent stands out from the average word. Within
+//           reach it can tell things apart and goes for the best first word there.
+//   taste   it bites a first word and holds on while the language model scores the
+//           bond between its own last words and the meal's first (asked of
+//           whoever holds the model; see takeRequests / deliver), then swallows or spits.
+//   swallow the meal goes down word by word, each a bulge that travels along the
+//           body and lands on the tail. Until the last one lands the worm cannot
+//           bite again. A living meal pulls: it tears at its weakest joint if that
+//           joint is weaker than the pull, and what tears off gets away.
+//   hunt    a worm whose sentence has ended wants a capital, and capitals are alive.
+//           While it searches it leaks what it wants, and when any worm lunges at a
+//           living one it leaks the very scent of the head it is after. A worm that
+//           smells its own head wanted doubles back down that gradient and runs,
+//           nearly as fast as it is chased. Caught by the head, it is tasted and
+//           swallowed whole, or spat out. Grabbed by the body, it tears at its
+//           weakest joint ahead of the grip and leaves its tail in the hunter's
+//           mouth, or stumbles if nothing gives. Other worms prefer loose words.
+//   body    a weak joint is floppy: it passes on little of the swimming wave, so
+//           everything behind it is dragged, and the worm is slower.
+//   life    swimming costs energy, more for a longer body. A hungry worm is less
+//           picky. A starved worm goes limp. Joints give way, the weak ones first,
+//           slowly in the living and faster in the dead; a capital inside a body
+//           pulls at the joint before it. Any piece that begins with a capital is a
+//           worm, so a swallowed worm can come loose again.
+//
+// No DOM here: the page (tank.html) and the headless runner (tank_headless.js)
+// both drive this file.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TankSim = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // Dials: one for each thing that shapes the tank. The notes are what turning one up did to
+  // a tank that usually has 163 worms of 7 words and 24 kills a minute (experiments/settings).
+  // That was before the nose was repaired and the bite dials raised (experiments/settings/smell.md).
+  const DIALS = {
+    nearR: 150,                            // food a worm meets, px of reach: doubled, longer worms, +35% kills, better word order
+    biteStarve: -0.5, biteSated: 1.5,      // what it goes for, hungry and full: both +0.5, better word order again, -7% worms, -13% kills
+    acceptStarve: 0.05, acceptSated: 2.35, // what it agrees to swallow, hungry and full: both +0.7, +66% spits, -18% kills
+    gain: 14,                              // energy in a word: doubled, +10% worms, -40% starved
+    decayNu: 0.05,                         // how fast dead strings break: doubled, +11% worms, -33% words in dead strings
+    stressNu: 0.005,                       // how fast living worms break: doubled, +10% worms, 7% shorter, +34% kills
+    fearThr: 0.012,                        // how late prey takes fright: doubled, +16% kills; if never, +31% and -11% worms
+    acceptLive: -1.2,                      // how much easier living prey goes down: at 0, -26% kills
+    pull: 4.0,                             // what a grab tears off: doubled, +17% worms, 19% shorter
+    W: 6400, H: 4400,                      // the tank, px: half the area does what twice the reach does
+    span: 99,                              // words a worm judges by: 99 all of it, 0 only the three the bond scale was set by
+  };
+
+  // Everything else, with no reason to touch it.
+  const FIXED = {
+    // these do a dial's job
+    speed: 70,                                                        // nearR
+    acceptSoft: 0.5,                                                  // accept
+    meta0: 0.3, meta1: 0.03, eCap: 110,                               // gain
+    decayT: 2.0,                                                      // decayNu: rate = nu * exp(-(bond - theta) / T) per second
+    stressT: 1.5, stressCap: 6,                                       // stressNu; a joint before a capital breaks stressCap times as readily
+    fleeBoost: 1.5, grazeBonus: -1.0, wantLunge: 1.5, wDecay: 0.3,    // fearThr
+
+    // these barely matter, or not at all: halved or doubled, the tank is much the same
+    speedMin: 16, chaseBoost: 1.6, turnMax: 3.2, wander: 0.45,        // swimming
+    sweepAmp: 0.36, sweepHz: 1.1, limp: 22, stiffen: 0.04,
+    heldSpeed: 0.3, tasteSpeed: 0.15, digestSpeed: 0.65,
+    transSoft: 1.2,                                                   // how sharply a joint's stiffness follows its bond
+    wantChase: 2, fleeTurn: 2.5, fleeTime: 1.6, calm: 5,              // being hunted
+    biteR: 14, grabR: 13, chaseMax: 7, chaseAvoid: 8, spitAvoid: 25, liveBonus: 1.0,   // close range
+    tasteMin: 0.5, tasteTimeout: 10, swallowT: 0.22, bulgeSpeed: 170, digestMin: 0.3,  // mouth and gut
+    stun: 0.5, grabCool: 0.8, tearPause: 0.6,
+    e0: 50, eBirth: 25, hatchMin: 2, hatchMax: 8, startSpread: 25, maxLen: 36,         // life
+    brown: 5, flow: 5, gap: 7,                                        // water, and px between words
+
+    // smell, set together so that worms find things by it (experiments/settings/smell.md)
+    diffusion: 8800, decay: 0.09, emitWorm: 1.0, emitFrag: 0.5,       // scent carries sqrt(diffusion / decay) = 313 px, twice nearR
+    noseOff: 45, noseAngle: 0.6, vane: 10.5, cEps: 0.02,
+    tumbleUp: 0.077, tumbleDown: 0.077,                               // turns about a second, smell falling and rising: alike, as fleeing a fading smell lost ground
+    relScent: 1,                                                      // 1: scent counts against the average word; 0: as it comes, and nearly all of it smells bad
+
+    // leave these alone: the arithmetic rests on them
+    dt: 1 / 30, cell: 40, wDiffusion: 12000,   // wanting spreads as fast as this step and grid can carry: 5% more and the water blows up
+    eRef: 60,                                  // the energy that counts as full: the unit the other energies are in
+    base: 17,                                  // font px; the page supplies measured word widths
+  };
+  const DEFAULTS = Object.assign({}, DIALS, FIXED);
+
+  const DIGEST = 1, HUNT = 2, CHASE = 3, TASTE = 4, SWALLOW = 5;
+  const STATE_NAMES = ['dead', 'digesting', 'searching', 'chasing', 'tasting', 'swallowing'];
+  const TAU = Math.PI * 2;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
+
+  class Tank {
+    constructor(init, opts) {
+      opts = opts || {};
+      const p = (this.p = Object.assign({}, DEFAULTS, opts.params || {}));
+      const m = (this.meta = init.meta);
+      this.K = m.k; this.theta = m.theta; this.real = m.real;
+      this.KL = p.span > 0 ? p.span : this.K;   // words to the left of a joint; to its right, always K
+      this.vocab = init.vocab;
+      this.type = Int32Array.from(init.inst);
+      this.N = this.type.length; this.V = this.vocab.length; this.D = m.channels;
+      this.fam = Int32Array.from(init.fam); this.NF = init.families.length;
+      this.cap = Uint8Array.from(this.vocab, (w) => (/^[A-Z]/.test(w) ? 1 : 0));
+      this.cnt = new Float32Array(this.V);
+      for (let i = 0; i < this.N; i++) this.cnt[this.type[i]]++;
+      // what each word leaks from the front of a string: its scent channels, and (for
+      // drawing only) a dye of its colour. Field layout: scent, want, dye.
+      const cols = opts.colors, D = this.D;
+      this.E = D + (cols ? 3 : 0);
+      this.C = 2 * D + (cols ? 3 : 0);
+      this.emit = new Float32Array(this.V * this.E);
+      this.snorm = new Float32Array(this.V);   // |scent|^2 of each word
+      for (let w = 0; w < this.V; w++) {
+        for (let c = 0; c < D; c++) { this.emit[w * this.E + c] = init.scent[w][c]; this.snorm[w] += init.scent[w][c] * init.scent[w][c]; }
+        this.snorm[w] = Math.max(this.snorm[w], 1e-3);
+        if (cols) for (let c = 0; c < 3; c++) this.emit[w * this.E + D + c] = cols[w][c];
+      }
+      this.leak = this.emit;                   // what goes into the water as scent
+      if (p.relScent) {                        // less the average over the tank's words, so that only what stands out smells
+        this.leak = this.emit.slice();
+        for (let c = 0; c < D; c++) {
+          let sum = 0;
+          for (let i = 0; i < this.N; i++) sum += this.emit[this.type[i] * this.E + c];
+          for (let w = 0; w < this.V; w++) this.leak[w * this.E + c] -= sum / this.N;
+        }
+      }
+      this.wlen = new Float32Array(this.V);
+      for (let w = 0; w < this.V; w++)
+        this.wlen[w] = opts.widths ? opts.widths[w] : this.vocab[w].length * p.base * 0.5 + 2;
+      this.rand = mulberry32(opts.seed === undefined ? 1 : opts.seed);
+      this.gw = Math.ceil(p.W / p.cell); this.gh = Math.ceil(p.H / p.cell);
+      this.F = new Float32Array(this.gw * this.gh * this.C);
+      this.F2 = new Float32Array(this.F.length);
+      this.fa = new Float32Array(this.C); this.fk = new Float32Array(this.C);
+      for (let c = 0; c < this.C; c++) {
+        const want = c >= D && c < 2 * D;
+        this.fa[c] = ((want ? p.wDiffusion : p.diffusion) * p.dt) / (p.cell * p.cell);
+        this.fk[c] = 1 - (want ? p.wDecay : p.decay) * p.dt;
+      }
+      this.chains = new Map(); this.chainOf = new Int32Array(this.N);
+      this.nextId = 0; this.tok = 0; this.reqId = 0; this.t = 0; this.tick = 0;
+      this.out = []; this.outLow = []; this.pending = new Map(); this.events = [];
+      this.tasteCache = new Map(); this.craveCache = new Map(); this.craveWait = new Map();
+      this.count = {
+        hatch: 0, birth: 0, bite: 0, wbite: 0, eat: 0, kill: 0, part: 0, grab: 0, tear: 0, spit: 0,
+        hunt: 0, huntTime: 0, caughtFleeing: 0, flee: 0, giveup: 0, lost: 0, decay: 0, snap: 0, death: 0, land: 0,
+      };
+      this.stateTime = [0, 0, 0, 0, 0, 0, 0];  // seconds worms spent: -, digesting, searching, chasing, tasting, swallowing, caught
+      this.buckets = new Map();
+      this.modes = [];
+      for (let i = 0; i < 3; i++) {
+        const lam = 1700 + 1500 * this.rand(), a = this.rand() * TAU, k = TAU / lam;
+        this.modes.push({ kx: k * Math.cos(a), ky: k * Math.sin(a), w: 0.015 + 0.02 * this.rand(), p: this.rand() * TAU, a: p.flow / k / 1.7 });
+      }
+      this.fu = 0; this.fv = 0;
+      const pad = 60;
+      for (let i = 0; i < this.N; i++) {
+        const ch = this.newChain([i], [], [pad + this.rand() * (p.W - 2 * pad)], [pad + this.rand() * (p.H - 2 * pad)]);
+        if (this.isCap(i)) ch.hatchAt = this.rand() * p.startSpread;
+      }
+    }
+
+    gauss() {
+      const u = 1 - this.rand(), v = this.rand();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+    }
+
+    isCap(i) { return this.cap[this.type[i]] === 1; }
+
+    // ------------------------------------------------------------------ chains
+
+    // words are in reading order: words[0] is the first word (a worm's head)
+    newChain(words, bonds, xs, ys) {
+      const ch = {
+        id: ++this.nextId, words, bonds, xs, ys, pxs: xs.slice(), pys: ys.slice(),
+        alive: false, corpse: false, eaten: false, state: 0, ts: 0,
+        ang: this.rand() * TAU, spin: (this.rand() - 0.5) * 0.3,   // ang: reading direction of a lone word
+        heldBy: 0, hold: null, swallow: null, gut: [], mealAt: 0, hatchAt: undefined, hx: 0, hy: 0,
+        th: 0, hd: 0, phase: 0, E: 0, crave: null, craveKey: '', fam: -1, target: 0, turnLeft: 0,
+        c0: 0, slope: 0, fear: 0, flee: 0, fleeTh: 0, stun: 0, calm: 0, grabCool: 0, avoid: null,
+        born: this.t, fed: this.t, grew: -9, trans: [1], phi: 1, blen: 0,
+      };
+      this.chains.set(ch.id, ch);
+      for (const w of words) this.chainOf[w] = ch.id;
+      this.refresh(ch);
+      return ch;
+    }
+
+    link(ch, k) {  // distance between the centres of word k and word k+1
+      return (this.wlen[this.type[ch.words[k]]] + this.wlen[this.type[ch.words[k + 1]]]) / 2 + this.p.gap;
+    }
+
+    readAng(ch) {  // the direction the text reads at the first word
+      return ch.words.length > 1 ? Math.atan2(ch.ys[1] - ch.ys[0], ch.xs[1] - ch.xs[0]) : ch.ang;
+    }
+
+    heading(ch) {  // the way the first word faces: against the reading direction
+      return ch.words.length > 1 ? Math.atan2(ch.ys[0] - ch.ys[1], ch.xs[0] - ch.xs[1]) : ch.alive ? ch.hd : ch.ang + Math.PI;
+    }
+
+    tip(ch) {  // the outer end of the first word: where a string is bitten, and a worm's mouth
+      const r = this.readAng(ch), half = this.wlen[this.type[ch.words[0]]] / 2;
+      ch.hx = ch.xs[0] - Math.cos(r) * half; ch.hy = ch.ys[0] - Math.sin(r) * half;
+    }
+
+    stiff(b) { return 1 / (1 + Math.exp(-(b - this.theta) / this.p.transSoft)); }
+
+    refresh(ch) {
+      // how much of the swimming wave reaches each word, counting back from the head
+      const n = ch.words.length, tr = new Array(n);
+      let t = 1, sum = 0, len = 0;
+      for (let k = 0; k < n; k++) {
+        if (k > 0) t *= this.stiff(ch.bonds[k - 1]);
+        tr[k] = t; sum += t; len += this.wlen[this.type[ch.words[k]]];
+      }
+      ch.trans = tr; ch.phi = sum / n; ch.blen = len + (n - 1) * this.p.gap;
+    }
+
+    wake(ch, E, why) {  // 'hatch': a capital on its own; 'birth': a piece that begins with one
+      ch.th = ch.hd = this.heading(ch);
+      ch.alive = true; ch.corpse = false; ch.E = E; ch.phase = this.rand() * TAU;
+      ch.avoid = new Map(); ch.born = this.t; ch.fed = this.t; ch.hatchAt = undefined;
+      ch.gut = []; ch.crave = null; ch.craveKey = ''; ch.fam = -1; ch.flee = 0; ch.stun = 0; ch.calm = 0;
+      this.setState(ch, DIGEST);
+      this.needCrave(ch);
+      this.count[why]++;
+      this.events.push({ type: why, x: ch.xs[0], y: ch.ys[0], id: ch.id, a: this.type[ch.words[0]] });
+    }
+
+    setState(ch, s) { ch.state = s; ch.ts = 0; }
+
+    die(ch) {  // starved: it goes limp, and comes apart like any dead string
+      if (ch.gut.length) this.flush(ch);
+      this.interrupt(ch);
+      const n = ch.words.length;
+      ch.ang = this.readAng(ch);
+      ch.alive = false; ch.corpse = n > 1; ch.state = 0; ch.crave = null; ch.craveKey = ''; ch.fam = -1;
+      ch.target = 0; ch.avoid = null; ch.hatchAt = undefined;
+      this.count.death++;
+      this.events.push({ type: 'death', x: ch.xs[0], y: ch.ys[0], id: ch.id, n });
+    }
+
+    release(H) {
+      const P = this.chains.get(H.hold.prey);
+      if (P && P.heldBy === H.id) P.heldBy = 0;
+      H.hold = null;
+    }
+
+    interrupt(H) {  // drop whatever is in its mouth
+      if (H.hold) this.release(H);
+      if (H.swallow) {
+        const F = this.chains.get(H.swallow.food);
+        if (F) { F.eaten = false; F.heldBy = 0; F.corpse = F.words.length > 1 && this.isCap(F.words[0]); }
+        H.swallow = null;
+        if (!H.gut.length) this.settle(H);   // what it got down is already on its tail
+      }
+    }
+
+    // -------------------------------------------------------------- the model
+
+    request(body, ctx, low) {
+      const id = ++this.reqId;
+      body.id = id;
+      (low ? this.outLow : this.out).push(body);
+      this.pending.set(id, ctx);
+    }
+
+    // What to ask the model now. Cravings and tastes a worm is waiting on always go;
+    // re-measuring old joints can wait, so at most `maxLow` of those ride along.
+    takeRequests(maxLow) {
+      const o = this.out, low = this.outLow;
+      this.out = [];
+      const k = maxLow === undefined ? low.length : Math.min(maxLow, low.length);
+      for (const r of low.splice(0, k)) o.push(r);
+      if (low.length > 600) for (const r of low.splice(0, low.length - 600)) this.pending.delete(r.id);
+      return o;
+    }
+
+    deliver(id, res) {
+      const rq = this.pending.get(id);
+      if (!rq) return;
+      this.pending.delete(id);
+      if (rq.t === 'crave') {
+        const cr = { a: Float32Array.from(res.a), x: Float32Array.from(res.x), fam: 0, hunter: false };
+        // its colour: the family that holds most of what it wants, counting every word in the tank
+        const mass = new Float64Array(this.NF);
+        for (let w = 0; w < this.V; w++) mass[this.fam[w]] += this.cnt[w] * Math.exp(cr.x[w]);
+        for (let f = 1; f < this.NF; f++) if (mass[f] > mass[cr.fam]) cr.fam = f;
+        cr.hunter = cr.fam === 0;         // family 0 is the capitals: the living
+        if (this.craveCache.size > 3000) this.craveCache.clear();
+        this.craveCache.set(rq.key, cr);
+        for (const cid of this.craveWait.get(rq.key) || []) {
+          const ch = this.chains.get(cid);
+          if (ch && ch.alive && ch.craveKey === rq.key) { ch.crave = cr; ch.fam = cr.fam; }
+        }
+        this.craveWait.delete(rq.key);
+        return;
+      }
+      if (this.tasteCache.size > 40000) this.tasteCache.clear();
+      this.tasteCache.set(rq.key, res);
+      if (rq.t === 'hold') {
+        const H = this.chains.get(rq.id);
+        if (H && H.hold && H.hold.token === rq.token) H.hold.v = res;
+      } else this.applyBond(rq.a, rq.key, res);
+    }
+
+    names(ids) { return ids.map((i) => this.vocab[this.type[i]]); }
+    tkey(ids) { let s = ''; for (const i of ids) s += this.type[i] + ','; return s; }
+
+    needCrave(ch) {
+      const ids = ch.words.slice(-this.KL), key = this.tkey(ids);
+      if (key === ch.craveKey && ch.crave) return;
+      ch.craveKey = key;
+      ch.crave = this.craveCache.get(key) || null;
+      if (ch.crave) { ch.fam = ch.crave.fam; return; }
+      const w = this.craveWait.get(key);
+      if (w) { w.push(ch.id); return; }
+      this.craveWait.set(key, [ch.id]);
+      this.request({ kind: 'crave', words: this.names(ids) }, { t: 'crave', key });
+    }
+
+    askTaste(H) {
+      const P = this.chains.get(H.hold.prey);
+      const L = H.words.slice(-this.KL), R = P.words.slice(0, this.K);
+      const key = this.tkey(L) + '|' + this.tkey(R);
+      const c = this.tasteCache.get(key);
+      if (c !== undefined) { H.hold.v = c; return; }
+      this.request({ kind: 'taste', L: this.names(L), R: this.names(R) }, { t: 'hold', id: H.id, token: H.hold.token, key });
+    }
+
+    retaste(H) { H.hold.token = ++this.tok; H.hold.v = null; this.askTaste(H); }
+
+    jointKey(ch, i) {
+      const L = ch.words.slice(Math.max(0, i - this.KL + 1), i + 1), R = ch.words.slice(i + 1, i + 1 + this.K);
+      return [this.tkey(L) + '|' + this.tkey(R), L, R];
+    }
+
+    rescore(ch, i) {  // a joint whose surroundings changed gets its bond measured again
+      if (i < 0 || i >= ch.words.length - 1) return;
+      const [key, L, R] = this.jointKey(ch, i);
+      const c = this.tasteCache.get(key);
+      if (c !== undefined) { ch.bonds[i] = c; return; }
+      this.request({ kind: 'taste', L: this.names(L), R: this.names(R) }, { t: 'bond', a: ch.words[i], key }, true);
+    }
+
+    applyBond(a, key, v) {
+      const ch = this.chains.get(this.chainOf[a]);
+      if (!ch) return;
+      const i = ch.words.indexOf(a);
+      if (i < 0 || i >= ch.words.length - 1 || this.jointKey(ch, i)[0] !== key) return;
+      ch.bonds[i] = v;
+      this.refresh(ch);
+    }
+
+    // ---------------------------------------------------------------- the water
+
+    lunging(ch) {  // chasing something alive (a finished sentence chasing anything counts)
+      const T = this.chains.get(ch.target);
+      return !!ch.crave && (ch.crave.hunter || !!(T && T.alive));
+    }
+
+    stepField(dt) {
+      const p = this.p, D = this.D, C = this.C, E = this.E, gw = this.gw, gh = this.gh, F = this.F, S = this.emit;
+      for (const ch of this.chains.values()) {
+        if (ch.eaten) continue;
+        const q = (ch.alive ? p.emitWorm : ch.words.length > 1 ? p.emitFrag : 0) * dt;
+        const lunge = ch.alive && ch.state === CHASE && this.lunging(ch);
+        const hunting = lunge || (ch.alive && ch.crave && ch.crave.hunter && ch.state === HUNT);
+        if (q === 0 && !hunting) continue;
+        const gx = clamp((ch.hx / p.cell) | 0, 0, gw - 1), gy = clamp((ch.hy / p.cell) | 0, 0, gh - 1);
+        const o = (gy * gw + gx) * C;
+        if (q > 0) {
+          const s = this.type[ch.words[0]] * E;
+          for (let c = 0; c < D; c++) F[o + c] += this.leak[s + c] * q;
+          for (let c = D; c < E; c++) F[o + D + c] += S[s + c] * q;
+        }
+        if (hunting) {
+          const T = lunge ? this.chains.get(ch.target) : null;
+          if (T && T.alive) {              // lunging at a worm: what leaks is the very head it is after
+            const t = this.type[T.words[0]] * E, w = (p.wantChase * p.wantLunge * dt) / this.snorm[this.type[T.words[0]]];
+            for (let c = 0; c < D; c++) F[o + D + c] += S[t + c] * w;
+          } else {
+            const a = ch.crave.a, w = (lunge ? p.wantChase : 1) * dt;
+            for (let c = 0; c < D; c++) F[o + D + c] += a[c] * w;
+          }
+        }
+      }
+      const fa = this.fa, fk = this.fk, G = this.F2, row = gw * C;
+      for (let y = 0; y < gh; y++) {
+        const up = y > 0 ? -row : 0, dn = y < gh - 1 ? row : 0;
+        for (let x = 0; x < gw; x++) {
+          const o = (y * gw + x) * C, lf = x > 0 ? -C : 0, rt = x < gw - 1 ? C : 0;
+          for (let c = 0; c < C; c++) {
+            const i = o + c, v = F[i];
+            G[i] = (v + fa[c] * (F[i + lf] + F[i + rt] + F[i + up] + F[i + dn] - 4 * v)) * fk[c];
+          }
+        }
+      }
+      this.F = G; this.F2 = F;
+    }
+
+    // The water at a point, read through a vector: `vec[vo..vo+D)` against the D
+    // channels that start at `co` (0: scent, D: want).
+    read(vec, vo, co, x, y) {
+      const p = this.p, D = this.D, C = this.C, gw = this.gw, gh = this.gh, F = this.F;
+      const fx = clamp(x / p.cell - 0.5, 0, gw - 1.001), fy = clamp(y / p.cell - 0.5, 0, gh - 1.001);
+      const x0 = fx | 0, y0 = fy | 0, u = fx - x0, v = fy - y0;
+      const o = (y0 * gw + x0) * C + co, d = gw * C;
+      let s = 0;
+      for (let c = 0; c < D; c++) {
+        const i = o + c;
+        s += vec[vo + c] * ((F[i] * (1 - u) + F[i + C] * u) * (1 - v) + (F[i + d] * (1 - u) + F[i + d + C] * u) * v);
+      }
+      return s;
+    }
+
+    smellAt(a, x, y) { return this.read(a, 0, 0, x, y); }   // scent, as a worm with craving `a` perceives it
+
+    flowAt(x, y) {
+      let u = 0, v = 0;
+      for (const m of this.modes) {
+        const c = Math.cos(m.kx * x + m.ky * y + m.w * this.t + m.p) * m.a;
+        u += c * m.ky; v -= c * m.kx;
+      }
+      this.fu = u; this.fv = v;
+    }
+
+    // --------------------------------------------------------------- the step
+
+    step() {
+      const p = this.p, dt = p.dt;
+      this.t += dt; this.tick++;
+      const worms = [];
+      this.buckets.clear();
+      for (const ch of this.chains.values()) {
+        const n = ch.words.length;
+        for (let k = 0; k < n; k++) { ch.pxs[k] = ch.xs[k]; ch.pys[k] = ch.ys[k]; }
+        this.tip(ch);
+        if (!ch.eaten) {
+          const key = ((ch.hx / p.nearR) | 0) + ((ch.hy / p.nearR) | 0) * 4096;
+          const b = this.buckets.get(key);
+          if (b) b.push(ch); else this.buckets.set(key, [ch]);
+        }
+        if (ch.alive) worms.push(ch);
+      }
+      this.stepField(dt);
+      for (const ch of worms) if (ch.alive) this.stepWorm(ch, dt);
+      for (const ch of this.chains.values()) if (!ch.alive) this.drift(ch, dt);
+      for (const H of worms) {
+        if (!H.alive) continue;
+        if (H.state === TASTE) {
+          const P = H.hold && this.chains.get(H.hold.prey);
+          if (!P) { H.hold = null; this.setState(H, HUNT); continue; }
+          this.pin(H, P);
+          const held = this.t - H.hold.t0;
+          if (H.hold.v !== null && held >= p.tasteMin) this.resolve(H, P, H.hold.v);
+          else if (held > p.tasteTimeout) { H.avoid.set(P.id, this.t + p.chaseAvoid); this.release(H); this.setState(H, HUNT); }
+        } else if (H.state === SWALLOW) this.gulp(H);
+      }
+      if (this.tick % 10 === 0) this.slow(dt * 10);
+    }
+
+    stepWorm(ch, dt) {
+      const p = this.p;
+      ch.ts += dt;
+      ch.E -= (p.meta0 + p.meta1 * (ch.words.length + ch.gut.length)) * dt;
+      if (ch.E <= 0) { this.die(ch); return; }
+      this.stateTime[ch.heldBy ? 6 : ch.state] += dt;
+      if (ch.gut.length) this.digest(ch, dt);
+      const n = ch.words.length, ef = clamp(ch.E / p.eRef, 0, 1);
+      if (ch.heldBy) { ch.phase += TAU * 3.2 * dt; return; }   // caught by the head: the body thrashes, and goes nowhere
+      if (ch.state === HUNT && !ch.crave) this.setState(ch, DIGEST);  // its ending changed: wait for the new craving
+      const mx = ch.hx, my = ch.hy, busy = ch.state === TASTE || ch.state === SWALLOW;
+      const bold = ch.crave && ((ch.crave.hunter && ch.state === HUNT) || (ch.state === CHASE && this.lunging(ch)));
+      if (bold && ch.state === CHASE) ch.calm = this.t + p.calm;   // its own wanting will hang in the water for a while
+      if (!busy && !bold && ch.calm < this.t && (this.tick + ch.id) % 3 === 0) this.sense(ch, mx, my);
+      let mul = 1, sweep = 1;
+
+      if (busy) { mul = p.tasteSpeed; sweep = 0.3; }
+      else if (ch.stun > this.t) { mul = p.heldSpeed; sweep = 1.5; }
+      else if (ch.flee > this.t && !bold) {
+        mul = p.fleeBoost * (ch.gut.length ? p.digestSpeed : 1); sweep = 0.6;
+        const ft = p.turnMax * p.fleeTurn * dt;   // a startled worm doubles back sharply
+        ch.th += clamp(wrap(ch.fleeTh - ch.th), -ft, ft);
+        if (ch.state === CHASE) { ch.target = 0; this.setState(ch, HUNT); }
+      } else if (ch.state === DIGEST) {
+        mul = p.digestSpeed;
+        ch.th += p.wander * this.gauss() * Math.sqrt(dt);
+        if (ch.ts >= p.digestMin && ch.crave && !ch.gut.length) this.setState(ch, HUNT);
+      } else if (ch.state === HUNT) {
+        const a = ch.crave.a;
+        const c = this.smellAt(a, mx, my);
+        ch.slope += ((c - ch.c0) / dt - ch.slope) * Math.min(1, dt * 3);
+        ch.c0 = c;
+        const cl = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th + p.noseAngle), my + p.noseOff * Math.sin(ch.th + p.noseAngle));
+        const cr = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th - p.noseAngle), my + p.noseOff * Math.sin(ch.th - p.noseAngle));
+        ch.th += p.vane * ((cl - cr) / (Math.abs(cl) + Math.abs(cr) + p.cEps)) * dt;
+        if (ch.turnLeft === 0 && this.rand() < (ch.slope < 0 ? p.tumbleUp : p.tumbleDown) * dt)
+          ch.turnLeft = (this.rand() < 0.5 ? -1 : 1) * (1 + 1.6 * this.rand());
+        if (ch.turnLeft !== 0) {
+          const s = clamp(ch.turnLeft, -p.turnMax * dt, p.turnMax * dt);
+          ch.th += s; ch.turnLeft -= s;
+          if (Math.abs(ch.turnLeft) < 1e-3) ch.turnLeft = 0;
+        }
+        ch.th += p.wander * this.gauss() * Math.sqrt(dt);
+        if (n < p.maxLen && (this.tick + ch.id) % 3 === 0) {
+          const prey = this.sniff(ch, ef, mx, my);
+          if (prey) { ch.target = prey.id; this.setState(ch, CHASE); if (prey.alive) this.count.hunt++; }
+        }
+      } else if (ch.state === CHASE) {
+        const P = this.chains.get(ch.target);
+        const lost = !P || P.heldBy || P.eaten;
+        if (lost || ch.ts > p.chaseMax) {
+          if (!lost) ch.avoid.set(P.id, this.t + p.chaseAvoid);
+          this.count[lost ? 'lost' : 'giveup']++;
+          ch.target = 0; this.setState(ch, HUNT);
+        } else {
+          const dx = P.hx - mx, dy = P.hy - my, d = Math.hypot(dx, dy);
+          if (d < p.biteR) this.latch(ch, P);
+          else if (d > p.nearR * 2.2) { ch.target = 0; this.setState(ch, HUNT); }
+          else {
+            if (P.alive) this.count.huntTime += dt;
+            if (P.alive && P.words.length > 1 && ch.grabCool < this.t) this.tryGrab(ch, P, mx, my);
+            const tm = p.turnMax * (d < 60 ? 2.6 : 1.3) * dt;
+            ch.th += clamp(wrap(Math.atan2(dy, dx) - ch.th), -tm, tm);
+            mul = p.chaseBoost * (!P.alive && d < 50 ? Math.max(0.4, d / 50) : 1);
+            sweep = d < 70 ? 0.2 : 0.7;
+          }
+        }
+      }
+
+      const v = (p.speedMin + (p.speed - p.speedMin) * ch.phi) * mul;
+      ch.phase += TAU * p.sweepHz * dt * (0.4 + 0.6 * Math.min(1.8, mul));
+      ch.hd = ch.th + p.sweepAmp * sweep * Math.sin(ch.phase);
+      const x = ch.xs[0] + Math.cos(ch.hd) * v * dt, y = ch.ys[0] + Math.sin(ch.hd) * v * dt;
+      const wall = 130, k = 2.5 * dt;      // turn back from the glass
+      if (x < wall) ch.th += wrap(0 - ch.th) * k;
+      else if (x > p.W - wall) ch.th += wrap(Math.PI - ch.th) * k;
+      if (y < wall) ch.th += wrap(Math.PI / 2 - ch.th) * k;
+      else if (y > p.H - wall) ch.th += wrap(-Math.PI / 2 - ch.th) * k;
+      ch.xs[0] = clamp(x, 20, p.W - 20); ch.ys[0] = clamp(y, 20, p.H - 20);
+      if (n === 1) ch.ang = ch.hd + Math.PI;
+      this.follow(ch, dt);
+    }
+
+    sense(ch, x, y) {  // does the water here want my head? then away, down the gradient
+      const p = this.p, S = this.emit, so = this.type[ch.words[0]] * this.E, D = this.D, d = 30;
+      const lvl = (ch.fear = this.read(S, so, D, x, y));
+      if (lvl <= p.fearThr) return;
+      const gx = this.read(S, so, D, x + d, y) - this.read(S, so, D, x - d, y);
+      const gy = this.read(S, so, D, x, y + d) - this.read(S, so, D, x, y - d);
+      if (ch.flee <= this.t) {
+        this.count.flee++;
+        this.events.push({ type: 'flee', x, y, id: ch.id });
+        if (Math.abs(gx) + Math.abs(gy) < 1e-7) ch.fleeTh = ch.th;
+      }
+      if (Math.abs(gx) + Math.abs(gy) >= 1e-7) ch.fleeTh = Math.atan2(-gy, -gx);
+      ch.flee = this.t + p.fleeTime;
+    }
+
+    follow(ch, dt) {  // the body trails the head; limp parts wander, stiff parts resist kinks
+      const p = this.p, n = ch.words.length, xs = ch.xs, ys = ch.ys, sq = Math.sqrt(dt);
+      for (let k = 1; k < n; k++) {
+        const ax = xs[k - 1], ay = ys[k - 1], loose = 1 - ch.trans[k];
+        let dx = xs[k] + this.gauss() * p.limp * loose * sq - ax, dy = ys[k] + this.gauss() * p.limp * loose * sq - ay;
+        let d = Math.hypot(dx, dy) || 1e-6;
+        dx /= d; dy /= d;
+        if (k >= 2) {
+          const sx = ax - xs[k - 2], sy = ay - ys[k - 2];
+          const sd = Math.hypot(sx, sy) || 1e-6, beta = p.stiffen * ch.trans[k];
+          dx += (sx / sd - dx) * beta; dy += (sy / sd - dy) * beta;
+          d = Math.hypot(dx, dy) || 1e-6; dx /= d; dy /= d;
+        }
+        const L = this.link(ch, k - 1);
+        xs[k] = ax + dx * L; ys[k] = ay + dy * L;
+      }
+    }
+
+    drag(ch, from) {  // re-space a string outward from its first word
+      const xs = ch.xs, ys = ch.ys, n = ch.words.length;
+      for (let k = from; k < n; k++) {
+        const dx = xs[k] - xs[k - 1], dy = ys[k] - ys[k - 1];
+        const d = Math.hypot(dx, dy) || 1e-6, L = this.link(ch, k - 1);
+        xs[k] = xs[k - 1] + (dx / d) * L; ys[k] = ys[k - 1] + (dy / d) * L;
+      }
+    }
+
+    drift(ch, dt) {
+      const p = this.p, n = ch.words.length, xs = ch.xs, ys = ch.ys, sq = Math.sqrt(dt) * p.brown;
+      for (let k = 0; k < n; k++) {
+        this.flowAt(xs[k], ys[k]);
+        xs[k] = clamp(xs[k] + this.fu * dt + this.gauss() * sq, 20, p.W - 20);
+        ys[k] = clamp(ys[k] + this.fv * dt + this.gauss() * sq, 20, p.H - 20);
+      }
+      if (n === 1) { if (!ch.heldBy) ch.ang += ch.spin * dt; return; }
+      if (this.tick & 1) this.drag(ch, 1);
+      else for (let k = n - 2; k >= 0; k--) {
+        const dx = xs[k] - xs[k + 1], dy = ys[k] - ys[k + 1];
+        const d = Math.hypot(dx, dy) || 1e-6, L = this.link(ch, k);
+        xs[k] = xs[k + 1] + (dx / d) * L; ys[k] = ys[k + 1] + (dy / d) * L;
+      }
+    }
+
+    sniff(ch, ef, mx, my) {  // at close range a worm tells things apart: go for the best first word
+      const p = this.p, x = ch.crave.x, R2 = p.nearR * p.nearR;
+      let best = null, bs = lerp(p.biteStarve, p.biteSated, ef);
+      const bx = (mx / p.nearR) | 0, by = (my / p.nearR) | 0;
+      for (let j = by - 1; j <= by + 1; j++)
+        for (let i = bx - 1; i <= bx + 1; i++) {
+          const b = this.buckets.get(i + j * 4096);
+          if (!b) continue;
+          for (const P of b) {
+            if (P === ch || P.heldBy || P.eaten || !this.chains.has(P.id)) continue;
+            const until = ch.avoid.get(P.id);
+            if (until !== undefined) { if (until > this.t) continue; ch.avoid.delete(P.id); }
+            const d2 = (P.hx - mx) * (P.hx - mx) + (P.hy - my) * (P.hy - my);
+            if (d2 > R2) continue;
+            const s = x[this.type[P.words[0]]] + (P.alive ? (ch.crave.hunter ? p.liveBonus : p.grazeBonus) : 0) - 0.5 * Math.sqrt(d2) / p.nearR;
+            if (s > bs) { bs = s; best = P; }
+          }
+        }
+      return best;
+    }
+
+    // ------------------------------------------------------------ mouth and gut
+
+    latch(H, P) {
+      if (P.alive) {                       // whatever the prey had in its own mouth is dropped
+        this.interrupt(P);
+        if (P.state === TASTE || P.state === SWALLOW || P.state === CHASE) this.setState(P, P.gut.length ? DIGEST : HUNT);
+        P.target = 0;
+      }
+      this.setState(H, TASTE);
+      H.target = 0;
+      this.count.bite++;
+      if (P.alive) { this.count.wbite++; if (P.flee > this.t) this.count.caughtFleeing++; }
+      P.heldBy = H.id;
+      H.hold = { prey: P.id, token: ++this.tok, t0: this.t, v: null };
+      this.askTaste(H);
+      this.events.push({ type: 'bite', x: H.hx, y: H.hy, id: H.id, a: this.type[H.words[0]], b: this.type[P.words[0]], live: P.alive });
+    }
+
+    pin(H, F) {  // what is in the mouth sits in front of it, its first word against the lips
+      const a = this.heading(H), ca = Math.cos(a), sa = Math.sin(a);
+      const L = (this.wlen[this.type[H.words[0]]] + this.wlen[this.type[F.words[0]]]) / 2 + this.p.gap;
+      // drawn in over a few steps rather than snapped, so a caught word swings round to line up
+      F.xs[0] += (H.xs[0] + ca * L - F.xs[0]) * 0.3; F.ys[0] += (H.ys[0] + sa * L - F.ys[0]) * 0.3;
+      const n = F.words.length;
+      if (n === 1) { F.ang += wrap(a - F.ang) * 0.25; return; }
+      for (let k = 1; k < n; k++) {        // the rest is pulled out straight ahead, bit by bit
+        const l = this.link(F, k - 1);
+        F.xs[k] += (F.xs[k - 1] + ca * l - F.xs[k]) * 0.1; F.ys[k] += (F.ys[k - 1] + sa * l - F.ys[k]) * 0.1;
+      }
+      this.drag(F, 1);
+    }
+
+    resolve(H, P, v) {
+      const p = this.p;
+      const ef = clamp(H.E / p.eRef, 0, 1);
+      const ev = { x: H.hx, y: H.hy, id: H.id, v, a: this.type[H.words[0]], b: this.type[P.words[0]], live: P.alive };
+      const want = 1 / (1 + Math.exp(-(v - lerp(p.acceptStarve, p.acceptSated, ef) - (P.alive ? p.acceptLive : 0)) / p.acceptSoft));
+      if (this.rand() >= want) {           // spit it out
+        H.avoid.set(P.id, this.t + p.spitAvoid);
+        this.release(H); this.setState(H, HUNT);
+        if (P.alive) {
+          P.avoid.set(H.id, this.t + p.spitAvoid);
+          P.flee = this.t + 1.5 * p.fleeTime; P.fleeTh = this.heading(H) + (this.rand() - 0.5);
+        }
+        this.count.spit++; ev.type = 'spit'; this.events.push(ev);
+        return;
+      }
+      const live = P.alive;
+      if (live && P.gut.length) this.flush(P);
+      const m = P.words.length;
+      // the meal tears at its weakest joint if that joint is weaker than the pull on it:
+      // a living meal pulls with what strength it has, dead matter only parts where it was weak
+      let j = -1, bmin = Infinity;
+      for (let i = 0; i < m - 1; i++) if (P.bonds[i] < bmin) { bmin = P.bonds[i]; j = i; }
+      const pull = live ? p.pull * clamp(P.E / p.eRef, 0, 1) * (0.7 + 0.6 * this.rand()) : this.theta;
+      let upto = bmin < pull ? j + 1 : m;
+      upto = Math.max(1, Math.min(upto, p.maxLen - H.words.length));
+      H.hold = null;
+      if (upto < m) {
+        const back = this.split(P, upto - 1, 'part');
+        if (back.alive) { back.flee = this.t + 2 * p.fleeTime; back.fleeTh = this.heading(H) + (this.rand() - 0.5); back.avoid.set(H.id, this.t + p.spitAvoid); }
+      }
+      if (live) {
+        H.E = Math.min(p.eCap, H.E + P.E);
+        P.alive = false; P.state = 0; P.crave = null; P.craveKey = ''; P.fam = -1; P.avoid = null; P.target = 0;
+      }
+      P.eaten = true; P.corpse = false; P.hatchAt = undefined;
+      H.target = 0; H.turnLeft = 0; H.fed = this.t; H.mealAt = H.words.length;
+      if (H.crave && H.crave.hunter) H.calm = this.t + p.calm;   // its own wanting still hangs in the water
+      H.swallow = { food: P.id, next: this.t, first: true, v, nb: 0 };
+      this.setState(H, SWALLOW);
+      ev.type = live ? 'kill' : 'eat'; ev.took = upto; ev.of = m;
+      this.count[ev.type]++;
+      this.events.push(ev);
+    }
+
+    gulp(H) {  // one word at a time goes into the gut
+      const p = this.p, F = H.swallow && this.chains.get(H.swallow.food);
+      if (!F || !F.words.length) { H.swallow = null; this.setState(H, DIGEST); if (!H.gut.length) this.settle(H); return; }
+      this.pin(H, F);
+      if (this.t < H.swallow.next) return;
+      const s = H.swallow, w = F.words.shift(), b = s.first ? s.v : s.nb;
+      s.nb = F.bonds.length ? F.bonds.shift() : 0;
+      F.xs.shift(); F.ys.shift(); F.pxs.shift(); F.pys.shift();
+      H.gut.push({ w, b, s: 0 });
+      this.chainOf[w] = H.id;
+      H.E = Math.min(p.eCap, H.E + p.gain);
+      s.first = false; s.next = this.t + p.swallowT;
+      this.events.push({ type: 'gulp', x: H.hx, y: H.hy, id: H.id, a: this.type[w] });
+      if (F.words.length) this.refresh(F);
+      else { this.chains.delete(F.id); H.swallow = null; this.setState(H, DIGEST); }
+    }
+
+    digest(ch, dt) {  // bulges travel down the body and land on the tail
+      const g = ch.gut;
+      for (const it of g) it.s += this.p.bulgeSpeed * dt;
+      while (g.length && g[0].s >= ch.blen) this.land(ch, g.shift());
+      if (!g.length && !ch.swallow) this.settle(ch);
+    }
+
+    land(H, it) {
+      const p = this.p, n = H.words.length;
+      const a = n > 1 ? Math.atan2(H.ys[n - 1] - H.ys[n - 2], H.xs[n - 1] - H.xs[n - 2]) : this.readAng(H);
+      const L = (this.wlen[this.type[H.words[n - 1]]] + this.wlen[this.type[it.w]]) / 2 + p.gap;
+      const x = clamp(H.xs[n - 1] + Math.cos(a) * L, 20, p.W - 20), y = clamp(H.ys[n - 1] + Math.sin(a) * L, 20, p.H - 20);
+      H.words.push(it.w); H.bonds.push(it.b);
+      H.xs.push(x); H.ys.push(y); H.pxs.push(x); H.pys.push(y);
+      this.chainOf[it.w] = H.id;
+      H.grew = this.t;
+      this.refresh(H);
+      this.count.land++;
+      this.events.push({ type: 'land', x, y, id: H.id, a: this.type[it.w] });
+    }
+
+    settle(H) {  // the meal is on the tail: measure the joints around the join again, and want anew
+      this.rejoin(H);
+      this.refresh(H);
+      if (H.alive) this.needCrave(H);
+    }
+
+    flush(H) {  // everything in the gut lands at once
+      while (H.gut.length) this.land(H, H.gut.shift());
+      this.rejoin(H);
+    }
+
+    // The joints a meal changed: the few before the join, whose right side now reaches into
+    // the meal, and those in the meal whose left side now reaches back into the eater.
+    rejoin(H) {
+      for (let i = H.mealAt - 3; i <= H.mealAt + this.KL - 2; i++) this.rescore(H, i);
+    }
+
+    tryGrab(H, P, mx, my) {  // the mouth has run into the prey's body instead of its head
+      const p = this.p, n = P.words.length;
+      let k = -1, bd = Infinity;
+      for (let i = 1; i < n; i++) {
+        const d = Math.hypot(P.xs[i] - mx, P.ys[i] - my) - 0.3 * this.wlen[this.type[P.words[i]]];
+        if (d < p.grabR && d < bd) { bd = d; k = i; }
+      }
+      if (k < 0) return;
+      H.grabCool = this.t + p.grabCool;
+      H.ts = Math.max(0, H.ts - 1.5);
+      if (P.gut.length) this.flush(P);
+      let j = -1, bmin = Infinity;        // the weakest joint between the grip and the head
+      for (let i = 0; i < k; i++) if (P.bonds[i] < bmin) { bmin = P.bonds[i]; j = i; }
+      const pull = p.pull * clamp(P.E / p.eRef, 0, 1) * (0.7 + 0.6 * this.rand());
+      const ev = { x: mx, y: my, id: H.id, prey: P.id };
+      if (bmin < pull) {
+        const back = this.split(P, j, 'tear');
+        P.flee = this.t + p.fleeTime; P.fleeTh = P.th;
+        H.stun = this.t + p.tearPause;     // left holding the tail for a moment
+        if (back.alive) { back.flee = this.t + p.fleeTime; back.fleeTh = P.th + Math.PI + (this.rand() - 0.5); back.avoid.set(H.id, this.t + p.chaseAvoid); }
+        ev.type = 'tear'; ev.left = back.words.length;
+      } else {
+        P.stun = this.t + p.stun;
+        this.count.grab++; ev.type = 'grab';
+      }
+      this.events.push(ev);
+    }
+
+    // The bond after word j gives way. `ch` keeps the words up to j; the rest is a new
+    // string, which is alive if it begins with a capital. why: snap, decay, tear, part.
+    split(ch, j, why) {
+      const p = this.p;
+      if (ch.alive && ch.gut.length) this.flush(ch);
+      const n = ch.words.length, x = (ch.xs[j] + ch.xs[j + 1]) / 2, y = (ch.ys[j] + ch.ys[j + 1]) / 2;
+      const ra = Math.atan2(ch.ys[j + 1] - ch.ys[j], ch.xs[j + 1] - ch.xs[j]);   // the way the text read across the break
+      const back = this.newChain(ch.words.slice(j + 1), ch.bonds.slice(j + 1), ch.xs.slice(j + 1), ch.ys.slice(j + 1));
+      const m = back.words.length;
+      ch.words.length = j + 1; ch.bonds.length = j;
+      ch.xs.length = ch.ys.length = ch.pxs.length = ch.pys.length = j + 1;
+      if (ch.mealAt > j + 1) ch.mealAt = j + 1;   // a meal still on its way down will land on the new tail
+      back.ang = m > 1 ? this.readAng(back) : ra;
+      if (j === 0 && !ch.alive) ch.ang = ra;
+      this.refresh(ch); this.refresh(back);
+      if (ch.hold) this.retaste(ch);       // its ending changed under what it is tasting
+      if (ch.heldBy && j + 1 < this.K) { const C = this.chains.get(ch.heldBy); if (C && C.hold) this.retaste(C); }
+      this.rescore(ch, j - 1); this.rescore(ch, j - 2);
+      for (let i = 0; i < this.KL - 1; i++) this.rescore(back, i);   // what came away has lost what was to its left
+      if (this.isCap(back.words[0]) && (ch.alive || m > 1)) {
+        let E = p.e0;
+        if (ch.alive) { const share = (ch.E * m) / n; ch.E -= share; E = Math.max(share, p.eBirth); }
+        this.wake(back, E, 'birth');
+      }
+      if (ch.alive) this.needCrave(ch);
+      else if (ch.corpse && ch.words.length === 1) ch.corpse = false;
+      this.count[why]++;
+      this.events.push({ type: why, x, y, id: ch.id, born: back.alive });
+      return back;
+    }
+
+    slow(dt) {  // things that need not be checked every step: breaking and hatching
+      const p = this.p;
+      for (const ch of Array.from(this.chains.values())) {
+        if (ch.eaten || !this.chains.has(ch.id)) continue;
+        const n = ch.words.length;
+        if (n === 1) {                     // a capital on its own is an egg
+          if (ch.alive || ch.heldBy || !this.isCap(ch.words[0])) continue;
+          if (ch.hatchAt === undefined) ch.hatchAt = this.t + lerp(p.hatchMin, p.hatchMax, this.rand());
+          else if (this.t >= ch.hatchAt) this.wake(ch, p.e0, 'hatch');
+          continue;
+        }
+        if (ch.heldBy || (ch.alive && (ch.gut.length || ch.state === TASTE || ch.state === SWALLOW))) continue;
+        const nu = ch.alive ? p.stressNu : p.decayNu, T = ch.alive ? p.stressT : p.decayT;
+        for (let j = 0; j < n - 1; j++) {
+          const k = ch.alive && this.isCap(ch.words[j + 1]) ? p.stressCap : 1;
+          if (this.rand() < k * nu * Math.exp(-(ch.bonds[j] - this.theta) / T) * dt) { this.split(ch, j, ch.alive ? 'snap' : 'decay'); break; }
+        }
+      }
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    text(ch) { return this.names(ch.words).join(' '); }
+
+    stats() {
+      let worms = 0, hunters = 0, wwords = 0, bsum = 0, bn = 0, weak = 0, longest = 0, E = 0;
+      let frags = 0, fwords = 0, free = 0, eggs = 0, fb = 0, fbn = 0;
+      for (const ch of this.chains.values()) {
+        const n = ch.words.length;
+        if (ch.alive) {
+          worms++; wwords += n; E += ch.E; if (n > longest) longest = n;
+          if (ch.crave && ch.crave.hunter) hunters++;
+          for (const b of ch.bonds) { bsum += b; bn++; if (b < this.theta) weak++; }
+        } else if (n > 1) { frags++; fwords += n; for (const b of ch.bonds) { fb += b; fbn++; } }
+        else if (this.isCap(ch.words[0])) eggs++;
+        else free++;
+      }
+      return {
+        t: this.t, worms, hunters, wormWords: wwords, meanLen: worms ? wwords / worms : 0, longest,
+        meanBond: bn ? bsum / bn : 0, weak: bn ? weak / bn : 0, meanE: worms ? E / worms : 0,
+        frags, fragWords: fwords, fragBond: fbn ? fb / fbn : 0, free, eggs,
+      };
+    }
+  }
+
+  return { Tank, DEFAULTS, STATE_NAMES, DIGEST, HUNT, CHASE, TASTE, SWALLOW };
+});
