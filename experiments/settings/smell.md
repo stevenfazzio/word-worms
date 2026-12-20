@@ -2,7 +2,8 @@
 
 20 December 2026. The runs in `results.html` showed that the tank did as well without smell as
 with it. Smell is there for finding things, so this is what was wrong with it, what was changed,
-and what the change did. Everything was measured on *Frankenstein* with Pythia.
+and what the change did. Unless it says otherwise, everything was measured on *Frankenstein* with
+Pythia.
 
 ## What was wrong
 
@@ -58,6 +59,24 @@ against 21% anywhere; for a forager, 15% against 3%.
 
 On SmolLM2 one half-hour run with everything changed scored 3.23 for word order, against 3.10
 before, with about a tenth fewer worms, as many kills and no more starving.
+
+## The other seven books
+
+The tank before against the tank now, one half-hour run each way (*Mrs Beeton* four), Pythia:
+
+| | Word order | Worms | Hunters | Kills a minute |
+|---|---|---|---|---|
+| *Moby-Dick* | 2.47 → 2.56 | 149 → 131 | 26 → 24 | 28 → 25 |
+| *Pride and Prejudice* | 2.88 → 2.94 | 141 → 131 | 22 → 18 | 23 → 26 |
+| *Leaves of Grass* | 2.39 → 2.52 | 196 → 186 | 29 → 24 | 34 → 30 |
+| King James Bible | 2.34 → 2.43 | 174 → 162 | 27 → 24 | 31 → 33 |
+| *Origin of Species* | 2.71 → 2.93 | 108 → 101 | 16 → 12 | 12 → 13 |
+| *Mrs Beeton* | 2.42 → 2.48 | 95 → 82 | 17 → 14 | 14 → 12 |
+| *Tender Buttons* | 2.60 → 2.77 | 102 → 91 | 12 → 10 | 9 → 12 |
+
+On average word order is up 0.12, worms down 9%, hunters down 16% and kills the same. *Mrs Beeton*
+gets the worst of it: 13% fewer worms over four runs each way, and a gain in word order too small
+to tell from chance. A single run each way can be 4% out on worms and 0.1 on word order.
 
 ## What was tried and left out
 
