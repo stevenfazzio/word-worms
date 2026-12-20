@@ -1,7 +1,9 @@
 # Trimming the settings
 
-Proposed on 20 December 2026 from the runs in `results.html`, and made the same day: the
-block below is the one at the top of `tank_sim.js`.
+Proposed on 20 December 2026 from the runs in `results.html`, and made the same day. The
+block below is how the top of `tank_sim.js` looked then. Later that day the nose was repaired
+and the `bite` dials went up half a step, which changed five of these values and added one
+setting: see `smell.md`.
 
 ## In short
 
@@ -144,14 +146,11 @@ Eleven settings serve smell. With smell off altogether, in two runs:
 
 The bold ones are clear of chance. Two runs would miss a change in hunts or kills under about 15%.
 
-So I see no sign that hunters need it, and worms eat better without it. My guess is that a worm
-turns about whenever the smell gets worse, and so covers less fresh water: halving `tumbleUp`
-also left fewer loose words. I have not tested that.
+So I see no sign that hunters need it, and worms eat better without it.
 
 This is not a reason to remove smell. It is part of what the piece is about, and the page draws
-it. But it may not be doing what you think it does. One cause is in the design: loose words have
-no scent, and about three meals in four are a loose word. Whether smell should matter
-more is your call, and a separate piece of work.
+it. We talked it over, and smell is there for finding things. `smell.md` has what was wrong with
+it and what was done.
 
 ## How far to trust this
 

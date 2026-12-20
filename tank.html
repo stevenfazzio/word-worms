@@ -433,15 +433,15 @@
 
   // Over the haze, the water as the worm the camera is with would smell it, in a light of its own:
   // the number it steers by while it looks for something (smellAt, in tank_sim.js), worked out for
-  // every place in the tank. The worm has no such map. It smells at its mouth and at two places just
-  // ahead of it, to left and right (noseOff), turns to the stronger side, and turns about more often
-  // while the smell is falling: so it climbs the light it is in, and the light elsewhere shows where
-  // that would lead. Where the number is above nothing, the water smells of what the worm wants: to
-  // most hunters that is round other worms' heads, their own among them, which is how they close on
-  // one from afar. If much of the tank smells good to it, the light runs from its middling water
-  // (lo) to its best (hi). To most foragers nearly all the water smells of worms they do not want,
-  // and nothing lights: loose words leave no scent, and a forager comes on them only by the other
-  // sense, within its reach.
+  // every place in the tank. The worm has no such map. It smells at two places just ahead of its
+  // mouth, to left and right (noseOff), and turns to the stronger side: so it climbs the light it is
+  // in, and the light elsewhere shows where that would lead. Where the number is above nothing, the
+  // water smells more of what the worm wants than the average word would: to most hunters that is
+  // round other worms' heads, their own among them, which is how they close on one from afar. If much
+  // of the tank smells good to it, the light runs from its middling water (lo) to its best (hi). To
+  // a forager it lights round whatever comes nearest to its taste, worm or dead string, which is more
+  // often than not still nothing it would take. Loose words leave no scent, and it comes on them only
+  // by the other sense, within its reach.
   const waterCv = document.createElement('canvas');   // the two glows together, a cell to a dot
   waterCv.width = sim.gw; waterCv.height = sim.gh;
   const wctx = waterCv.getContext('2d');

@@ -10,6 +10,10 @@ tables below are left as they were written. Since then the settings have been sp
 14 dials and the rest (`trimming.md` says why), and two are gone: `tumble` and
 `emitWant`. `tumbleUp` and `tumbleDown` now have `tumble` multiplied in.
 
+The tank has changed since: on 20 December 2026 its nose was repaired and its worms made half
+a step fussier (`smell.md`). Everything here and in `results.html` is about the tank before
+that, and the scripts still run that one, from the values in `AS_MEASURED` in `changes.js`.
+
 Meanings are for the tank as it stands: *Frankenstein*, Pythia, the whole worm.
 
 ## The tank in one minute

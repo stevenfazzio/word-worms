@@ -117,12 +117,13 @@ and with no worm picked. Words can be read from closer in.
   worm lunging at a living one: a worm that smells its own head being wanted
   doubles back and runs. With a worm followed there is a violet light as well:
   how good the water would smell to that worm, all over the tank. The worm has
-  no such map. It smells only at its mouth and just ahead of it, to left and
-  right, and turns to the stronger side, so it climbs whatever light it is in.
-  Only heads and dead strings give off scent, so to a hunter the light is
-  mostly round other worms, and round its own head. To most foragers little or
-  nothing lights: loose words have no scent, and a forager finds them only by
-  the other sense, inside the ring.
+  no such map. It smells only just ahead of its mouth, to left and right, and
+  turns to the stronger side, so it climbs whatever light it is in. Only heads
+  and dead strings give off scent. To a hunter the light is mostly round other
+  worms, and round its own head. To a forager it is a hint and no more: where it
+  is brightest there is something the worm would take about one time in seven,
+  which is five times as often as anywhere. Loose words have no scent, and a
+  forager finds them only by the other sense, inside the ring.
 - **Catching.** A catch at the head is tasted, then swallowed whole or spat
   out. A grab from behind tears the prey's tail off at its weakest joint, or
   makes it stumble if nothing gives.
@@ -235,13 +236,22 @@ time for each second of the tank, against 0.22 s, on one CPU thread of an Apple 
 Mac. That is nothing at normal speed and shows at 4× (see *Rough edges*). It has not
 been timed on a phone.
 
-The intro film is a recording made with three words, and plays that way. An earlier
+All of that was measured before worms were made half a step fussier about what they go
+for, on 20 December 2026 (the `bite` settings). That raised the figure for order on
+Pythia from 2.66 to 2.79, for 7% fewer worms. [The trial](experiments/settings/smell.md).
+
+The intro film is a recording made with three words, and plays that way, with the less
+fussy worms and the weaker nose of its day. An earlier
 trial of five words on both sides, without the correction, had about 30% fewer worms
 and joins that read no better.
 
 **Sensing.** Scent and wanting are two fields on a grid that spread and fade.
 A worm reads only what reaches its nose and climbs the gradient; within 150 px
-it can tell individual words apart. Nothing knows where anything is.
+it can tell individual words apart. Nothing knows where anything is. Scent counts
+against the tank's average word, so that water smells good only of what stands
+out. Smell is a weak guide even so: a searching worm's nose points at the nearest
+thing it wants a little more often than not. It used to do no better than a coin
+toss. [How that was found and mended](experiments/settings/smell.md).
 
 **Hunting.** A finished sentence wants a capital next, and every living head
 is one. While it searches it leaks that craving into the water; any worm
@@ -277,16 +287,16 @@ From a 30-minute run on *Frankenstein* (seed 4), once settled after minute 8:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 152–172 | 135–158 |
-| Hunters at any moment | 11–25 | 12–24 |
-| Chases of living worms per minute | about 61 | about 44 |
-| Kills per minute | 17–35, about 24 on average | 8–29, about 17 on average |
-| Worms splitting off alive per minute | 18–33 | 10–28 |
-| Starved per minute | 4–19 | 9–27 |
+| Worms alive | 135–159 | 113–138 |
+| Hunters at any moment | 10–23 | 8–22 |
+| Chases of living worms per minute | about 52 | about 35 |
+| Kills per minute | 15–29, about 22 on average | 5–22, about 15 on average |
+| Worms splitting off alive per minute | 18–37 | 6–23 |
+| Starved per minute | 9–21 | 10–24 |
 
-From 435 chases by hunters on Pythia (seed 3, minutes 3–9): the prey fled in 84%; the
-median chase lasted 3.1 s; 36% ended in a kill, 35% in an escape and 27% in a
-spit; 17 tails were torn off for every hundred chases.
+From 364 chases by hunters on Pythia (seed 3, minutes 3–9): the prey fled in 84%; the
+median chase lasted 2.7 s; 43% ended in a kill, 26% in an escape and 30% in a
+spit; 12 tails were torn off for every hundred chases.
 
 ## Rough edges
 
@@ -300,7 +310,7 @@ spit; 17 tails were torn off for every hundred chases.
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** About a quarter of chases end in a spit because the model judges
+- **Spits.** Nearly a third of chases end in a spit because the model judges
   that the prey's sentence does not follow the hunter's.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.

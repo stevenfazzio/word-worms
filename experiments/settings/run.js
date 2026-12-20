@@ -3,7 +3,8 @@
 //
 //   node experiments/settings/run.js <change> <seed> [minutes]
 //
-// <change> is a name from changes.js, or default for the tank as it is. Writes
+// <change> is a name from changes.js, or default for none (the tank as it was when they were
+// first made: see AS_MEASURED there). Writes
 // cache/settings/<change>_s<seed>.json, which experiments/coherence/judge.py can score
 // for word order. tank_sim.js is not changed: its methods are wrapped on one tank, and
 // nothing here draws on the tank's own dice.
@@ -11,6 +12,7 @@
 // Each minute's books are checked against the tank itself. `off` in a row is how far they
 // are out, in words and in energy, and should be 0.
 const { Tank, TASTE, SWALLOW } = require('../../tank_sim.js');
+const CHANGES = require('./changes.js');
 const fs = require('fs'), path = require('path');
 const BASE = process.env.TANK || 'http://127.0.0.1:8765';
 const DIR = process.env.RUNS || path.join(__dirname, '../../cache/settings');
@@ -136,13 +138,13 @@ const rounded = (x) => (typeof x === 'number' ? r3(x) : Object.fromEntries(Objec
 
 async function main() {
   const [name, seed, minutes] = [process.argv[2], +process.argv[3], +(process.argv[4] || 30)];
-  const change = name === 'default' ? { params: {} } : require('./changes.js').find((c) => c.name === name);
+  const change = name === 'default' ? { params: {} } : CHANGES.find((c) => c.name === name);
   if (!change || !Number.isInteger(seed)) throw new Error('usage: run.js <change> <seed> [minutes]; changes.js lists the changes');
   const init = await (await fetch(BASE + '/init')).json(), page = require('./widths.json');
   const widths = init.vocab.map((w) => page[w]);
   if (widths.some((w) => !(w > 0))) throw new Error('widths.json is for another text: see README.md');
 
-  const sim = new Tank(init, { seed, params: change.params, widths }), take = watch(sim);
+  const sim = new Tank(init, { seed, params: { ...CHANGES.AS_MEASURED, ...change.params }, widths }), take = watch(sim);
   const perMin = Math.round(60 / sim.p.dt), ask = Math.round(0.4 / sim.p.dt), t0 = Date.now();
   const rows = [], snaps = {}, times = ['', 'digesting', 'searching', 'chasing', 'tasting', 'swallowing', 'caught'];
   let last = { ...sim.count }, asked = 0, broken = null;

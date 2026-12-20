@@ -4,7 +4,13 @@
 //
 // A name is a setting, or a group moved together, and which way it goes: _low, _high
 // or _off. Changes to one thing share all of the name before the last underscore.
-const { DEFAULTS: D } = require('../../tank_sim.js');
+const { DEFAULTS } = require('../../tank_sim.js');
+
+// The tank these runs were made on, before its nose was repaired and its worms made fussier
+// (smell.md). Every run starts from these, so that new ones can stand beside the old. To study
+// the tank as it is now, empty this and cache/settings.
+const AS_MEASURED = { biteStarve: -1, biteSated: 1, diffusion: 2200, vane: 3.5, tumbleUp: 0.704, relScent: 0 };
+const D = { ...DEFAULTS, ...AS_MEASURED };
 
 const list = [];
 const add = (name, way, params) => list.push({ name: `${name}_${way}`, setting: name, way, params });
@@ -79,6 +85,7 @@ add('dt', 'low', { dt: D.dt / 2 });
 
 for (const c of list) for (const k of Object.keys(c.params)) if (!(k in D)) throw new Error(`${c.name}: no setting called ${k}`);
 module.exports = list;
+module.exports.AS_MEASURED = AS_MEASURED;
 
 if (require.main === module) {
   for (const c of list) console.log(c.name.padEnd(20), JSON.stringify(c.params));

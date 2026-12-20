@@ -8,10 +8,14 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
-  // The scene in scene.json was recorded when a worm went by its last three words only, and
-  // the answers it holds are to those. It is played that way, and a new one is looked for
-  // that way, until one is recorded with the whole worm.
-  const AS_RECORDED = { span: 0 };
+  // The scene in scene.json was recorded when a worm went by its last three words only, was
+  // less fussy, and could not find things by smell; the answers it holds are to what happened
+  // then. It is played that way, and a new one is looked for that way, until one is recorded
+  // with the tank as it is.
+  const AS_RECORDED = {
+    span: 0, biteStarve: -1, biteSated: 1,
+    diffusion: 2200, vane: 3.5, tumbleUp: 0.704, relScent: 0,
+  };
 
   // Where everything is now. The water is left out: it starts clear, and fills as they swim.
   function snapshot(sim) {
