@@ -6,10 +6,10 @@
 // after its LAST words, so a meal goes in at the head and comes out on the tail.
 //
 //   scent   a worm leaks the scent of its head word into the water, which spreads
-//           and fades. Other worms read the water through their own craving and
-//           have only reflexes: keep going while the smell improves, turn when it
-//           fades, curve toward the stronger side. Within a body length a worm can
-//           tell things apart and goes for the best first word in reach.
+//           and fades; so does a dead string. Other worms read the water through
+//           their own craving, and have one reflex: curve toward the stronger side.
+//           What counts is how a scent stands out from the average word. Within
+//           reach it can tell things apart and goes for the best first word there.
 //   taste   it bites a first word and holds on while the language model scores the
 //           bond between its own last words and the meal's first (asked of
 //           whoever holds the model; see takeRequests / deliver), then swallows or spits.
@@ -41,41 +41,57 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const DEFAULTS = {
-    W: 6400, H: 4400, cell: 40, dt: 1 / 30,
-    base: 17, gap: 7,                    // font px; the page supplies measured word widths
-    // swimming
-    speed: 70, speedMin: 16, chaseBoost: 1.6, turnMax: 3.2,
-    sweepAmp: 0.36, sweepHz: 1.1, wander: 0.45, limp: 22, stiffen: 0.04,
-    heldSpeed: 0.3, tasteSpeed: 0.15, digestSpeed: 0.65,
-    // scent: what heads leak
-    diffusion: 2200, decay: 0.09, emitWorm: 1.0, emitFrag: 0.5,
-    noseOff: 45, noseAngle: 0.6, vane: 3.5, cEps: 0.02,
-    tumble: 0.22, tumbleUp: 3.2, tumbleDown: 0.35,
-    // want: what hunting worms leak, and the hunted flee
-    wDiffusion: 12000, wDecay: 0.3, emitWant: 1.0, wantChase: 2, wantLunge: 1.5,
-    fearThr: 0.012, fleeBoost: 1.5, fleeTurn: 2.5, fleeTime: 1.6, calm: 5,
-    // close range
-    nearR: 150, biteR: 14, grabR: 13, chaseMax: 7, chaseAvoid: 8, spitAvoid: 25,
-    biteStarve: -1.0, biteSated: 1.0, liveBonus: 1.0, grazeBonus: -1.0,   // scent needed to go for something, by hunger
-    // taste, swallow, digest
-    tasteMin: 0.5, tasteTimeout: 10, swallowT: 0.22, bulgeSpeed: 170, digestMin: 0.3,
-    acceptStarve: 0.05, acceptSated: 2.35, acceptSoft: 0.5, acceptLive: -1.2,
-    pull: 4.0, stun: 0.5, grabCool: 0.8, tearPause: 0.6,
-    // energy
-    e0: 50, eRef: 60, eCap: 110, gain: 14, meta0: 0.3, meta1: 0.03, eBirth: 25,
-    // breaking: rate = nu * exp(-(bond - theta) / T) per second
-    decayNu: 0.05, decayT: 2.0, stressNu: 0.005, stressT: 1.5,
-    stressCap: 6,                        // a capital inside a body is a head in waiting: it pulls at the joint before it
-    transSoft: 1.2,                      // how sharply a joint's stiffness follows its bond
-    // life
-    hatchMin: 2, hatchMax: 8, startSpread: 25, maxLen: 36,
-    // how many of its own last words a worm wants and tastes by, and a joint is judged by
-    // on its left: 99 for the whole of the worm, 0 for only the three the bond scale was set by
-    span: 99,
-    // water
-    brown: 5, flow: 5,
+  // Dials: one for each thing that shapes the tank. The notes are what turning one up did to
+  // a tank that usually has 163 worms of 7 words and 24 kills a minute (experiments/settings).
+  // That was before the nose was repaired and the bite dials raised (experiments/settings/smell.md).
+  const DIALS = {
+    nearR: 150,                            // food a worm meets, px of reach: doubled, longer worms, +35% kills, better word order
+    biteStarve: -0.5, biteSated: 1.5,      // what it goes for, hungry and full: both +0.5, better word order again, -7% worms, -13% kills
+    acceptStarve: 0.05, acceptSated: 2.35, // what it agrees to swallow, hungry and full: both +0.7, +66% spits, -18% kills
+    gain: 14,                              // energy in a word: doubled, +10% worms, -40% starved
+    decayNu: 0.05,                         // how fast dead strings break: doubled, +11% worms, -33% words in dead strings
+    stressNu: 0.005,                       // how fast living worms break: doubled, +10% worms, 7% shorter, +34% kills
+    fearThr: 0.012,                        // how late prey takes fright: doubled, +16% kills; if never, +31% and -11% worms
+    acceptLive: -1.2,                      // how much easier living prey goes down: at 0, -26% kills
+    pull: 4.0,                             // what a grab tears off: doubled, +17% worms, 19% shorter
+    W: 6400, H: 4400,                      // the tank, px: half the area does what twice the reach does
+    span: 99,                              // words a worm judges by: 99 all of it, 0 only the three the bond scale was set by
   };
+
+  // Everything else, with no reason to touch it.
+  const FIXED = {
+    // these do a dial's job
+    speed: 70,                                                        // nearR
+    acceptSoft: 0.5,                                                  // accept
+    meta0: 0.3, meta1: 0.03, eCap: 110,                               // gain
+    decayT: 2.0,                                                      // decayNu: rate = nu * exp(-(bond - theta) / T) per second
+    stressT: 1.5, stressCap: 6,                                       // stressNu; a joint before a capital breaks stressCap times as readily
+    fleeBoost: 1.5, grazeBonus: -1.0, wantLunge: 1.5, wDecay: 0.3,    // fearThr
+
+    // these barely matter, or not at all: halved or doubled, the tank is much the same
+    speedMin: 16, chaseBoost: 1.6, turnMax: 3.2, wander: 0.45,        // swimming
+    sweepAmp: 0.36, sweepHz: 1.1, limp: 22, stiffen: 0.04,
+    heldSpeed: 0.3, tasteSpeed: 0.15, digestSpeed: 0.65,
+    transSoft: 1.2,                                                   // how sharply a joint's stiffness follows its bond
+    wantChase: 2, fleeTurn: 2.5, fleeTime: 1.6, calm: 5,              // being hunted
+    biteR: 14, grabR: 13, chaseMax: 7, chaseAvoid: 8, spitAvoid: 25, liveBonus: 1.0,   // close range
+    tasteMin: 0.5, tasteTimeout: 10, swallowT: 0.22, bulgeSpeed: 170, digestMin: 0.3,  // mouth and gut
+    stun: 0.5, grabCool: 0.8, tearPause: 0.6,
+    e0: 50, eBirth: 25, hatchMin: 2, hatchMax: 8, startSpread: 25, maxLen: 36,         // life
+    brown: 5, flow: 5, gap: 7,                                        // water, and px between words
+
+    // smell, set together so that worms find things by it (experiments/settings/smell.md)
+    diffusion: 8800, decay: 0.09, emitWorm: 1.0, emitFrag: 0.5,       // scent carries sqrt(diffusion / decay) = 313 px, twice nearR
+    noseOff: 45, noseAngle: 0.6, vane: 10.5, cEps: 0.02,
+    tumbleUp: 0.077, tumbleDown: 0.077,                               // turns about a second, smell falling and rising: alike, as fleeing a fading smell lost ground
+    relScent: 1,                                                      // 1: scent counts against the average word; 0: as it comes, and nearly all of it smells bad
+
+    // leave these alone: the arithmetic rests on them
+    dt: 1 / 30, cell: 40, wDiffusion: 12000,   // wanting spreads as fast as this step and grid can carry: 5% more and the water blows up
+    eRef: 60,                                  // the energy that counts as full: the unit the other energies are in
+    base: 17,                                  // font px; the page supplies measured word widths
+  };
+  const DEFAULTS = Object.assign({}, DIALS, FIXED);
 
   const DIGEST = 1, HUNT = 2, CHASE = 3, TASTE = 4, SWALLOW = 5;
   const STATE_NAMES = ['dead', 'digesting', 'searching', 'chasing', 'tasting', 'swallowing'];
@@ -118,6 +134,15 @@
         for (let c = 0; c < D; c++) { this.emit[w * this.E + c] = init.scent[w][c]; this.snorm[w] += init.scent[w][c] * init.scent[w][c]; }
         this.snorm[w] = Math.max(this.snorm[w], 1e-3);
         if (cols) for (let c = 0; c < 3; c++) this.emit[w * this.E + D + c] = cols[w][c];
+      }
+      this.leak = this.emit;                   // what goes into the water as scent
+      if (p.relScent) {                        // less the average over the tank's words, so that only what stands out smells
+        this.leak = this.emit.slice();
+        for (let c = 0; c < D; c++) {
+          let sum = 0;
+          for (let i = 0; i < this.N; i++) sum += this.emit[this.type[i] * this.E + c];
+          for (let w = 0; w < this.V; w++) this.leak[w * this.E + c] -= sum / this.N;
+        }
       }
       this.wlen = new Float32Array(this.V);
       for (let w = 0; w < this.V; w++)
@@ -366,16 +391,16 @@
         const o = (gy * gw + gx) * C;
         if (q > 0) {
           const s = this.type[ch.words[0]] * E;
-          for (let c = 0; c < D; c++) F[o + c] += S[s + c] * q;
+          for (let c = 0; c < D; c++) F[o + c] += this.leak[s + c] * q;
           for (let c = D; c < E; c++) F[o + D + c] += S[s + c] * q;
         }
         if (hunting) {
           const T = lunge ? this.chains.get(ch.target) : null;
           if (T && T.alive) {              // lunging at a worm: what leaks is the very head it is after
-            const t = this.type[T.words[0]] * E, w = (p.emitWant * p.wantChase * p.wantLunge * dt) / this.snorm[this.type[T.words[0]]];
+            const t = this.type[T.words[0]] * E, w = (p.wantChase * p.wantLunge * dt) / this.snorm[this.type[T.words[0]]];
             for (let c = 0; c < D; c++) F[o + D + c] += S[t + c] * w;
           } else {
-            const a = ch.crave.a, w = p.emitWant * (lunge ? p.wantChase : 1) * dt;
+            const a = ch.crave.a, w = (lunge ? p.wantChase : 1) * dt;
             for (let c = 0; c < D; c++) F[o + D + c] += a[c] * w;
           }
         }
@@ -490,7 +515,7 @@
         const cl = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th + p.noseAngle), my + p.noseOff * Math.sin(ch.th + p.noseAngle));
         const cr = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th - p.noseAngle), my + p.noseOff * Math.sin(ch.th - p.noseAngle));
         ch.th += p.vane * ((cl - cr) / (Math.abs(cl) + Math.abs(cr) + p.cEps)) * dt;
-        if (ch.turnLeft === 0 && this.rand() < p.tumble * (ch.slope < 0 ? p.tumbleUp : p.tumbleDown) * dt)
+        if (ch.turnLeft === 0 && this.rand() < (ch.slope < 0 ? p.tumbleUp : p.tumbleDown) * dt)
           ch.turnLeft = (this.rand() < 0.5 ? -1 : 1) * (1 + 1.6 * this.rand());
         if (ch.turnLeft !== 0) {
           const s = clamp(ch.turnLeft, -p.turnMax * dt, p.turnMax * dt);

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the tank's settings do</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f7f7f5; --surface: #ffffff; --ink: #191919; --ink2: #5c5c5c; --ink3: #8a8a8a; --rule: #e4e4e0;
+    --up: 37,125,224; --down: 236,70,71;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --grey: #c9c9c4; --band: #ecece8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #121212; --surface: #191919; --ink: #efefef; --ink2: #a8a8a8; --ink3: #7c7c7c; --rule: #303030;
+      --up: 51,140,237; --down: 235,98,99;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --grey: #4a4a4a; --band: #2a2a2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; }
+  h2 { font-size: 20px; margin: 52px 0 6px; }
+  p { max-width: 70ch; margin: 8px 0; }
+  .sub, .note { color: var(--ink2); }
+  .note { font-size: 13.5px; }
+  code { font: 13px ui-monospace, Menlo, monospace; }
+  ul { max-width: 72ch; padding-left: 20px; }
+  li { margin: 7px 0; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; margin: 16px 0; }
+  .scroll { overflow-x: auto; }
+
+  table.effects { border-collapse: separate; border-spacing: 2px; width: 100%; min-width: 820px; font-variant-numeric: tabular-nums; }
+  .effects th { font-weight: 500; font-size: 13px; color: var(--ink2); text-align: right; padding: 4px 8px; vertical-align: bottom; }
+  .effects thead th { background: var(--surface); }
+  .effects th.name { text-align: left; }
+  .effects thead small { display: block; color: var(--ink3); font-weight: 400; }
+  .effects td { text-align: right; padding: 3px 8px; border-radius: 3px; color: var(--ink3); min-width: 68px; }
+  .effects td.clear { color: var(--ink); }
+  .effects td.way { text-align: left; color: var(--ink2); min-width: 62px; white-space: nowrap; }
+  .effects td.name { text-align: left; color: var(--ink); vertical-align: top; max-width: 190px; }
+  .effects tr.knob td { text-align: left; padding: 20px 8px 4px; color: var(--ink2); font-size: 13.5px; border-radius: 0; }
+  .effects tr.knob div { position: sticky; left: 8px; width: fit-content; max-width: min(80ch, calc(100vw - 84px)); }
+  .effects tr.knob b { display: block; color: var(--ink); font-size: 15.5px; }
+  .effects button { all: unset; cursor: pointer; font: 13px ui-monospace, Menlo, monospace; border-bottom: 1px dotted var(--ink3); }
+  .effects button:hover { border-bottom-style: solid; }
+  .effects button:focus-visible { outline: 2px solid var(--s1); outline-offset: 3px; border-radius: 2px; }
+  tr.more td { text-align: left !important; color: var(--ink) !important; padding: 12px 8px 18px !important; background: var(--page); }
+  .more .two { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 28px; align-items: start; }
+  .more dl { margin: 0; } .more dt { color: var(--ink2); font-size: 13px; margin-top: 10px; } .more dd { margin: 0; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink2); margin: 4px 0 8px; }
+  .key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .key i.dot { border-radius: 50%; }
+  svg { display: block; max-width: 100%; height: auto; } svg text { fill: var(--ink2); font: 12px system-ui, sans-serif; }
+
+  .bars { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 14px; align-items: center; min-width: 560px; }
+  .bars .lab { text-align: right; font-size: 13.5px; } .bars .lab.first { font-weight: 600; }
+  .stack { display: flex; gap: 2px; height: 26px; }
+  .stack div { border-radius: 3px; font-size: 12.5px; line-height: 26px; padding-left: 7px; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .c-worms { background: var(--s1); color: #fff; } .c-buried { background: var(--s2); color: #191919; } .c-dead { background: var(--s3); color: #191919; } .c-rest { background: var(--grey); }
+
+  .grid { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .grid th { font-weight: 500; color: var(--ink2); font-size: 13px; padding: 5px 12px; text-align: left; }
+  .grid td { padding: 10px 16px; text-align: center; border-radius: 4px; font-size: 17px; background: var(--page); min-width: 96px; }
+  .grid td.hit { outline: 2px solid var(--ink3); outline-offset: -2px; font-weight: 600; }
+  .pred { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 40px; align-items: start; }
+  #tip { position: fixed; z-index: 9; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 6px; padding: 7px 10px; font-size: 13px; max-width: 280px; opacity: 0; line-height: 1.4; }
+  @media (max-width: 800px) { .more .two { position: sticky; left: 8px; max-width: calc(100vw - 80px); } .more .two, .pred { grid-template-columns: minmax(0, 1fr); } main { padding: 24px 14px 60px; } }
+  @media (max-width: 480px) { .grid th { padding: 5px 4px; } .grid td { min-width: 0; padding: 10px 4px; } }
+</style>
+<main>
+  <h1>What the tank's settings do</h1>
+  <p class="sub" id="about"></p>
+  <ul>
+    <li><b>About 25 of the 82 settings matter, and they do seven jobs.</b> The members of a group do much the same thing. Another 15 barely move one or two numbers, 32 did nothing I could see, and 10 were not worth trying (the README says why).</li>
+    <li><b>The number of worms resists.</b> Twice the speed, twice the reach or twice the crowding makes worms longer, deadlier and better fed, but leaves about as many of them. What moves their number is how long words stay stuck in dead strings, what living costs, how fussy worms are, and how much a grab tears off.</li>
+    <li><b>Word order follows what worms go for, not what they agree to swallow.</b> It improves when they ignore unlikely words (<code>bite</code>) or have more of them in reach (<code>nearR</code>, speed, crowding). It suffers when they are hungry, probably because hungry worms settle for less likely words. Being fussier about swallowing (<code>accept</code>) only makes them spit more.</li>
+    <li><b>No change broke the tank.</b> None died out, boomed or swung. After minute 9 no tank went below 111 worms or above 207, and only <code>decayT</code> at 1 may still have been sinking at the end.</li>
+  </ul>
+
+  <h2>The settings that matter, by what they control</h2>
+  <p>Each row is one change, as a percentage of the same thing in a tank left alone. Coloured cells are clear of chance; grey ones are not. Choose a setting's name to see what it means, what I expected, and the worms minute by minute.</p>
+  <div class="card scroll"><div class="key"><span><i style="background:rgba(var(--up),.6)"></i>more than usual</span><span><i style="background:rgba(var(--down),.6)"></i>less than usual</span><span>deeper colour, larger change</span></div><table class="effects" id="effects"></table></div>
+
+  <h2>The settings that did nothing I could see</h2>
+  <p id="none"></p>
+  <div class="card scroll"><details><summary>Show their numbers</summary><table class="effects" id="nothing"></table></details></div>
+
+  <h2>What improves word order</h2>
+  <p id="orderwhy"></p>
+  <div class="card scroll"><div class="key"><span><i class="dot" style="background:var(--s2)"></i>lowered</span><span><i class="dot" style="background:var(--s1)"></i>raised</span><span><i class="dot" style="border:2px solid var(--ink3)"></i>hollow: could be chance</span></div><div id="order"></div></div>
+  <p id="hunger"></p>
+  <p>The bottom two rows surprised me. How sharply good bonds protect a joint made no difference I could see to word order, though weak joints do break soonest. That suggests order comes more from the words a worm picks up than from which joints last.</p>
+
+  <h2>Why the number of worms resists</h2>
+  <p id="why"></p>
+  <div class="card scroll"><div class="key"><span><i class="c-worms"></i>leading a worm</span><span><i class="c-buried"></i>inside another worm</span><span><i class="c-dead"></i>in a dead string</span><span><i class="c-rest"></i>eggs, and words being eaten</span></div><div class="bars" id="caps"></div></div>
+
+  <h2>What I expected, and what happened</h2>
+  <p>I wrote how much each setting would matter before any of these runs. <b>Strong</b> means worms change by more than 10% or kills by more than 25%, <b>weak</b> means under 4% and 9%, and <b>modest</b> is in between. Counts are changes, not settings.</p>
+  <div class="card pred"><div id="grid"></div><div id="claims"></div></div>
+
+  <h2>How far to trust this</h2>
+  <ul class="note" id="limits"></ul>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id), by = Object.fromEntries(D.settings.map((s) => [s.setting, s]));
+const signed = (v, k) => (v > 0 ? '+' : v < 0 ? '−' : '') + (k === 'order' ? Math.abs(v).toFixed(2) : Math.abs(v).toFixed(0) + '%');
+const plain = (s) => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const K = D.out.map(([k]) => k);
+
+$('about').textContent = `${D.runs} tanks of Frankenstein, half an hour each, read from minute 9 on: ${D.runs - D.controls} with one thing changed, ${D.again ? `two of each, or four for the ${D.again} that were run again` : 'two of each'}, and ${D.controls} left alone.`;
+
+// ---- the table
+const head = () => `<thead><tr><th class="name">Setting</th><th class="name">Set to</th>${D.out.map(([k, h]) => `<th>${h}<small>${k === 'order' ? D.base[k].toFixed(2) : k === 'len' ? D.base[k].toFixed(1) : Math.round(D.base[k]).toLocaleString()}</small></th>`).join('')}</tr></thead>`;
+function cell(w, k) {
+  const [v, z] = w.e[k], clear = Math.abs(z) >= D.clear;
+  const deep = Math.min(1, k === 'order' ? Math.abs(v) / .5 : Math.abs(Math.log(1 + v / 100)) / Math.log(2));
+  const fill = clear ? ` style="background:rgba(var(--${v > 0 ? 'up' : 'down'}),${(.12 + .5 * deep).toFixed(2)})"` : '';
+  return `<td class="${clear ? 'clear' : ''}" data-w="${w.name}" data-k="${k}"${fill}>${signed(v, k)}</td>`;
+}
+const body = (s) => s.ways.map((w, i) => `<tr>${i ? '' : `<td class="name" rowspan="${s.ways.length}"><button aria-expanded="false" data-s="${s.setting}">${s.title}</button></td>`}<td class="way">${w.label}</td>${K.map((k) => cell(w, k)).join('')}</tr>`).join('');
+$('effects').innerHTML = head() + '<tbody>' + D.knobs.filter((k) => k[2].length).map(([t, d, list]) => `<tr class="knob"><td colspan="${K.length + 2}"><div><b>${t}</b>${d}</div></td></tr>` + list.map((s) => body(by[s])).join('')).join('') + '</tbody>';
+const quiet = D.settings.filter((s) => !D.knobs.some((k) => k[2].includes(s.setting)));
+$('nothing').innerHTML = head() + '<tbody>' + quiet.map(body).join('') + '</tbody>';
+$('none').innerHTML = `${quiet.length} of the ${D.settings.length} things tried, none of which moved anything by more than luck would: ${quiet.map((s) => `<code>${s.title}</code>`).join(', ')}. They may still change how the tank looks.`;
+
+// ---- one setting, opened
+function lines(s) {
+  const W = 440, H = 190, L = 34, R = 64, T = 10, B = 24, n = D.trace.mean.length;
+  const x = (i) => L + (W - L - R) * i / (n - 1), top = Math.max(...D.trace.high, ...s.ways.flatMap((w) => w.trace)) * 1.04, y = (v) => T + (H - T - B) * (1 - v / top);
+  const path = (v) => v.map((q, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`).join('');
+  const band = path(D.trace.high) + D.trace.low.map((q, i) => [q, i]).reverse().map(([q, i]) => `L${x(i).toFixed(1)} ${y(q).toFixed(1)}`).join('') + 'Z';
+  const hue = s.ways.map((w) => ({ low: '--s2', high: '--s1', off: '--s3' })[w.way]), ends = s.ways.map((w, j) => ({ w, j, y: y(w.trace[n - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 14);
+  return `<svg viewBox="0 0 ${W} ${H}" data-s="${s.setting}" role="img" aria-label="Worms in the tank, minute by minute">
+    ${[0, 100, 200, 300].filter((v) => v < top).map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    <path d="${band}" fill="var(--band)"/>
+    ${s.ways.map((w, j) => `<path d="${path(w.trace)}" fill="none" stroke="var(${hue[j]})" stroke-width="2" stroke-linejoin="round"/>`).join('')}
+    ${ends.map((e) => `<text x="${W - R + 6}" y="${e.y + 4}">${e.w.label}</text>`).join('')}
+    <text x="${L}" y="${H - 6}">minute 1</text><text x="${W - R}" y="${H - 6}" text-anchor="end">minute ${n}</text>
+    <line class="at" y1="${T}" y2="${H - B}" stroke="var(--ink3)" opacity="0"/></svg>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-s]'); if (!b) return;
+  const s = by[b.dataset.s], row = b.closest('tr'), open = b.getAttribute('aria-expanded') === 'true';
+  b.setAttribute('aria-expanded', String(!open));
+  let last = row; for (let i = 1; i < s.ways.length; i++) last = last.nextElementSibling;
+  if (open) { last.nextElementSibling.remove(); return; }
+  const more = document.createElement('tr'); more.className = 'more';
+  const hue = s.ways.map((w) => ({ low: '--s2', high: '--s1', off: '--s3' })[w.way]);
+  more.innerHTML = `<td colspan="${K.length + 2}"><div class="two"><dl>
+    <dt>What it means${s.now ? `, at ${s.now}` : ''}</dt><dd>${plain(s.means)}</dd>
+    <dt>What I expected if it was raised</dt><dd>${plain(s.says)}</dd>
+    <dt>What happened</dt><dd>${s.ways.map((w) => `${w.label}: expected ${w.said}, was <b>${w.was}</b>`).join('<br>')}</dd></dl>
+    <div><div class="key"><span><i style="background:var(--band)"></i>worms in ${D.controls} tanks left alone</span>${s.ways.map((w, j) => `<span><i style="background:var(${hue[j]})"></i>${w.label}</span>`).join('')}</div>${lines(s)}</div></div></td>`;
+  last.after(more);
+});
+
+// ---- hover
+const tip = $('tip');
+const say = (ev, html) => { tip.innerHTML = html; tip.style.opacity = 1; const r = tip.getBoundingClientRect(); tip.style.left = Math.min(ev.clientX + 14, innerWidth - r.width - 8) + 'px'; tip.style.top = (ev.clientY + r.height + 24 > innerHeight ? ev.clientY - r.height - 12 : ev.clientY + 16) + 'px'; };
+const W = Object.fromEntries(D.settings.flatMap((s) => s.ways.map((w) => [w.name, { ...w, title: s.title }])));
+document.addEventListener('mousemove', (ev) => {
+  const td = ev.target.closest('[data-k]'), seg = ev.target.closest('[data-cap]'), svg = ev.target.closest('svg[data-s]');
+  document.querySelectorAll('.at').forEach((l) => l.setAttribute('opacity', 0));
+  if (td) {
+    const w = W[td.dataset.w], k = td.dataset.k, [v, z] = w.e[k], was = D.base[k], now = k === 'order' ? was + v : was * (1 + v / 100);
+    const d = (q) => k === 'order' ? q.toFixed(2) : q.toFixed(q < 30 ? 1 : 0);
+    return say(ev, `<b>${w.title}, ${w.label}</b><br>${D.out.find(([q]) => q === k)[1]}: ${d(now)}, usually ${d(was)}<br>${Math.abs(z) >= D.clear ? 'Clear of chance' : 'Could be chance'} (${Math.abs(z).toFixed(1)} standard errors)`);
+  }
+  if (seg) return say(ev, seg.dataset.cap);
+  if (svg) {
+    const s = by[svg.dataset.s], r = svg.getBoundingClientRect(), q = (ev.clientX - r.left) / r.width * 440, n = D.trace.mean.length;
+    const i = Math.max(0, Math.min(n - 1, Math.round((q - 34) / (440 - 98) * (n - 1)))), at = svg.querySelector('.at'), px = 34 + (440 - 98) * i / (n - 1);
+    at.setAttribute('x1', px); at.setAttribute('x2', px); at.setAttribute('opacity', 1);
+    return say(ev, `<b>Minute ${i + 1}</b><br>left alone: ${D.trace.low[i]} to ${D.trace.high[i]}${s.ways.map((w) => `<br>${w.label}: ${w.trace[i].toFixed(0)}`).join('')}`);
+  }
+  tip.style.opacity = 0;
+});
+
+// ---- word order
+$('orderwhy').innerHTML = `A model that takes no part in the tank reads each worm of five words or more, then the same words shuffled. The score is how much likelier each word is where it stands: ${D.base.order.toFixed(2)} in a tank left alone, or ${Math.exp(D.base.order).toFixed(0)} times. A change of +0.2 makes it another ${(100 * (Math.exp(.2) - 1)).toFixed(0)}% likelier.`;
+$('hunger').innerHTML = `Energy probably matters because a hungry worm settles for less likely words: <code>bite</code> falls as its energy does. Over the ${D.hunger.n} changes to what living costs, the fuller the worms were on average, the better their word order (correlation ${D.hunger.r.toFixed(2)}). Narrowing that gap improves it too, though more worms then starve.`;
+const ORDERS = [['What a worm goes for', ['bite', 'biteHunger']], ['How many words are in reach', ['nearR', 'speed', 'area']], ['How much energy it has', ['eCap', 'gain']],
+  ['What it agrees to swallow', ['accept', 'acceptHunger', 'acceptLive']], ['How much good bonds protect joints', ['decayT', 'stressT']]];
+(() => {
+  const W = 760, L = 250, R = 30, lim = .28, x = (v) => L + (W - L - R) * (v + lim) / (2 * lim);
+  let y = 30, out = '';
+  for (const [t, list] of ORDERS) {
+    out += `<text x="0" y="${y + 4}" style="fill:var(--ink);font-weight:600">${t}</text>`; y += 24;
+    for (const n of list) {
+      const s = by[n], pts = s.ways.filter((w) => w.way !== 'off').map((w) => ({ w, v: w.e.order[0], z: w.e.order[1] }));
+      const [a, b] = pts.map((p) => x(p.v)), left = a <= b ? 0 : 1, close = Math.abs(a - b) < 4;
+      out += `<text x="14" y="${y + 4}" style="font:12.5px ui-monospace,Menlo,monospace">${s.title}</text><line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="var(--grey)" stroke-width="2"/>`;
+      pts.forEach((p, i) => {
+        const hue = p.w.way === 'low' ? '--s2' : '--s1', clear = Math.abs(p.z) >= D.clear, at = x(p.v), west = i === left;
+        out += `<g data-w="${p.w.name}" data-k="order"><circle cx="${at}" cy="${y}" r="13" fill="transparent"/><circle cx="${at}" cy="${y}" r="5" fill="var(${clear ? hue : '--surface'})" stroke="var(${hue})" stroke-width="2"/><text x="${at + (west ? -10 : 10)}" y="${y + 4}" text-anchor="${west ? 'end' : 'start'}">${p.w.label}</text></g>`;
+      });
+      y += 22;
+    }
+    y += 10;
+  }
+  const H = y + 14, ticks = [-.2, -.1, 0, .1, .2];
+  $('order').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:620px;width:100%" role="img" aria-label="Change in word order for the settings that bear on it">
+    ${ticks.map((v) => `<line x1="${x(v)}" x2="${x(v)}" y1="14" y2="${H - 26}" stroke="var(${v ? '--rule' : '--ink3'})"/><text x="${x(v)}" y="${H - 8}" text-anchor="middle">${v ? signed(v, 'order').replace(/0$/, '') : 'usual'}</text>`).join('')}${out}</svg>`;
+})();
+
+// ---- the capitals
+$('why').innerHTML = `A worm needs a capitalised word for a head, and words are never made. This tank holds ${D.capitals} capitals, so the worms are those left over when some are stuck inside other worms and some in dead strings. When worms eat better, fewer starve into dead strings but more swallow each other, and the two nearly cancel.`;
+const PART = { worms: 'leading a worm', buried: 'inside another worm', dead: 'in a dead string', rest: 'eggs, and words being eaten' };
+const SHOW = ['speed_high', 'nearR_high', 'area_low', 'speed_low', 'gain_low', 'decayT_low', 'pull_high', 'stressCap_high'];
+$('caps').innerHTML = [['Left alone', D.caps], ...SHOW.map((n) => [`<code>${W[n].title}</code> ${W[n].label}`, W[n].caps])].map(([t, c], i) =>
+  `<div class="lab${i ? '' : ' first'}">${t}</div><div class="stack">${Object.keys(PART).map((k) => `<div class="c-${k}" style="flex:${c[k]} 0 0" data-cap="${c[k].toFixed(0)} of ${D.capitals} ${PART[k]}${i ? `<br>usually ${D.caps[k].toFixed(0)}` : ''}">${k === 'rest' ? '' : c[k].toFixed(0)}</div>`).join('')}</div>`).join('');
+
+// ---- the predictions
+const G = ['weak', 'modest', 'strong'], ways = D.settings.flatMap((s) => s.ways), hits = ways.filter((w) => w.said === w.was).length;
+$('grid').innerHTML = `<table class="grid"><tr><th></th>${G.map((g) => `<th>was ${g}</th>`).join('')}</tr>${G.map((a) => `<tr><th>expected ${a}</th>${G.map((b) => `<td class="${a === b ? 'hit' : ''}">${ways.filter((w) => w.said === a && w.was === b).length}</td>`).join('')}</tr>`).join('')}</table>`;
+const name = Object.fromEntries(D.out);
+const bad = (v) => D.claims.filter((c) => c.verdict === v).map((c) => `<code>${by[c.setting].title}</code> on ${name[c.k].toLowerCase()}`).join(', ');
+$('claims').innerHTML = `<p>${hits} of ${ways.length} changes were as strong as I expected.</p><p>I also said which way ${D.claims.length} things would go. <b>${D.claims.filter((c) => c.verdict === 'right').length}</b> went that way.</p><p><b>${D.claims.filter((c) => c.verdict === 'wrong').length}</b> went the other way: ${bad('wrong')}.</p><p><b>${D.claims.filter((c) => c.verdict === 'not seen').length}</b> were too small to see: ${bad('not seen')}.</p>`;
+
+$('limits').innerHTML = [
+  `Two runs of each change against ${D.controls} show a clear change of about ${(D.clear * D.se.worms).toFixed(0)}% in worms, ${(D.clear * D.se.len).toFixed(0)}% in length, ${(D.clear * D.se.kills).toFixed(0)}% in kills and ${(D.clear * D.se.order).toFixed(2)} in word order. Anything smaller is left grey, which does not mean it is nothing.`,
+  ...(D.again ? [`${D.again} changes, nearly all of them near the line, were run twice more. Of ${D.held + D.lost.length} effects of theirs that had been clear, ${D.held} still are. The ones that went are ${D.lost.map(([g, k]) => `<code>${W[g].title}</code> ${W[g].label} on ${D.out.find(([q]) => q === k)[1].toLowerCase()}`).join(', ')}. Of ${D.near} borderline ones, ${D.back} came back in the new runs alone and ${D.gone} all but vanished.`] : []),
+  `"Clear" is three standard errors. Over ${ways.length * K.length} cells, luck alone would colour about ${(ways.length * K.length * .0027).toFixed(0)}.`,
+  'One setting was moved at a time, so this does not show how settings combine.',
+  'It is one book and one model, for half an hour, and one other model read the word order.',
+  '<code>decayT</code> and <code>stressT</code> were meant to change only how much a good bond protects a joint, with as many joints breaking as before. At the lower values far fewer broke, so those rows mostly show slower breaking.',
+  'The seven groups were drawn after the runs, from which settings leave the same pattern.',
+].map((t) => `<li>${t}</li>`).join('');
+</script>
+</html>
