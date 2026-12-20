@@ -5,6 +5,9 @@ pixels or odds, and what I (Claude) expect it to do. **The predictions were
 written on 19 December 2026, before any run made to test them.** They come from
 reading the code and should be marked against the runs, not trusted.
 
+How they turned out is in `results.html`, which opens by itself in a browser. The
+tables below are left as they were written.
+
 Meanings are for the tank as it stands: *Frankenstein*, Pythia, the whole worm.
 
 ## The tank in one minute
@@ -232,7 +235,17 @@ Then the batch, which keeps the Mac awake while it runs:
 TANK=http://127.0.0.1:8766,http://127.0.0.1:8767 caffeinate -i node experiments/settings/batch.js
 ```
 
-It should take a bit over three hours: in a pilot on an Apple Silicon Mac, six
+While it runs, http://127.0.0.1:8770 shows how much is done, how much is left and
+when it should finish. The same in a terminal, running or not:
+
+```bash
+node experiments/settings/progress.js
+```
+
+Leave `tank_sim.js` and the scripts here alone until it ends, as each run reads them
+afresh.
+
+It should take about three hours: in a pilot on an Apple Silicon Mac, six
 tanks at a time on two servers took 1.6 s for each minute of a tank's life (one
 server took 2.6 s, and eight tanks were no faster than six). A stopped batch
 carries on where it left off when the same command is given again. Runs go to
@@ -243,6 +256,8 @@ carries on where it left off when the same command is given again. Runs go to
 | `changes.js` | the 114 changes; run it to list them |
 | `run.js` | one tank, with one change |
 | `batch.js` | all of them, several at a time |
+| `progress.js` | how far `batch.js` has got |
+| `results.js` | marks the predictions against the runs and writes `results.html` from `results.template.html` |
 | `widths.json` | how wide the page draws each word of *Frankenstein* |
 
 Changes are named after the setting, with `_low`, `_high` or `_off`. Those that
@@ -256,6 +271,12 @@ Word order is scored afterwards, a few changes to a process:
 ```bash
 PYTHONPATH=. uv run python experiments/coherence/judge.py order default gain_low gain_high --dir cache/settings
 ```
+
+Then `node experiments/settings/results.js` writes the page. `--list` prints every
+change, and `--rounds 2` leaves out the later runs of the changes that were run
+again. Those were the ones whose effect on worms, kills or word order was between 2
+and 4 standard errors, with `bite_high` and `nearR_high` added because the findings
+on word order rest on them.
 
 Limits to keep in mind:
 
