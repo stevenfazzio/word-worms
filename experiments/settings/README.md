@@ -6,7 +6,9 @@ written on 19 December 2026, before any run made to test them.** They come from
 reading the code and should be marked against the runs, not trusted.
 
 How they turned out is in `results.html`, which opens by itself in a browser. The
-tables below are left as they were written.
+tables below are left as they were written. Since then the settings have been split into
+14 dials and the rest (`trimming.md` says why), and two are gone: `tumble` and
+`emitWant`. `tumbleUp` and `tumbleDown` now have `tumble` multiplied in.
 
 Meanings are for the tank as it stands: *Frankenstein*, Pythia, the whole worm.
 

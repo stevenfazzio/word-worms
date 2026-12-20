@@ -268,8 +268,10 @@ node tank_chases.js 9 3 '{}' 3
 ```
 
 Arguments are minutes, seed, optional parameter overrides as JSON, and (for
-the second) minutes to skip before recording. Parameter names are the
-`DEFAULTS` at the top of `tank_sim.js`.
+the second) minutes to skip before recording. Parameter names are those at the
+top of `tank_sim.js`: `DIALS`, the few that shape the tank, each with a note on
+what it does, and `FIXED`, the rest. [What they do](experiments/settings/README.md)
+was measured by halving and doubling 72 of them.
 
 From a 30-minute run on *Frankenstein* (seed 4), once settled after minute 8:
 
