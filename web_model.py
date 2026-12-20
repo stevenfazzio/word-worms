@@ -36,6 +36,8 @@ import torch
 from onnx import TensorProto, helper, numpy_helper
 from transformers import AutoConfig, AutoModelForCausalLM
 
+from score import revision
+
 LONGEST = 256  # tokens in a sequence
 
 
@@ -104,7 +106,7 @@ def export(model):
 def on_gpu(model_name: str) -> bool:
     """Whether the page runs this model on the graphics chip: whether `compact` can
     write it, which takes a plain Llama."""
-    c = AutoConfig.from_pretrained(model_name)
+    c = AutoConfig.from_pretrained(model_name, revision=revision(model_name))
     rope = getattr(c, "rope_parameters", None) or {}
     return (
         c.model_type == "llama"
@@ -214,7 +216,9 @@ def compact(model):
 
 
 def build(model_name: str, path: Path) -> None:
-    model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.float32)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_name, revision=revision(model_name), dtype=torch.float32
+    )
     proto = (compact if on_gpu(model_name) else export)(model.eval())
     part = path.with_suffix(".part")  # so an interrupted build leaves nothing behind
     onnx.save(proto, part)

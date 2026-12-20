@@ -70,6 +70,8 @@ PAGE = {  # the name each file is served under
     "intro.html": "experiments/intro/intro_template.html",  # the short film it opens on
     "tank_sim.js": "tank_sim.js",
     "tank_worker.js": "tank_worker.js",
+    "LICENSE.txt": "LICENSE",
+    "MODELS.txt": "MODELS.txt",  # the models' own license, which asks to go with them
 }
 STAMPED = ("index.html",)  # the pages that are told which build they are
 # The intro is a recorded scene that the simulation plays again. It is served as one file:
@@ -85,6 +87,7 @@ TYPES = {
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json",
     ".onnx": "application/octet-stream",
+    ".txt": "text/plain; charset=utf-8",
 }
 MODEL = "EleutherAI/pythia-31m"
 LARGE = "HuggingFaceTB/SmolLM2-135M"

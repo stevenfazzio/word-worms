@@ -2,6 +2,8 @@
 name = "word-worms"
 description = "An artificial-life tank whose creatures are strings of words, held together by how well a language model thinks they follow."
 version = "0.1.0"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "nltk>=3.10.4",

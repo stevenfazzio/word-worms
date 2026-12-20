@@ -42,10 +42,13 @@ Then open <http://127.0.0.1:8765>.
   tables. The page runs a plain Llama-style model, as SmolLM2 is, on the graphics chip,
   and `--large` has to be one. It runs any other kind on one CPU thread, and there size
   matters: a 135M-parameter model manages about a tenth of Pythia-31m's speed.
+- The models named in this README are fetched at the exact versions its figures were
+  measured on, listed as `PINNED` in `score.py`. Any other is fetched as it stands that
+  day.
 
 ## Put it on the web
 
-The tank needs no server of its own. This writes a folder of 106 files, 336 MB
+The tank needs no server of its own. This writes a folder of 108 files, 336 MB
 in all and nearly all of it the two models, that any static web host can serve:
 
 ```bash
@@ -62,6 +65,10 @@ before the page gives up.
 Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
 taste. The page also loads ONNX Runtime Web, the library that runs the model, from
 the jsDelivr CDN.
+
+The folder carries `LICENSE.txt` and, because it hands out copies of the two models,
+`MODELS.txt`, which holds their license. A site built with another `--model` or `--large`
+needs that file rewritten to suit.
 
 A host may let browsers reuse a file for some minutes (GitHub Pages says ten), so after an
 update a visitor could hold some old files and some new. The page therefore asks for each
@@ -319,6 +326,7 @@ spit; 17 tails were torn off for every hundred chases.
 | `score.py`, `bonds.py` | model scoring and text loading shared with the earlier steps |
 | `data/` | eight Project Gutenberg texts |
 | `experiments/` | the steps that led here; see its README |
+| `LICENSE`, `MODELS.txt` | the license for this code, and the one for the models |
 | `cache/` | built on first run; not tracked |
 
 ## Sources
@@ -345,3 +353,13 @@ its tank is.
 Calibration uses *Moby-Dick*, *Pride and Prejudice*, *Leaves of Grass* and the Penn
 Treebank sample distributed with NLTK. The models are EleutherAI's Pythia-31m and
 Hugging Face's SmolLM2-135M, run in the page by ONNX Runtime Web.
+
+## License
+
+The code is under the MIT license (`LICENSE`). It does not cover what comes from
+elsewhere:
+
+- **The texts** in `data/` are Project Gutenberg's files, whole, each with Project
+  Gutenberg's own terms inside it.
+- **The models** are under Apache 2.0. The public tank serves changed copies of them;
+  `MODELS.txt` says what was changed and holds that license.

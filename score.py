@@ -45,6 +45,18 @@ BOOKS = {
     "leaves_of_grass": ("pg1322.txt", "One’s-self I sing"),
 }
 
+# The exact version of each model that the README's figures were measured on. What a name
+# on Hugging Face stands for can change (pythia-31m's did, in February 2026), and a bond
+# scale belongs to one set of weights. Files in cache/ are named by model and not by
+# version, so empty it after changing one of these. Any other model is taken as it
+# stands today. MODELS.txt names the two that the site carries.
+PINNED = {
+    "EleutherAI/pythia-31m": "e556ace21b489575e94e9d50b6dad2fcc7419679",
+    "HuggingFaceTB/SmolLM2-135M": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "Qwen/Qwen2.5-0.5B": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "google/gemma-2-2b": "c5ebcd40d208330abc697524c919956e692655cf",
+}
+
 WORD_RE = re.compile(r"[A-Za-z]+(?:['\-][A-Za-z]+)*")
 SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
@@ -160,14 +172,19 @@ def load_sentences(n_book: int, n_ptb: int, seed: int) -> list[dict]:
 # --------------------------------------------------------------------------- scoring
 
 
+def revision(model_name: str) -> str:
+    return PINNED.get(model_name, "main")
+
+
 class Scorer:
     """Log-probability of each word in [BOS] + words, with words tokenized one by
     one (with a leading space) so a word's tokens never depend on its neighbours."""
 
     def __init__(self, model_name: str, device: str, batch_size: int):
-        self.tok = AutoTokenizer.from_pretrained(model_name)
+        rev = revision(model_name)
+        self.tok = AutoTokenizer.from_pretrained(model_name, revision=rev)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_name, dtype=torch.float32
+            model_name, revision=rev, dtype=torch.float32
         ).to(device)
         self.model.eval()
         # the transformer and its vocabulary layer, whatever this model calls them
