@@ -166,9 +166,9 @@
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
   const V = init.vocab.length;
   // Gold is the only colour, and means one thing: how much a worm wants a capital, which is to say
-  // a living worm (ch.gold, in tank_sim.js). All gold, body and letters, is a finished sentence or
-  // a worm going for a living one; none is a blue-violet, with pale letters; most worms are nearly
-  // that. A worm more than half gold is counted as hunting. Weak joints show in red on a worm being read.
+  // a living worm (ch.gold, in tank_sim.js). All gold, body and letters, is a finished sentence;
+  // none is a blue-violet, with pale letters; most worms are nearly that. A worm more than half
+  // gold is counted as hunting. Weak joints show in red on a worm being read.
   const GOLD = [247, 181, 41], PLAIN = [128, 112, 194], DEAD = '#66727e';
   const PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5', SPLASH = '#dfe6ea', EMBER = '#ff8460';
   const NEAR = 0.36, NEAR_GOLD = 0.46;         // how much of a body is left close up, where its words are read

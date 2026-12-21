@@ -28,8 +28,9 @@ makes its strings coherent and how long they last. It has its own README, and so
 do `settings/` (what each setting does), `intro/` (the opening film) and `gold/`
 (how gold replaced hunters and foragers). `old_tank/` is the tank as it was before
 gold, which the film and the settings study still run. `steering/trial.js` runs the
-tank with and without the hold that used to keep a worm on what it chased; the main
-README has what came of it, under *Steering*.
+tank with and without the hold that used to keep a worm on what it chased, and with
+and without the gold a chasing worm used to take on; the main README has what came of
+each, under *Steering* and *Gold*.
 
 The bond scale changed between steps, so numbers from different rows are not
 comparable with each other or with the main README.

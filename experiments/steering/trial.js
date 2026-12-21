@@ -1,12 +1,15 @@
-// One tank without drawing, with the chase lock or without it, and what it did from minute 9 on.
-// The server (tank.py) must be running; a run's book and model are the server's.
+// One tank without drawing, at one of the steps toward worms that steer with no memory, and
+// what it did from minute 9 on. The server (tank.py) must be running; a run's book and model
+// are the server's.
 //
-//   node experiments/steering/trial.js <name> <lock|free> <seed> [minutes] ['{"param": value}']
+//   node experiments/steering/trial.js <name> <lock|free|now> <seed> [minutes] ['{"param": value}']
 //
-// free is the repo's tank_sim.js. lock is the tank as it was before the lock came out
-// (tank_sim.js at commit 0044d2d), read out of git into cache/steering/.
+// lock is the tank as gold left it, with a worm held to what it chased (tank_sim.js at commit
+// 0044d2d). free is that tank without the hold, where a worm going for a living one still
+// turned all gold (57d559e). Both are read out of git into cache/steering/. now is the repo's
+// tank_sim.js.
 //
-// Neither tank is asked what state a worm is in, since one of them has no state for chasing.
+// No tank is asked what state a worm is in, since only the first has a state for chasing.
 // Chases are read from outside, the same way for both: a worm is going for whatever it is
 // swimming at (ch.target), and a chase of a living worm lasts from the first moment a worm goes
 // for it until it bites it, or has not gone for it for a second (GAP). So a worm that looks away
@@ -17,16 +20,17 @@
 // (RUNS=cache/steering).
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [,, name, which, seed, minutes = 30, ps] = process.argv;
-const ROOT = path.join(__dirname, '../..'), LOCKED = '0044d2d', GAP = 1, FROM = 9;
+const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', now: '' }, GAP = 1, FROM = 9;
+if (!(which in AT) || !(+seed >= 0)) { console.error('usage: trial.js <name> <lock|free|now> <seed> [minutes] [settings as JSON]'); process.exit(1); }
 const BASE = process.env.TANK || 'http://127.0.0.1:8765', DIR = path.resolve(process.env.RUNS || ROOT + '/cache/steering');
 fs.mkdirSync(DIR, { recursive: true });
 
 function simFile() {
-  if (which !== 'lock') return ROOT + '/tank_sim.js';
-  const f = `${DIR}/tank_sim_${LOCKED}.js`;
+  if (!AT[which]) return ROOT + '/tank_sim.js';
+  const f = `${DIR}/tank_sim_${AT[which]}.js`;
   if (!fs.existsSync(f)) {                 // whole or not at all: several runs may start at once
     const tmp = `${f}.${process.pid}`;
-    fs.writeFileSync(tmp, execFileSync('git', ['-C', ROOT, 'show', `${LOCKED}:tank_sim.js`]));
+    fs.writeFileSync(tmp, execFileSync('git', ['-C', ROOT, 'show', `${AT[which]}:tank_sim.js`]));
     fs.renameSync(tmp, f);
   }
   return f;
@@ -108,14 +112,15 @@ async function pump(sim) {
       let r = open.get(key);
       if (!r) { r = { w: W.id, p: P.id, t0: sim.t, last: sim.t, on: 0, g: gold(W), d0: d, far: d, fled: 0, pieces: 1, shared: 0, late }; open.set(key, r); }
       else if (sim.t - r.last > 1.5 * dt) r.pieces++;
-      r.last = sim.t; r.on += dt;
+      r.last = sim.t; r.on += dt; r.left = '';
       if (d > r.far) r.far = d;
-      if (P.flee > sim.t) r.fled = 1;
+      if (P.flee > sim.t && !r.fled) { r.fled = 1; r.fledPx = d; r.fledAfter = sim.t - r.t0; }   // how near the chaser was when its prey took fright
       if (after.get(P.id) > 1) r.shared += dt;
     }
     for (const [key, r] of open) {
-      const W = sim.chains.get(r.w);
-      if (!W || !W.alive || sim.t - r.last > GAP) close(key, r);
+      const W = sim.chains.get(r.w), gone = !W || !W.alive;
+      if (r.last < sim.t && !r.left) r.left = gone ? 'gone' : W.heldBy ? 'bitten' : W.flee > sim.t ? 'fright' : 'else';   // what it was doing when it stopped going for it
+      if (gone || sim.t - r.last > GAP) close(key, r);
     }
 
     if (s % 12 === 0) await pump(sim);
@@ -140,6 +145,7 @@ async function pump(sim) {
     }
     const min = s / perMin;
     if (Number.isInteger(min)) {
+      if (min % 5 === 0) process.stderr.write(`${name} seed ${seed}: minute ${min}\n`);
       rows.push(min);
       if (min >= 10 && min % 3 === 1) snaps[min] = [...sim.chains.values()].filter(c => !c.eaten && c.words.length > 1).map(c => ({ alive: c.alive, w: c.words.slice() }));
     }
@@ -164,13 +170,17 @@ async function pump(sim) {
     over5: pc(chases, r => r.dur > 5), over10: pc(chases, r => r.dur > 10), over20: pc(chases, r => r.dur > 20),
     over10PerMin: chases.filter(r => r.dur > 10).length / N,
     fled: pc(chases, r => r.fled), caught: pc(chases, r => r.caught), killed: pc(chases, r => r.end === 'kill'),
+    // warning: how far off the chaser was when its prey took fright, how long into the chase, and the share of bitten worms that were fleeing
+    fledPx: at(chases.filter(r => r.fled), 'fledPx', 0.5), fledAfter: at(chases.filter(r => r.fled), 'fledAfter', 0.5), bitFleeing: 100 * d('caughtFleeing') / d('wbite'),
+    // chases that caught nothing: the chaser took fright, or was bitten or died
+    scared: pc(chases, r => !r.caught && r.left === 'fright'), chaserLost: pc(chases, r => !r.caught && (r.left === 'bitten' || r.left === 'gone')),
     startPx: at(chases, 'd0', 0.5), pieces: sum(chases, 'pieces') / chases.length, shared: 100 * sum(chases, 'shared') / sum(chases, 'on'),
     killsLate: 100 * chases.filter(r => r.end === 'kill' && r.dur > 5).length / chases.filter(r => r.end === 'kill').length,
     // seconds of each worm's minute spent going for living worms and for dead things, and changes of mind a minute for every 100 worms
     goLive: go.live / wormMin, goDead: go.dead / wormMin, switches: 100 * go.switches / wormMin,
   };
   for (const [tag, set] of [['pale', chases.filter(r => r.g < 0.5)], ['gold', chases.filter(r => r.g >= 0.5)]])
-    Object.assign(o, { [tag + 'Chases']: set.length / N, [tag + 'Med']: at(set, 'dur', 0.5), [tag + 'Fled']: pc(set, r => r.fled), [tag + 'Caught']: pc(set, r => r.caught), [tag + 'Killed']: pc(set, r => r.end === 'kill') });
+    Object.assign(o, { [tag + 'Chases']: set.length / N, [tag + 'Med']: at(set, 'dur', 0.5), [tag + 'Fled']: pc(set, r => r.fled), [tag + 'Caught']: pc(set, r => r.caught), [tag + 'Killed']: pc(set, r => r.end === 'kill'), [tag + 'Kills']: set.filter(r => r.end === 'kill').length / N, [tag + 'Scared']: pc(set, r => !r.caught && r.left === 'fright') });
   for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);
   fs.writeFileSync(`${DIR}/${name}_s${seed}.json`, JSON.stringify({ o, vocab: sim.vocab, type: [...sim.type], rows, snaps, broke: [] }));
   fs.writeFileSync(`${DIR}/${name}_s${seed}.chases`, JSON.stringify(chases.map(r => [r.t0, r.dur, r.on, r.g, r.d0, r.far, r.fled, r.caught ? 1 : 0, r.end || '', r.pieces, r.shared].map(v => typeof v === 'number' ? +v.toFixed(2) : v))));

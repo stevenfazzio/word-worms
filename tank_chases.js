@@ -42,7 +42,7 @@ const q = (a, f) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
         if (!m) open.set(ch.id, m = new Map());
         const d = Math.hypot(P.hx - ch.hx, P.hy - ch.hy);
         let c = m.get(P.id);
-        if (!c) m.set(P.id, c = { t0: sim.t, hunter: ch.want > 0.5, hl: ch.words.length, pl: P.words.length, d0: d, fled: false, grabs: 0, tears: 0, prey: P.id, tChase: 0, seen: sim.t, end: null, dmin: 1e9, fear: 0 });
+        if (!c) m.set(P.id, c = { t0: sim.t, hunter: ch.gold > 0.5, hl: ch.words.length, pl: P.words.length, d0: d, fled: false, grabs: 0, tears: 0, prey: P.id, tChase: 0, seen: sim.t, end: null, dmin: 1e9, fear: 0 });
         c.tChase = sim.t - c.t0; c.seen = sim.t;
         if (P.flee > sim.t) c.fled = true;
         c.dmin = Math.min(c.dmin, d); c.fear = Math.max(c.fear, P.fear || 0);

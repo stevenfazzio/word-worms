@@ -14,9 +14,8 @@
 //           leaves a thing only for a better one, or when the thing is out of reach.
 //   gold    a worm's gold is how likely the model thinks its next word is to be a
 //           capital, and capitals are alive: a finished sentence is nearly all gold,
-//           most worms hardly any. While it searches or chases it leaks its gold into
-//           the water, and a worm going for a living one is all gold, fading back over
-//           a few seconds after. A worm flees water twice as gold as the tank's
+//           most worms hardly any. While it searches it leaks its gold into the water,
+//           whatever it is going for. A worm flees water twice as gold as the tank's
 //           average, and a gold worm only water golder still: the golder it is, the
 //           bolder, and its own gold does not frighten it.
 //   taste   it bites a first word and holds on while the language model scores the
@@ -94,7 +93,6 @@
 
     // gold (experiments/gold/README.md)
     fearOwn: 0.08,                             // a worm's own gold reads about 0.035 x its gold at its mouth: this keeps it from fleeing itself
-    goldFade: 3,                               // seconds a worm's gold takes to fade after a chase of a living worm; at once, it would flee its own cloud
 
     // leave these alone: the arithmetic rests on them
     dt: 1 / 30, cell: 40, wDiffusion: 12000,   // gold spreads as fast as this step and grid can carry: 5% more and the water blows up
@@ -207,7 +205,7 @@
         ang: this.rand() * TAU, spin: (this.rand() - 0.5) * 0.3,   // ang: reading direction of a lone word
         heldBy: 0, hold: null, swallow: null, gut: [], mealAt: 0, hatchAt: undefined, hx: 0, hy: 0,
         th: 0, hd: 0, phase: 0, E: 0, crave: null, craveKey: '', target: 0, turnLeft: 0,
-        c0: 0, slope: 0, gold: 0, want: 0, flee: 0, fleeTh: 0, stun: 0, grabCool: 0, avoid: null,
+        c0: 0, slope: 0, gold: 0, flee: 0, fleeTh: 0, stun: 0, grabCool: 0, avoid: null,
         born: this.t, fed: this.t, grew: -9, trans: [1], phi: 1, blen: 0,
       };
       this.chains.set(ch.id, ch);
@@ -250,7 +248,7 @@
       ch.th = ch.hd = this.heading(ch);
       ch.alive = true; ch.corpse = false; ch.E = E; ch.phase = this.rand() * TAU;
       ch.avoid = new Map(); ch.born = this.t; ch.fed = this.t; ch.hatchAt = undefined;
-      ch.gut = []; ch.crave = null; ch.craveKey = ''; ch.gold = ch.want = 0; ch.flee = 0; ch.stun = 0;
+      ch.gut = []; ch.crave = null; ch.craveKey = ''; ch.gold = 0; ch.flee = 0; ch.stun = 0;
       this.setState(ch, DIGEST);
       this.needCrave(ch);
       this.count[why]++;
@@ -322,7 +320,7 @@
         this.craveCache.set(rq.key, cr);
         for (const cid of this.craveWait.get(rq.key) || []) {
           const ch = this.chains.get(cid);
-          if (ch && ch.alive && ch.craveKey === rq.key) { ch.crave = cr; ch.want = cr.gold; }
+          if (ch && ch.alive && ch.craveKey === rq.key) { ch.crave = cr; ch.gold = cr.gold; }
         }
         this.craveWait.delete(rq.key);
         return;
@@ -343,7 +341,7 @@
       if (key === ch.craveKey && ch.crave) return;
       ch.craveKey = key;
       ch.crave = this.craveCache.get(key) || null;
-      if (ch.crave) { ch.want = ch.crave.gold; return; }
+      if (ch.crave) { ch.gold = ch.crave.gold; return; }
       const w = this.craveWait.get(key);
       if (w) { w.push(ch.id); return; }
       this.craveWait.set(key, [ch.id]);
@@ -385,24 +383,11 @@
 
     // ---------------------------------------------------------------- the water
 
-    after(ch) {  // going for a living worm, or with one in its teeth
-      const T = ch.state === HUNT && ch.target ? this.chains.get(ch.target) : ch.state === TASTE && ch.hold ? this.chains.get(ch.hold.prey) : null;
-      return !!T && T.alive;
-    }
-
-    gild(ch, dt) {  // its gold: what it wants, or all gold while it goes for a living worm
-      const p = this.p;
-      if (this.after(ch)) ch.gold = 1;
-      else if (ch.gold > ch.want) ch.gold = Math.max(ch.want, ch.gold - dt / p.goldFade);
-      else ch.gold = ch.want;
-    }
-
     stepField(dt) {
       const p = this.p, D = this.D, C = this.C, E = this.E, gw = this.gw, gh = this.gh, F = this.F, S = this.emit;
       for (const ch of this.chains.values()) {
         if (ch.eaten) continue;
         const q = (ch.alive ? p.emitWorm : ch.words.length > 1 ? p.emitFrag : 0) * dt;
-        if (ch.alive) this.gild(ch, dt);
         const gold = ch.alive && !ch.heldBy && ch.state === HUNT ? ch.gold : 0;   // a full mouth wants nothing
         if (q === 0 && gold === 0) continue;
         const gx = clamp((ch.hx / p.cell) | 0, 0, gw - 1), gy = clamp((ch.hy / p.cell) | 0, 0, gh - 1);

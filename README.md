@@ -108,11 +108,12 @@ and with no worm picked. Words can be read from closer in.
   swallowed head first, a word at a time.
 - **Colour.** There is one: gold, and it is how much a worm wants a capital
   next, which is to say another worm, as every living head is a capital. A
-  worm whose sentence is finished is all gold, letters and all, and so is any
-  worm going for a living one, fading back over a few seconds after. Most worms
+  worm whose sentence is finished is all gold, letters and all. Most worms
   hardly want a capital at all and are blue-violet, with pale letters; a few
-  lie between. One more than half gold is counted as a hunter, and said to be
-  hunting rather than foraging. A followed worm's line says how gold it is.
+  lie between. Gold is what a worm's own words want and nothing else, so a pale
+  worm stays pale while it chases another. One more than half gold is counted
+  as a hunter, and said to be hunting rather than foraging. A followed worm's
+  line says how gold it is.
 - **What a followed worm senses.** A dotted ring round its mouth is its
   reach: inside it the worm can tell one word from another (smell is another
   sense, and has no ring: see Water). There, the first words it would go for
@@ -124,8 +125,8 @@ and with no worm picked. Words can be read from closer in.
   followed, or under the mouse, a joint below the weak line is ember-coloured,
   as is the dot at that place in its sentence at the bottom of the screen; the
   line under the sentence says how many there are.
-- **Water.** A gold haze is the gold that worms leak while they search or
-  chase, so it gathers where hunting goes on. A worm flees water much golder
+- **Water.** A gold haze is the gold that worms leak while they search, each
+  as much as it is gold, so it gathers round the gold ones. A worm flees water much golder
   than usual: a pale one doubles back and runs, a gold one hardly minds. The haze
   is drawn against the tank's average, so it shows faintly where a pale worm
   would just take fright. With
@@ -287,16 +288,17 @@ against 2.7, as a worm turns away once its prey is no longer the best thing in r
 A few are far longer. Prey that flees nearly as fast as it is chased can stay in reach,
 and about three chases a minute last over 10 s, against fewer than one before, the
 longest in a run about a minute and a half. About half of those still end in a catch.
-`experiments/steering/trial.js` runs either tank, and reads chases from outside, as what
-a worm is swimming at, since only one of the two has a state for chasing.
+`experiments/steering/trial.js` runs the tank with the hold (`lock`), without it (`free`)
+and as it is now (`now`). It reads chases from outside, as what a worm is swimming at,
+since only the first of those has a state for chasing.
 
 **Gold.** A worm's gold is the share of what the model expects next, over the
 tank's words, that falls on capitals: about the chance that its next word
 begins with one, and every living head does. Seven worms in ten are under 10%
 and one in twenty over 90%, nearly all of those a finished sentence; the rest
 lie between, often ending on a word like "and" or "but", after which a name or
-"I" could come. While a worm searches or chases it leaks its gold into the
-water, and while it goes for a living worm it leaks as if all gold. A worm flees
+"I" could come. While a worm searches it leaks its gold into the water, whatever
+it is going for, so the warning it gives is in proportion to its gold. A worm flees
 water twice as gold as the tank's average (`fearAvg`), and a gold worm only water
 golder still (`fearOwn`), so that it is not frightened of itself and the golder it
 is, the bolder. Measured against the average, fear comes out alike on every book,
@@ -305,6 +307,19 @@ is chased. Living prey goes down more easily than dead (`acceptLive`).
 
 Until 20 December 2026 every worm was either a hunter or a forager, with a list
 of exceptions for each. [What replaced them, and how the tank compares](experiments/gold/README.md).
+
+Until the day after, a worm going for a living one turned all gold and leaked as if
+it were, fading back over 3 s. Taking that out left worms, kills and word order where
+they were: 145 worms and 25 kills a minute either way, and word order of 2.84 against
+2.83, over twelve half-hour runs of *Frankenstein* each way (Pythia, minutes 9 to 30).
+What changed is the warning.
+Prey takes flight in 66% of chases, against 78%: as before from a worm over half gold
+(80%), in 58% of chases by one between 10% and 50%, and in 22% by one under 10%. In 28%
+of kills the prey had never taken flight, against 20% (six of the runs). A chasing worm
+is also no longer nearly fearless, as one that was all gold was, and 16% of chases by
+worms under half gold end with the chaser taking fright. Chases are shorter again, 1.3 s
+at the median against 1.8, and the long ones a little fewer, 2.4 a minute over 10 s
+against 3.2.
 
 **Life and death.** Eating a word gives energy; living costs energy in
 proportion to length. A starved worm becomes dead matter. Joints snap at a
@@ -335,22 +350,22 @@ From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 134–161 | 113–130 |
-| Hunters (more than half gold) at any moment | 8–25 | 7–18 |
-| Chases of living worms per minute | about 57 | about 20 |
-| Kills per minute | 16–34, about 25 on average | 3–17, about 9 on average |
-| Worms splitting off alive per minute | 20–34 | 7–21 |
-| Starved per minute | 4–21 | 14–31 |
+| Worms alive | 140–161 | 111–132 |
+| Hunters (more than half gold) at any moment | 7–22 | 7–16 |
+| Chases of living worms per minute | about 60 | about 22 |
+| Kills per minute | 10–37, about 26 on average | 2–14, about 8 on average |
+| Worms splitting off alive per minute | 18–37 | 4–15 |
+| Starved per minute | 7–21 | 12–33 |
 
-One run is a rough guide: over twelve runs Pythia's tank averages about 146 worms and 24
+One run is a rough guide: over twelve runs Pythia's tank averages about 145 worms and 25
 kills a minute.
 
-From 407 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
-going for the same living worm, through gaps of up to a second: the prey fled in 85%;
-the median chase lasted 2.1 s when the chaser was itself less than half gold and 2.2 s
-when it was more; 48% ended in a kill, 28% in an escape and 24% in a spit; 9 tails were
-torn off for every hundred chases. Over half the chases were by worms less than half
-gold, which turn gold as they go.
+From 492 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
+going for the same living worm, through gaps of up to a second: the prey fled in 66%,
+which is 84% when the chaser was more than half gold and 49% when it was less; the
+median chase lasted 2.1 s for the first and 0.9 s for the second; 39% ended in a kill,
+33% in an escape and 28% in a spit; 9 tails were torn off for every hundred chases. Just
+over half the chases were by worms less than half gold.
 
 ## Rough edges
 
@@ -364,7 +379,7 @@ gold, which turn gold as they go.
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** A quarter of chases end in a spit because the model judges
+- **Spits.** Over a quarter of chases end in a spit because the model judges
   that the prey's sentence does not follow the chaser's.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.
