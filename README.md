@@ -106,31 +106,38 @@ and with no worm picked. Words can be read from closer in.
   scores the join), and either spits it out or swallows. A swallowed word
   travels down the body as a bulge and is added at the tail. Whole worms are
   swallowed head first, a word at a time.
-- **Colour.** There is one: gold, for a hunter. A worm whose sentence is
-  finished wants a capital next, and it is gold, letters and all. Every other
-  worm is a forager: blue-violet, with pale letters.
+- **Colour.** There is one: gold, and it is how much a worm wants a capital
+  next, which is to say another worm, as every living head is a capital. A
+  worm whose sentence is finished is all gold, letters and all, and so is any
+  worm going for a living one, fading back over a few seconds after. Most worms
+  hardly want a capital at all and are blue-violet, with pale letters; a few
+  lie between. One more than half gold is counted as a hunter, and said to be
+  hunting rather than foraging. A followed worm's line says how gold it is.
 - **What a followed worm senses.** A dotted ring round its mouth is its
   reach: inside it the worm can tell one word from another (smell is another
   sense, and has no ring: see Water). There, the first words it would go for
-  light up, and the other loose words dim. For a hunter those are the heads
-  of other worms. Beyond the ring such a word shows only faintly: the worm
+  light up, and the other loose words dim. For a gold worm those are the
+  heads of other worms. Beyond the ring such a word shows only faintly: the worm
   would take it, and does not know it is there. A word it has just refused
   stays in sight, unlit.
 - **Joints.** Thick is a strong bond and thin a weak one. On a worm being
   followed, or under the mouse, a joint below the weak line is ember-coloured,
   as is the dot at that place in its sentence at the bottom of the screen; the
   line under the sentence says how many there are.
-- **Water.** A gold haze is wanting, which hunters leave, and so does any
-  worm lunging at a living one: a worm that smells its own head being wanted
-  doubles back and runs. With a worm followed there is a violet light as well:
+- **Water.** A gold haze is the gold that worms leak while they search or
+  chase, so it gathers where hunting goes on. A worm flees water much golder
+  than usual: a pale one doubles back and runs, a gold one hardly minds. The haze
+  is drawn against the tank's average, so it shows faintly where a pale worm
+  would just take fright. With
+  a worm followed there is a violet light as well:
   how good the water would smell to that worm, all over the tank. The worm has
   no such map. It smells only just ahead of its mouth, to left and right, and
   turns to the stronger side, so it climbs whatever light it is in. Only heads
-  and dead strings give off scent. To a hunter the light is mostly round other
-  worms, and round its own head. To a forager it is a hint and no more: where it
+  and dead strings give off scent. To a gold worm the light is mostly round
+  other worms, and round its own head. To a violet one it is a hint and no more: where it
   is brightest there is something the worm would take about one time in seven,
   which is five times as often as anywhere. Loose words have no scent, and a
-  forager finds them only by the other sense, inside the ring.
+  worm finds them only by the other sense, inside the ring.
 - **Catching.** A catch at the head is tasted, then swallowed whole or spat
   out. A grab from behind tears the prey's tail off at its weakest joint, or
   makes it stumble if nothing gives.
@@ -248,11 +255,12 @@ for, on 20 December 2026 (the `bite` settings). That raised the figure for order
 Pythia from 2.66 to 2.79, for 7% fewer worms. [The trial](experiments/settings/smell.md).
 
 The intro film is a recording made with three words, and plays that way, with the less
-fussy worms and the weaker nose of its day. An earlier
+fussy worms and the weaker nose of its day, and with hunters and foragers: it runs the
+tank as it was then, kept as `experiments/old_tank/tank_sim.js`. An earlier
 trial of five words on both sides, without the correction, had about 30% fewer worms
 and joins that read no better.
 
-**Sensing.** Scent and wanting are two fields on a grid that spread and fade.
+**Sensing.** Scent and gold are two fields on a grid that spread and fade.
 A worm reads only what reaches its nose and climbs the gradient; within 150 px
 it can tell individual words apart. Nothing knows where anything is. Scent counts
 against the tank's average word, so that water smells good only of what stands
@@ -260,10 +268,21 @@ out. Smell is a weak guide even so: a searching worm's nose points at the neares
 thing it wants a little more often than not. It used to do no better than a coin
 toss. [How that was found and mended](experiments/settings/smell.md).
 
-**Hunting.** A finished sentence wants a capital next, and every living head
-is one. While it searches it leaks that craving into the water; any worm
-lunging at a living one leaks the exact scent of the head it is after. Prey
-that smell this turn sharply away and swim nearly as fast as they are chased.
+**Gold.** A worm's gold is the share of what the model expects next, over the
+tank's words, that falls on capitals: about the chance that its next word
+begins with one, and every living head does. Seven worms in ten are under 10%
+and one in twenty over 90%, nearly all of those a finished sentence; the rest
+lie between, often ending on a word like "and" or "but", after which a name or
+"I" could come. While a worm searches or chases it leaks its gold into the
+water, and while it goes for a living worm it leaks as if all gold. A worm flees
+water twice as gold as the tank's average (`fearAvg`), and a gold worm only water
+golder still (`fearOwn`), so that it is not frightened of itself and the golder it
+is, the bolder. Measured against the average, fear comes out alike on every book,
+though some books have far more hunting than others. Prey that flees turns sharply away and swims nearly as fast as it
+is chased. Living prey goes down more easily than dead (`acceptLive`).
+
+Until 20 December 2026 every worm was either a hunter or a forager, with a list
+of exceptions for each. [What replaced them, and how the tank compares](experiments/gold/README.md).
 
 **Life and death.** Eating a word gives energy; living costs energy in
 proportion to length. A starved worm becomes dead matter. Joints snap at a
@@ -288,22 +307,27 @@ Arguments are minutes, seed, optional parameter overrides as JSON, and (for
 the second) minutes to skip before recording. Parameter names are those at the
 top of `tank_sim.js`: `DIALS`, the few that shape the tank, each with a note on
 what it does, and `FIXED`, the rest. [What they do](experiments/settings/README.md)
-was measured by halving and doubling 72 of them.
+was measured by halving and doubling 72 of them, on the tank as it was before gold.
 
-From a 30-minute run on *Frankenstein* (seed 4), once settled after minute 8:
+From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 135–159 | 113–138 |
-| Hunters at any moment | 10–23 | 8–22 |
-| Chases of living worms per minute | about 52 | about 35 |
-| Kills per minute | 15–29, about 22 on average | 5–22, about 15 on average |
-| Worms splitting off alive per minute | 18–37 | 6–23 |
-| Starved per minute | 9–21 | 10–24 |
+| Worms alive | 132–157 | 113–138 |
+| Hunters (more than half gold) at any moment | 11–22 | 4–20 |
+| Chases of living worms per minute | about 54 | about 18 |
+| Kills per minute | 17–38, about 24 on average | 3–11, about 7 on average |
+| Worms splitting off alive per minute | 18–40 | 5–18 |
+| Starved per minute | 5–21 | 13–29 |
 
-From 364 chases by hunters on Pythia (seed 3, minutes 3–9): the prey fled in 84%; the
-median chase lasted 2.7 s; 43% ended in a kill, 26% in an escape and 30% in a
-spit; 12 tails were torn off for every hundred chases.
+One run is a rough guide: over six runs Pythia's tank averages about 150 worms and 26
+kills a minute.
+
+From 462 chases of living worms on Pythia (seed 3, minutes 3–9): the prey fled in 79%;
+the median chase lasted 2.5 s when the chaser was itself less than half gold and 2.9 s
+when it was more; 43% ended in a kill, 32% in an escape and 25% in a spit; 15 tails were
+torn off for every hundred chases. Half the chases were by worms less than half gold,
+which turn gold as they go.
 
 ## Rough edges
 
@@ -317,8 +341,8 @@ spit; 12 tails were torn off for every hundred chases.
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** Nearly a third of chases end in a spit because the model judges
-  that the prey's sentence does not follow the hunter's.
+- **Spits.** A quarter of chases end in a spit because the model judges
+  that the prey's sentence does not follow the chaser's.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.
 - **No sound yet.**
@@ -332,6 +356,7 @@ spit; 12 tails were torn off for every hundred chases.
 | `tank.html` | the page: drawing, camera, caption, controls |
 | `tank_sim.js` | the simulation; runs in the browser and in Node |
 | `tank_worker.js` | the language model in the browser: `crave` and `taste` |
+| `experiments/old_tank/` | the tank as it was before gold, with hunters and foragers, which the film and the settings study run |
 | `experiments/intro/` | the opening film: a recorded scene (`scene.json`), the page that plays it again, and the scripts that found and recorded it |
 | `tank_headless.js` | per-minute population table from a run without drawing |
 | `tank_chases.js` | how chases of living worms begin and end |

@@ -24,7 +24,10 @@ be rerun from the one before it.
 | 5. First tank | `tank_v1/` | The first live, spatial simulation: scent fields, tug of war, starvation, hatching. Worms mostly grazed on loose words rather than hunting each other, which the current tank set out to change. |
 
 `coherence/` came after the tank rather than before it: measurements of what
-makes its strings coherent and how long they last. It has its own README.
+makes its strings coherent and how long they last. It has its own README, and so
+do `settings/` (what each setting does), `intro/` (the opening film) and `gold/`
+(how gold replaced hunters and foragers). `old_tank/` is the tank as it was before
+gold, which the film and the settings study still run.
 
 The bond scale changed between steps, so numbers from different rows are not
 comparable with each other or with the main README.

@@ -1,6 +1,10 @@
 # What the tank's settings do
 
-The 82 settings at the top of `tank_sim.js`, what each one means in seconds,
+The study was made on the tank with hunters and foragers, which is kept as
+`experiments/old_tank/tank_sim.js` and which the scripts here still run. Its settings
+are not all the tank's now: see `experiments/gold`.
+
+The 82 settings at the top of `tank_sim.js` as it was then, what each one means in seconds,
 pixels or odds, and what I (Claude) expect it to do. **The predictions were
 written on 19 December 2026, before any run made to test them.** They come from
 reading the code and should be marked against the runs, not trusted.

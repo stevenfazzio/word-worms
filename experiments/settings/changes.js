@@ -4,7 +4,7 @@
 //
 // A name is a setting, or a group moved together, and which way it goes: _low, _high
 // or _off. Changes to one thing share all of the name before the last underscore.
-const { DEFAULTS } = require('../../tank_sim.js');
+const { DEFAULTS } = require('../old_tank/tank_sim.js');
 
 // The tank these runs were made on, before its nose was repaired and its worms made fussier
 // (smell.md). Every run starts from these, so that new ones can stand beside the old. To study

@@ -78,7 +78,7 @@ STAMPED = ("index.html",)  # the pages that are told which build they are
 # its page, with these written in where the page says /*NAME*/.
 INTRO = {
     "STEADY": "experiments/intro/steady.js",
-    "SIM": "tank_sim.js",
+    "SIM": "experiments/old_tank/tank_sim.js",  # the film was recorded on the tank as it was
     "SCENE_JS": "experiments/intro/scene.js",
     "SCENE_JSON": "experiments/intro/scene.json",
 }
@@ -581,7 +581,8 @@ class Tank:
         _, _, vt = np.linalg.svd(np.vstack([full, more]) - marg, full_matrices=False)
         basis = vt[:channels].T.astype(np.float32)  # word x channel
 
-        # scent families: capitals are one by rule (they are the living); the rest
+        # scent families, which only the old tank uses (experiments/old_tank, which the film
+        # runs): capitals are one by rule (they are the living); the rest
         # fall into five by how they smell, numbered from the most common
         cap = np.array([w[0].isupper() for w in self.vocab])
         fam = np.zeros(len(self.vocab), dtype=int)

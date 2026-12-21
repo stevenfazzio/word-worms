@@ -61,7 +61,7 @@ async function record(foundFile, widthsFile, seed, hunter, seconds) {
 
 function build() {
   const put = {
-    STEADY: fs.readFileSync(here('steady.js'), 'utf8'), SIM: fs.readFileSync(here('../../tank_sim.js'), 'utf8'),
+    STEADY: fs.readFileSync(here('steady.js'), 'utf8'), SIM: fs.readFileSync(here('../old_tank/tank_sim.js'), 'utf8'),
     SCENE_JS: fs.readFileSync(here('scene.js'), 'utf8'), SCENE_JSON: fs.readFileSync(here('scene.json'), 'utf8').replace(/</g, '\\u003c'),
   };
   const page = fs.readFileSync(here('intro_template.html'), 'utf8').replace(/\/\*(STEADY|SIM|SCENE_JS|SCENE_JSON)\*\//g, (_, k) => put[k]);

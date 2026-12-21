@@ -4,7 +4,7 @@
 //
 //   node find_scene.js widths.json out_dir [tank seed]
 const fs = require('fs'), path = require('path');
-const { Tank, CHASE } = require('../../tank_sim.js');
+const { Tank, CHASE } = require('../old_tank/tank_sim.js');
 const { snapshot, start, pack, unpack, AS_RECORDED } = require('./scene.js');
 const BASE = process.env.TANK || 'http://127.0.0.1:8765';
 const [, , widthsFile, outDir, seedArg] = process.argv;
