@@ -162,7 +162,7 @@
     } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
   }
   $('msg').textContent = '';
-  const { Tank, DIGEST, HUNT, CHASE, TASTE, SWALLOW } = TankSim;
+  const { Tank, DIGEST, HUNT, TASTE, SWALLOW } = TankSim;
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
   const V = init.vocab.length;
   // Gold is the only colour, and means one thing: how much a worm wants a capital, which is to say
@@ -301,7 +301,7 @@
     if (!wish.on || ch.id === wish.id || ch.eaten || (ch.heldBy && ch.heldBy !== wish.id)) return 0;
     if (refused(ch)) return 0;
     const s = wish.x[sim.type[ch.words[0]]] - wish.lim, me = wish.ch;
-    const d = me.state === CHASE && me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.nearR;   // what it is after stays lit
+    const d = me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.nearR;   // what it is going for stays lit
     const near = 1 - smooth(1, 1.06, d);
     return wish.on * lerp(FAR * smooth(-0.15, 0.1, s), smooth(-0.15, 0.1, s - 0.5 * Math.min(d, 1)), near);
   }
@@ -398,7 +398,7 @@
       A[k] = Math.atan2(Y[b] - Y[a], X[b] - X[a]);
     }
     if (!ch.alive) return;
-    const thrash = ch.heldBy ? 2.4 : ch.stun > sim.t ? 1.8 : ch.flee > sim.t || ch.state === CHASE ? 1.35 : 1;
+    const thrash = ch.heldBy ? 2.4 : ch.stun > sim.t ? 1.8 : ch.flee > sim.t || ch.target ? 1.35 : 1;
     for (let k = 0; k < n; k++) {
       const amp = 5 * thrash * ch.trans[k] * Math.min(1, k * 0.6), ph = ch.phase - k * 0.85;
       const o = amp * Math.sin(ph);
@@ -692,10 +692,10 @@
       ctx.fillStyle = '#fffaf0';
       ctx.globalAlpha = 0.55 + 0.45 * ef;
       ctx.beginPath(); ctx.arc(mx, my, Math.max(1.5, 3 * z), 0, TAU); ctx.fill();
-      const st = ch.state;
-      if (st === TASTE || st === CHASE || st === SWALLOW) {
+      const st = ch.state, going = st === HUNT && ch.target;   // swimming at something in reach
+      if (st === TASTE || going || st === SWALLOW) {
         ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1;
-        ctx.globalAlpha = st === CHASE ? 0.3 : 0.75;
+        ctx.globalAlpha = going ? 0.3 : 0.75;
         const pr = st === TASTE ? 9 + 4 * Math.sin(now * 14) : st === SWALLOW ? 8 + 3 * Math.sin(now * 28) : 8;
         ctx.beginPath(); ctx.arc(mx, my, pr * z, 0, TAU); ctx.stroke();
       }
@@ -734,8 +734,11 @@
     const hunter = ch.gold > 0.5;
     if (ch.flee > sim.t && ch.state !== TASTE && ch.state !== SWALLOW) return 'fleeing';
     if (ch.state === DIGEST) return 'digesting';
-    if (ch.state === HUNT) return hunter ? '<span class="gold">hunting</span>' : 'foraging';
-    if (ch.state === CHASE) { const t = sim.chains.get(ch.target); return t && t.alive ? `<span class="${hunter ? 'gold' : ''}">chasing a worm</span>` : 'going for a word'; }
+    if (ch.state === HUNT) {
+      const t = ch.target && sim.chains.get(ch.target);
+      if (t) return t.alive ? `<span class="${hunter ? 'gold' : ''}">chasing a worm</span>` : 'going for a word';
+      return hunter ? '<span class="gold">hunting</span>' : 'foraging';
+    }
     return ch.state === TASTE ? 'tasting' : 'swallowing';
   }
   function describe(ch) {

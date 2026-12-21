@@ -3,15 +3,29 @@
 //
 //   node experiments/gold/trial.js <name> <old|new> <seed> [minutes] ['{"param": value}']
 //
-// old is experiments/old_tank/tank_sim.js (hunters and foragers), new the repo's tank_sim.js.
+// old is experiments/old_tank/tank_sim.js (hunters and foragers). new is the tank as gold left it
+// (tank_sim.js at commit 0044d2d), read out of git into cache/gold/. The repo's own tank_sim.js has
+// since lost the state for chasing, which this script reads: experiments/steering/trial.js
+// measures chases without it.
 // Writes cache/gold/<name>_s<seed>.json, which experiments/coherence/judge.py can score for word
 // order (--dir cache/gold). "Gold" below is always the chance a worm's next word is a capital,
 // worked out here the same way for both, so that old and new are measured alike.
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [,, name, which, seed, minutes = 30, ps] = process.argv;
-const ROOT = path.join(__dirname, '../..');
-const { Tank, HUNT, CHASE, TASTE, SWALLOW } = require(which === 'old' ? ROOT + '/experiments/old_tank/tank_sim.js' : ROOT + '/tank_sim.js');
-const BASE = process.env.TANK || 'http://127.0.0.1:8765', DIR = process.env.RUNS || ROOT + '/cache/gold';
+const ROOT = path.join(__dirname, '../..'), GOLD = '0044d2d';
+const BASE = process.env.TANK || 'http://127.0.0.1:8765', DIR = path.resolve(process.env.RUNS || ROOT + '/cache/gold');
+fs.mkdirSync(DIR, { recursive: true });
+function simFile() {
+  if (which === 'old') return ROOT + '/experiments/old_tank/tank_sim.js';
+  const f = `${DIR}/tank_sim_${GOLD}.js`;
+  if (!fs.existsSync(f)) {                 // whole or not at all: several runs may start at once
+    const tmp = `${f}.${process.pid}`;
+    fs.writeFileSync(tmp, execFileSync('git', ['-C', ROOT, 'show', `${GOLD}:tank_sim.js`]));
+    fs.renameSync(tmp, f);
+  }
+  return f;
+}
+const { Tank, HUNT, CHASE, TASTE, SWALLOW } = require(simFile());
 async function pump(sim) {
   const rq = sim.takeRequests(); if (!rq.length) return;
   const crave = rq.filter(r => r.kind === 'crave'), taste = rq.filter(r => r.kind === 'taste');
@@ -33,7 +47,7 @@ async function pump(sim) {
     if (s === 9 * 1800) c0 = { ...sim.count };
     if (late) for (const e of sim.events) {
       if (e.type === 'kill') { K.kills++; const H = sim.chains.get(e.id); if (H && gold(H) < 0.1) K.killsLow++; }
-      else if (e.type === 'spit') { K.spits++; if (e.live) K.spitsLive++; } else if (e.type === 'tear') K.tears++;
+      else if (e.type === 'spit') { K.spits++; if (e.live) K.spitsLive++; } else if (e.type === 'tear' && e.prey !== undefined) K.tears++;   // the tank tells of a tear twice, once for each worm
     }
     sim.events.length = 0;
     if (s % 12 === 0) await pump(sim);
@@ -65,6 +79,5 @@ async function pump(sim) {
   const med = (a) => a.map(x => x.d).sort((x, y) => x - y)[a.length >> 1], pc = (a, k) => 100 * a.filter(x => x[k]).length / a.length;
   Object.assign(o, { violetChases: C[0].length / M, violetMed: med(C[0]), violetFled: pc(C[0], 'f'), violetCaught: pc(C[0], 'caught'), goldChases: C[1].length / M, goldMed: med(C[1]), goldFled: pc(C[1], 'f'), goldCaught: pc(C[1], 'caught'), fleeAfter: 100 * backF / backN });
   for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);
-  fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(`${DIR}/${name}_s${seed}.json`, JSON.stringify({ o, vocab: sim.vocab, type: [...sim.type], rows, snaps, broke: [] }));
 })();

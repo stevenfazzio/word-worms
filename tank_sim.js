@@ -9,7 +9,9 @@
 //           and fades; so does a dead string. Other worms read the water through
 //           their own craving, and have one reflex: curve toward the stronger side.
 //           What counts is how a scent stands out from the average word. Within
-//           reach it can tell things apart and goes for the best first word there.
+//           reach it can tell things apart and goes for the best first word there,
+//           choosing afresh at every look: nothing holds it to its last choice, and it
+//           leaves a thing only for a better one, or when the thing is out of reach.
 //   gold    a worm's gold is how likely the model thinks its next word is to be a
 //           capital, and capitals are alive: a finished sentence is nearly all gold,
 //           most worms hardly any. While it searches or chases it leaks its gold into
@@ -78,7 +80,7 @@
     heldSpeed: 0.3, tasteSpeed: 0.15, digestSpeed: 0.65,
     transSoft: 1.2,                                                   // how sharply a joint's stiffness follows its bond
     fleeTurn: 2.5, fleeTime: 1.6,                                     // being hunted
-    biteR: 14, grabR: 13, chaseMax: 7, chaseAvoid: 8, spitAvoid: 25,  // close range
+    biteR: 14, grabR: 13, spitAvoid: 25, letGo: 8,                   // close range; seconds it leaves alone what it spat, and a torn-off piece its attacker
     tasteMin: 0.5, tasteTimeout: 10, swallowT: 0.22, bulgeSpeed: 170, digestMin: 0.3,  // mouth and gut
     stun: 0.5, grabCool: 0.8, tearPause: 0.6,
     e0: 50, eBirth: 25, hatchMin: 2, hatchMax: 8, startSpread: 25, maxLen: 36,         // life
@@ -101,8 +103,10 @@
   };
   const DEFAULTS = Object.assign({}, DIALS, FIXED);
 
-  const DIGEST = 1, HUNT = 2, CHASE = 3, TASTE = 4, SWALLOW = 5;
-  const STATE_NAMES = ['dead', 'digesting', 'searching', 'chasing', 'tasting', 'swallowing'];
+  // What a worm's mouth and gut are doing. Going for something is not among them: while it searches
+  // it swims at the best thing in reach (ch.target), if there is one, and that is chosen at every look.
+  const DIGEST = 1, HUNT = 2, TASTE = 3, SWALLOW = 4;
+  const STATE_NAMES = ['dead', 'digesting', 'searching', 'tasting', 'swallowing'];
   const TAU = Math.PI * 2, ONE = [1];
 
   function mulberry32(a) {
@@ -169,9 +173,9 @@
       this.tasteCache = new Map(); this.craveCache = new Map(); this.craveWait = new Map();
       this.count = {
         hatch: 0, birth: 0, bite: 0, wbite: 0, eat: 0, kill: 0, part: 0, grab: 0, tear: 0, spit: 0,
-        hunt: 0, huntTime: 0, caughtFleeing: 0, flee: 0, giveup: 0, lost: 0, decay: 0, snap: 0, death: 0, land: 0,
-      };
-      this.stateTime = [0, 0, 0, 0, 0, 0, 0];  // seconds worms spent: -, digesting, searching, chasing, tasting, swallowing, caught
+        hunt: 0, huntTime: 0, caughtFleeing: 0, flee: 0, decay: 0, snap: 0, death: 0, land: 0,
+      };   // hunt: times a worm turned to a living worm it was not already going for; huntTime: seconds spent going for one
+      this.stateTime = [0, 0, 0, 0, 0, 0, 0];  // seconds worms spent: -, digesting, searching, tasting, swallowing, caught, going for something in reach
       this.buckets = new Map();
       this.modes = [];
       for (let i = 0; i < 3; i++) {
@@ -382,7 +386,7 @@
     // ---------------------------------------------------------------- the water
 
     after(ch) {  // going for a living worm, or with one in its teeth
-      const T = ch.state === CHASE ? this.chains.get(ch.target) : ch.state === TASTE && ch.hold ? this.chains.get(ch.hold.prey) : null;
+      const T = ch.state === HUNT && ch.target ? this.chains.get(ch.target) : ch.state === TASTE && ch.hold ? this.chains.get(ch.hold.prey) : null;
       return !!T && T.alive;
     }
 
@@ -399,7 +403,7 @@
         if (ch.eaten) continue;
         const q = (ch.alive ? p.emitWorm : ch.words.length > 1 ? p.emitFrag : 0) * dt;
         if (ch.alive) this.gild(ch, dt);
-        const gold = ch.alive && !ch.heldBy && (ch.state === HUNT || ch.state === CHASE) ? ch.gold : 0;   // a full mouth wants nothing
+        const gold = ch.alive && !ch.heldBy && ch.state === HUNT ? ch.gold : 0;   // a full mouth wants nothing
         if (q === 0 && gold === 0) continue;
         const gx = clamp((ch.hx / p.cell) | 0, 0, gw - 1), gy = clamp((ch.hy / p.cell) | 0, 0, gh - 1);
         const o = (gy * gw + gx) * C;
@@ -481,7 +485,7 @@
           this.pin(H, P);
           const held = this.t - H.hold.t0;
           if (H.hold.v !== null && held >= p.tasteMin) this.resolve(H, P, H.hold.v);
-          else if (held > p.tasteTimeout) { H.avoid.set(P.id, this.t + p.chaseAvoid); this.release(H); this.setState(H, HUNT); }
+          else if (held > p.tasteTimeout) { H.avoid.set(P.id, this.t + p.letGo); this.release(H); this.setState(H, HUNT); }
         } else if (H.state === SWALLOW) this.gulp(H);
       }
       if (this.tick % 10 === 0) this.slow(dt * 10);
@@ -492,11 +496,11 @@
       ch.ts += dt;
       ch.E -= (p.meta0 + p.meta1 * (ch.words.length + ch.gut.length)) * dt;
       if (ch.E <= 0) { this.die(ch); return; }
-      this.stateTime[ch.heldBy ? 6 : ch.state] += dt;
+      this.stateTime[ch.heldBy ? 5 : ch.state === HUNT && ch.target ? 6 : ch.state] += dt;
       if (ch.gut.length) this.digest(ch, dt);
       const n = ch.words.length, ef = clamp(ch.E / p.eRef, 0, 1);
       if (ch.heldBy) { ch.phase += TAU * 3.2 * dt; return; }   // caught by the head: the body thrashes, and goes nowhere
-      if (ch.state === HUNT && !ch.crave) this.setState(ch, DIGEST);  // its ending changed: wait for the new craving
+      if (ch.state === HUNT && !ch.crave) { ch.target = 0; this.setState(ch, DIGEST); }  // its ending changed: wait for the new craving
       const mx = ch.hx, my = ch.hy, busy = ch.state === TASTE || ch.state === SWALLOW;
       if (!busy && (this.tick + ch.id) % 3 === 0) this.sense(ch, mx, my);
       let mul = 1, sweep = 1;
@@ -507,42 +511,23 @@
         mul = p.fleeBoost * (ch.gut.length ? p.digestSpeed : 1); sweep = 0.6;
         const ft = p.turnMax * p.fleeTurn * dt;   // a startled worm doubles back sharply
         ch.th += clamp(wrap(ch.fleeTh - ch.th), -ft, ft);
-        if (ch.state === CHASE) { ch.target = 0; this.setState(ch, HUNT); }
+        ch.target = 0;                            // whatever it was going for is dropped
       } else if (ch.state === DIGEST) {
         mul = p.digestSpeed;
         ch.th += p.wander * this.gauss() * Math.sqrt(dt);
         if (ch.ts >= p.digestMin && ch.crave && !ch.gut.length) this.setState(ch, HUNT);
       } else if (ch.state === HUNT) {
-        const a = ch.crave.a;
-        const c = this.smellAt(a, mx, my);
-        ch.slope += ((c - ch.c0) / dt - ch.slope) * Math.min(1, dt * 3);
-        ch.c0 = c;
-        const cl = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th + p.noseAngle), my + p.noseOff * Math.sin(ch.th + p.noseAngle));
-        const cr = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th - p.noseAngle), my + p.noseOff * Math.sin(ch.th - p.noseAngle));
-        ch.th += p.vane * ((cl - cr) / (Math.abs(cl) + Math.abs(cr) + p.cEps)) * dt;
-        if (ch.turnLeft === 0 && this.rand() < (ch.slope < 0 ? p.tumbleUp : p.tumbleDown) * dt)
-          ch.turnLeft = (this.rand() < 0.5 ? -1 : 1) * (1 + 1.6 * this.rand());
-        if (ch.turnLeft !== 0) {
-          const s = clamp(ch.turnLeft, -p.turnMax * dt, p.turnMax * dt);
-          ch.th += s; ch.turnLeft -= s;
-          if (Math.abs(ch.turnLeft) < 1e-3) ch.turnLeft = 0;
-        }
-        ch.th += p.wander * this.gauss() * Math.sqrt(dt);
+        // What it goes for is chosen afresh at every look, ten a second: the best first word in reach,
+        // if any is good enough for how hungry it is. Nothing holds it to the last choice.
         if (n < p.maxLen && (this.tick + ch.id) % 3 === 0) {
-          const prey = this.sniff(ch, ef, mx, my);
-          if (prey) { ch.target = prey.id; this.setState(ch, CHASE); if (prey.alive) this.count.hunt++; }
+          const best = this.sniff(ch, ef, mx, my), id = best ? best.id : 0;
+          if (best && best.alive && id !== ch.target) this.count.hunt++;
+          ch.target = id;
         }
-      } else if (ch.state === CHASE) {
-        const P = this.chains.get(ch.target);
-        const lost = !P || P.heldBy || P.eaten;
-        if (lost || ch.ts > p.chaseMax) {
-          if (!lost) ch.avoid.set(P.id, this.t + p.chaseAvoid);
-          this.count[lost ? 'lost' : 'giveup']++;
-          ch.target = 0; this.setState(ch, HUNT);
-        } else {
+        const P = ch.target ? this.chains.get(ch.target) : null;
+        if (P && !P.heldBy && !P.eaten) {         // something in reach that it wants: swim at it
           const dx = P.hx - mx, dy = P.hy - my, d = Math.hypot(dx, dy);
           if (d < p.biteR) this.latch(ch, P);
-          else if (d > p.nearR * 2.2) { ch.target = 0; this.setState(ch, HUNT); }
           else {
             if (P.alive) this.count.huntTime += dt;
             if (P.alive && P.words.length > 1 && ch.grabCool < this.t) this.tryGrab(ch, P, mx, my);
@@ -551,6 +536,23 @@
             mul = p.chaseBoost * (!P.alive && d < 50 ? Math.max(0.4, d / 50) : 1);
             sweep = d < 70 ? 0.2 : 0.7;
           }
+        } else {                                  // nothing: follow its nose
+          ch.target = 0;
+          const a = ch.crave.a;
+          const c = this.smellAt(a, mx, my);
+          ch.slope += ((c - ch.c0) / dt - ch.slope) * Math.min(1, dt * 3);
+          ch.c0 = c;
+          const cl = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th + p.noseAngle), my + p.noseOff * Math.sin(ch.th + p.noseAngle));
+          const cr = this.smellAt(a, mx + p.noseOff * Math.cos(ch.th - p.noseAngle), my + p.noseOff * Math.sin(ch.th - p.noseAngle));
+          ch.th += p.vane * ((cl - cr) / (Math.abs(cl) + Math.abs(cr) + p.cEps)) * dt;
+          if (ch.turnLeft === 0 && this.rand() < (ch.slope < 0 ? p.tumbleUp : p.tumbleDown) * dt)
+            ch.turnLeft = (this.rand() < 0.5 ? -1 : 1) * (1 + 1.6 * this.rand());
+          if (ch.turnLeft !== 0) {
+            const s = clamp(ch.turnLeft, -p.turnMax * dt, p.turnMax * dt);
+            ch.th += s; ch.turnLeft -= s;
+            if (Math.abs(ch.turnLeft) < 1e-3) ch.turnLeft = 0;
+          }
+          ch.th += p.wander * this.gauss() * Math.sqrt(dt);
         }
       }
 
@@ -654,7 +656,7 @@
     latch(H, P) {
       if (P.alive) {                       // whatever the prey had in its own mouth is dropped
         this.interrupt(P);
-        if (P.state === TASTE || P.state === SWALLOW || P.state === CHASE) this.setState(P, P.gut.length ? DIGEST : HUNT);
+        if (P.state === TASTE || P.state === SWALLOW) this.setState(P, P.gut.length ? DIGEST : HUNT);
         P.target = 0;
       }
       this.setState(H, TASTE);
@@ -788,7 +790,6 @@
       }
       if (k < 0) return;
       H.grabCool = this.t + p.grabCool;
-      H.ts = Math.max(0, H.ts - 1.5);
       if (P.gut.length) this.flush(P);
       let j = -1, bmin = Infinity;        // the weakest joint between the grip and the head
       for (let i = 0; i < k; i++) if (P.bonds[i] < bmin) { bmin = P.bonds[i]; j = i; }
@@ -798,7 +799,7 @@
         const back = this.split(P, j, 'tear');
         P.flee = this.t + p.fleeTime; P.fleeTh = P.th;
         H.stun = this.t + p.tearPause;     // left holding the tail for a moment
-        if (back.alive) { back.flee = this.t + p.fleeTime; back.fleeTh = P.th + Math.PI + (this.rand() - 0.5); back.avoid.set(H.id, this.t + p.chaseAvoid); }
+        if (back.alive) { back.flee = this.t + p.fleeTime; back.fleeTh = P.th + Math.PI + (this.rand() - 0.5); back.avoid.set(H.id, this.t + p.letGo); }
         ev.type = 'tear'; ev.left = back.words.length;
       } else {
         P.stun = this.t + p.stun;
@@ -883,5 +884,5 @@
     }
   }
 
-  return { Tank, DEFAULTS, STATE_NAMES, DIGEST, HUNT, CHASE, TASTE, SWALLOW };
+  return { Tank, DEFAULTS, STATE_NAMES, DIGEST, HUNT, TASTE, SWALLOW };
 });

@@ -268,6 +268,28 @@ out. Smell is a weak guide even so: a searching worm's nose points at the neares
 thing it wants a little more often than not. It used to do no better than a coin
 toss. [How that was found and mended](experiments/settings/smell.md).
 
+**Steering.** A searching worm looks ten times a second and swims at the best first
+word within its 150 px, if that is good enough for how hungry it is; with nothing
+there, it follows its nose. It chooses afresh at every look. Nothing holds it to its
+last choice, so it leaves a thing for a better one, or once the thing is too far off
+to be worth the swim. A chase is not something a worm is in: it is what going for the
+same living worm, look after look, comes to. A few things do outlast a look: a worm
+leaves alone for 25 s what it has just spat out (`spitAvoid`), and one that takes
+fright runs for a second or two before it steers again.
+
+Until 21 December 2026 a worm that had picked something was held to it. It followed
+it out to 330 px, gave up after 7 s, and then kept away from it for 8. Taking that out
+left the tank nearly as it was: over twelve half-hour runs of *Frankenstein* each way
+(Pythia, minutes 9 to 30) there are 3% fewer worms (146 against 150) and 6% fewer kills
+(24 a minute against 26), as many chases (56 a minute), and word order that is no worse
+(2.83 against 2.79, over six of the runs each way). The usual chase is shorter, 1.9 s
+against 2.7, as a worm turns away once its prey is no longer the best thing in reach.
+A few are far longer. Prey that flees nearly as fast as it is chased can stay in reach,
+and about three chases a minute last over 10 s, against fewer than one before, the
+longest in a run about a minute and a half. About half of those still end in a catch.
+`experiments/steering/trial.js` runs either tank, and reads chases from outside, as what
+a worm is swimming at, since only one of the two has a state for chasing.
+
 **Gold.** A worm's gold is the share of what the model expects next, over the
 tank's words, that falls on capitals: about the chance that its next word
 begins with one, and every living head does. Seven worms in ten are under 10%
@@ -313,21 +335,22 @@ From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 132–157 | 113–138 |
-| Hunters (more than half gold) at any moment | 11–22 | 4–20 |
-| Chases of living worms per minute | about 54 | about 18 |
-| Kills per minute | 17–38, about 24 on average | 3–11, about 7 on average |
-| Worms splitting off alive per minute | 18–40 | 5–18 |
-| Starved per minute | 5–21 | 13–29 |
+| Worms alive | 134–161 | 113–130 |
+| Hunters (more than half gold) at any moment | 8–25 | 7–18 |
+| Chases of living worms per minute | about 57 | about 20 |
+| Kills per minute | 16–34, about 25 on average | 3–17, about 9 on average |
+| Worms splitting off alive per minute | 20–34 | 7–21 |
+| Starved per minute | 4–21 | 14–31 |
 
-One run is a rough guide: over six runs Pythia's tank averages about 150 worms and 26
+One run is a rough guide: over twelve runs Pythia's tank averages about 146 worms and 24
 kills a minute.
 
-From 462 chases of living worms on Pythia (seed 3, minutes 3–9): the prey fled in 79%;
-the median chase lasted 2.5 s when the chaser was itself less than half gold and 2.9 s
-when it was more; 43% ended in a kill, 32% in an escape and 25% in a spit; 15 tails were
-torn off for every hundred chases. Half the chases were by worms less than half gold,
-which turn gold as they go.
+From 407 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
+going for the same living worm, through gaps of up to a second: the prey fled in 85%;
+the median chase lasted 2.1 s when the chaser was itself less than half gold and 2.2 s
+when it was more; 48% ended in a kill, 28% in an escape and 24% in a spit; 9 tails were
+torn off for every hundred chases. Over half the chases were by worms less than half
+gold, which turn gold as they go.
 
 ## Rough edges
 

@@ -158,3 +158,8 @@ PYTHONPATH=.:experiments/coherence uv run python experiments/coherence/judge.py 
 
 `trial.js` takes a name, `old` or `new`, a seed, minutes, and settings to override as JSON. Runs go
 to `cache/gold/`, which git ignores; the runs above are there on the machine they were made on.
+
+`new` is the tank as it was when gold was merged (`tank_sim.js` at commit `0044d2d`), which the
+script reads out of git, so that these runs can be made again. The tank has changed since: worms
+are no longer held to what they chase, and [`../steering/trial.js`](../steering/trial.js) compares
+the two.

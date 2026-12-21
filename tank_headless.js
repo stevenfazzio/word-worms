@@ -46,9 +46,9 @@ function line(sim, ch) {
         `${pad(st.frags, 5)} ${pad(st.free, 4)} ${pad(st.eggs, 4)} | ${d('hatch', 5)} ${d('birth', 5)} ${d('eat')} | ` +
         `${d('hunt', 5)} ${d('flee')} ${d('grab')} ${d('tear')} ${d('kill')} ${d('part')} ${d('spit')} | ${d('snap')} ${d('decay', 5)} ${d('death', 5)} | ${asked}`);
       const st2 = sim.stateTime, tot = st2.reduce((a, b) => a + b, 0) || 1;
-      console.log('       time: ' + ['', 'digest', 'search', 'chase', 'taste', 'swallow', 'caught'].map((n, i) => i ? `${n} ${(100 * st2[i] / tot).toFixed(0)}%` : '').filter(Boolean).join('  ') +
-        `   bites ${c.bite - last.bite} (on worms ${c.wbite - last.wbite}, ${c.caughtFleeing - last.caughtFleeing} of them fleeing)  gave up ${c.giveup - last.giveup}  lost ${c.lost - last.lost}` +
-        `  mean worm chase ${((c.huntTime - last.huntTime) / Math.max(1, c.hunt - last.hunt)).toFixed(1)}s`);
+      console.log('       time: ' + ['', 'digest', 'search', 'taste', 'swallow', 'caught', 'going for'].map((n, i) => i ? `${n} ${(100 * st2[i] / tot).toFixed(0)}%` : '').filter(Boolean).join('  ') +
+        `   bites ${c.bite - last.bite} (on worms ${c.wbite - last.wbite}, ${c.caughtFleeing - last.caughtFleeing} of them fleeing)` +
+        `  going for a living worm ${((c.huntTime - last.huntTime) / Math.max(1, c.hunt - last.hunt)).toFixed(1)}s at a time`);
       sim.stateTime.fill(0);
       last = Object.assign({}, c); asked = 0;
     }
