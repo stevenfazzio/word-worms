@@ -14,8 +14,9 @@
 //           capital, and capitals are alive: a finished sentence is nearly all gold,
 //           most worms hardly any. While it searches or chases it leaks its gold into
 //           the water, and a worm going for a living one is all gold, fading back over
-//           a few seconds after. A worm flees water that is golder than itself, so
-//           the golder it is, the bolder; its own gold does not frighten it.
+//           a few seconds after. A worm flees water twice as gold as the tank's
+//           average, and a gold worm only water golder still: the golder it is, the
+//           bolder, and its own gold does not frighten it.
 //   taste   it bites a first word and holds on while the language model scores the
 //           bond between its own last words and the meal's first (asked of
 //           whoever holds the model; see takeRequests / deliver), then swallows or spits.
@@ -54,7 +55,7 @@
     gain: 14,                              // energy in a word: doubled, +10% worms, -40% starved
     decayNu: 0.05,                         // how fast dead strings break: doubled, +11% worms, -33% words in dead strings
     stressNu: 0.005,                       // how fast living worms break: doubled, +10% worms, 7% shorter, +34% kills
-    fearThr: 0.008,                        // how much more gold than its own a worm puts up with: at 0.011, +20% kills, -6% worms
+    fearAvg: 2,                            // water how many times the tank's average gold a worm flees: at 2.33, +15% kills, -5% worms
     acceptLive: -1.2,                      // how much easier living prey goes down: at 0, -26% kills
     pull: 4.0,                             // what a grab tears off: doubled, +17% worms, 19% shorter
     W: 6400, H: 4400,                      // the tank, px: half the area does what twice the reach does
@@ -69,7 +70,7 @@
     meta0: 0.3, meta1: 0.03, eCap: 110,                               // gain
     decayT: 2.0,                                                      // decayNu: rate = nu * exp(-(bond - theta) / T) per second
     stressT: 1.5, stressCap: 6,                                       // stressNu; a joint before a capital breaks stressCap times as readily
-    fleeBoost: 1.5, wDecay: 0.3,                                      // fearThr
+    fleeBoost: 1.5, wDecay: 0.3,                                      // fearAvg
 
     // these barely matter, or not at all: halved or doubled, the tank is much the same
     speedMin: 16, chaseBoost: 1.6, turnMax: 3.2, wander: 0.45,        // swimming
@@ -155,6 +156,7 @@
       this.gw = Math.ceil(p.W / p.cell); this.gh = Math.ceil(p.H / p.cell);
       this.F = new Float32Array(this.gw * this.gh * this.C);
       this.F2 = new Float32Array(this.F.length);
+      this.goldMean = 0;
       this.fa = new Float32Array(this.C); this.fk = new Float32Array(this.C);
       for (let c = 0; c < this.C; c++) {
         const gold = c === D;
@@ -419,6 +421,8 @@
           }
         }
       }
+      let g = 0; for (let i = D; i < G.length; i += C) g += G[i];
+      this.goldMean = g / (gw * gh);   // the tank's average gold, which fear is measured against
       this.F = G; this.F2 = F;
     }
 
@@ -566,9 +570,11 @@
 
     goldAt(x, y) { return this.read(ONE, 0, this.D, x, y, 1); }
 
-    sense(ch, x, y) {  // is the water golder than I am? then away, down the gradient
+    fearAt(ch) { return this.p.fearAvg * this.goldMean + this.p.fearOwn * ch.gold; }   // the gold a worm flees
+
+    sense(ch, x, y) {  // is the water golder than usual, and than I am? then away, down the gradient
       const p = this.p, d = 30, lvl = this.goldAt(x, y);
-      if (lvl <= p.fearThr + p.fearOwn * ch.gold) return;
+      if (lvl <= this.fearAt(ch)) return;
       const gx = this.goldAt(x + d, y) - this.goldAt(x - d, y), gy = this.goldAt(x, y + d) - this.goldAt(x, y - d);
       if (ch.flee <= this.t) {
         this.count.flee++;

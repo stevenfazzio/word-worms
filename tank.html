@@ -415,9 +415,9 @@
   for (let q = 0; q < dimg.data.length; q += 4) { dimg.data[q] = 255; dimg.data[q + 1] = 150; dimg.data[q + 2] = 22; }
   let showWater = true;                        // T: the glows in the water, both of them
   const HAZE = 0.8;                            // how strong the haze is drawn
-  const WANT = 0.05 / P.fearThr;               // the haze is just visible where a worm would just take fright
   function paintDye() {
     const F = sim.F, C = sim.C, D = sim.D, px = dimg.data, n = sim.gw * sim.gh;
+    const WANT = 0.05 / Math.max(1e-4, P.fearAvg * sim.goldMean);   // just visible where a violet worm would just take fright
     for (let i = 0, o = D, q = 3; i < n; i++, o += C, q += 4) {
       const want = F[o];
       px[q] = want * WANT < 0.004 ? 0 : 185 * (1 - Math.exp(-want * WANT * 2.4));

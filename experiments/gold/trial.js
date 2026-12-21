@@ -49,7 +49,7 @@ async function pump(sim) {
       if (e !== undefined) { if (sim.t - e > 4 || ch.state !== HUNT) done.delete(ch.id); else { backN++; if (ch.flee > sim.t && !bold(ch)) backF++; } }
     }
     if (late && s % 60 === 0) {
-      T.n++;
+      T.n++; T.gm = (T.gm || 0) + (sim.goldMean || 0); T.gx = (T.gx || 0) + Math.max(...Array.from({ length: sim.gw * sim.gh }, (_, k) => sim.F[k * sim.C + sim.D]));
       for (const ch of sim.chains.values()) {
         if (!ch.alive) { if (!ch.eaten) { if (ch.words.length > 1) T.dead += ch.words.length; else T.loose++; } continue; }
         const g = gold(ch), b = g < 0.1 ? 0 : g < 0.5 ? 1 : 2, f = ch.flee > sim.t && !ch.heldBy && !bold(ch) && ch.state !== TASTE && ch.state !== SWALLOW ? 1 : 0;
@@ -61,7 +61,7 @@ async function pump(sim) {
     if (Number.isInteger(min)) { rows.push(min); if (min >= 10 && min % 3 === 1) snaps[min] = [...sim.chains.values()].filter(c => !c.eaten && c.words.length > 1).map(c => ({ alive: c.alive, w: c.words.slice() })); }
   }
   const M = minutes - 9, d = k => (sim.count[k] - c0[k]) / M, per = v => v / T.n;
-  const o = { name, seed: +seed, worms: per(T.worms), len: T.words / T.worms, gold50: per(T.hunters), gold10_50: per(T.mid), chases: d('hunt'), chaseSec: (sim.count.huntTime - c0.huntTime) / (sim.count.hunt - c0.hunt), kills: K.kills / M, killsLow: K.killsLow / M, spitsLive: K.spitsLive / M, tears: K.tears / M, starved: d('death'), flees: d('flee'), fleePct: 100 * T.flee / T.worms, fleeLow: 100 * fleeG[0] / nG[0], fleeMid: 100 * fleeG[1] / nG[1], fleeHi: 100 * fleeG[2] / nG[2], loose: per(T.loose), dead: per(T.dead), E: T.E / T.worms };
+  const o = { name, seed: +seed, worms: per(T.worms), len: T.words / T.worms, gold50: per(T.hunters), gold10_50: per(T.mid), chases: d('hunt'), chaseSec: (sim.count.huntTime - c0.huntTime) / (sim.count.hunt - c0.hunt), kills: K.kills / M, killsLow: K.killsLow / M, spitsLive: K.spitsLive / M, tears: K.tears / M, starved: d('death'), flees: d('flee'), fleePct: 100 * T.flee / T.worms, fleeLow: 100 * fleeG[0] / nG[0], fleeMid: 100 * fleeG[1] / nG[1], fleeHi: 100 * fleeG[2] / nG[2], loose: per(T.loose), dead: per(T.dead), E: T.E / T.worms, goldMean: 1000 * per(T.gm), goldMax: 1000 * per(T.gx) };
   const med = (a) => a.map(x => x.d).sort((x, y) => x - y)[a.length >> 1], pc = (a, k) => 100 * a.filter(x => x[k]).length / a.length;
   Object.assign(o, { violetChases: C[0].length / M, violetMed: med(C[0]), violetFled: pc(C[0], 'f'), violetCaught: pc(C[0], 'caught'), goldChases: C[1].length / M, goldMed: med(C[1]), goldFled: pc(C[1], 'f'), goldCaught: pc(C[1], 'caught'), fleeAfter: 100 * backF / backN });
   for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);

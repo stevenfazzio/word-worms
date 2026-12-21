@@ -125,8 +125,10 @@ and with no worm picked. Words can be read from closer in.
   as is the dot at that place in its sentence at the bottom of the screen; the
   line under the sentence says how many there are.
 - **Water.** A gold haze is the gold that worms leak while they search or
-  chase, so it gathers where hunting goes on. A worm flees water that is golder
-  than itself: a pale one doubles back and runs, a gold one hardly minds. With
+  chase, so it gathers where hunting goes on. A worm flees water much golder
+  than usual: a pale one doubles back and runs, a gold one hardly minds. The haze
+  is drawn against the tank's average, so it shows faintly where a pale worm
+  would just take fright. With
   a worm followed there is a violet light as well:
   how good the water would smell to that worm, all over the tank. The worm has
   no such map. It smells only just ahead of its mouth, to left and right, and
@@ -273,9 +275,10 @@ and one in twenty over 90%, nearly all of those a finished sentence; the rest
 lie between, often ending on a word like "and" or "but", after which a name or
 "I" could come. While a worm searches or chases it leaks its gold into the
 water, and while it goes for a living worm it leaks as if all gold. A worm flees
-water that is golder than itself by a margin (`fearThr`), its own gold allowed
-for (`fearOwn`), so that it is not frightened of itself and the golder it is,
-the bolder. Prey that flees turns sharply away and swims nearly as fast as it
+water twice as gold as the tank's average (`fearAvg`), and a gold worm only water
+golder still (`fearOwn`), so that it is not frightened of itself and the golder it
+is, the bolder. Measured against the average, fear comes out alike on every book,
+though some books have far more hunting than others. Prey that flees turns sharply away and swims nearly as fast as it
 is chased. Living prey goes down more easily than dead (`acceptLive`).
 
 Until 20 December 2026 every worm was either a hunter or a forager, with a list
@@ -310,17 +313,20 @@ From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 135–161 | 116–148 |
-| Hunters (more than half gold) at any moment | 9–24 | 7–19 |
-| Chases of living worms per minute | about 61 | about 20 |
-| Kills per minute | 20–39, about 28 on average | 3–16, about 9 on average |
-| Worms splitting off alive per minute | 22–41 | 4–21 |
-| Starved per minute | 4–20 | 14–28 |
+| Worms alive | 132–157 | 113–138 |
+| Hunters (more than half gold) at any moment | 11–22 | 4–20 |
+| Chases of living worms per minute | about 54 | about 18 |
+| Kills per minute | 17–38, about 24 on average | 3–11, about 7 on average |
+| Worms splitting off alive per minute | 18–40 | 5–18 |
+| Starved per minute | 5–21 | 13–29 |
 
-From 412 chases of living worms on Pythia (seed 3, minutes 3–9): the prey fled in 77%;
-the median chase lasted 2.3 s when the chaser was itself less than half gold and 3.0 s
-when it was more; 42% ended in a kill, 30% in an escape and 28% in a spit; 12 tails were
-torn off for every hundred chases. Six chases in ten were by worms less than half gold,
+One run is a rough guide: over six runs Pythia's tank averages about 150 worms and 26
+kills a minute.
+
+From 462 chases of living worms on Pythia (seed 3, minutes 3–9): the prey fled in 79%;
+the median chase lasted 2.5 s when the chaser was itself less than half gold and 2.9 s
+when it was more; 43% ended in a kill, 32% in an escape and 25% in a spit; 15 tails were
+torn off for every hundred chases. Half the chases were by worms less than half gold,
 which turn gold as they go.
 
 ## Rough edges
@@ -335,7 +341,7 @@ which turn gold as they go.
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** More than a quarter of chases end in a spit because the model judges
+- **Spits.** A quarter of chases end in a spit because the model judges
   that the prey's sentence does not follow the chaser's.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.
