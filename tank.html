@@ -161,8 +161,8 @@
       break;
     } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
   }
-  // Words leave the tank and others come from the whole book: a starved worm's capital at once,
-  // a loose word after 11 minutes on average (`looseLife` in tank_sim.js), and the tank keeps the
+  // Words leave the tank and others come from the whole book: a loose word, or a dead string
+  // whole, after 11 minutes on average (`looseLife` in tank_sim.js), and the tank keeps the
   // book's share of capitals. ?turnover=180 in the address makes that 180 seconds; ?turnover=0
   // is the tank without turnover, where no word is ever lost.
   // The rest of the book's words are in a file of their own, not asked for without turnover;
@@ -390,7 +390,7 @@
       else if (e.type === 'tear' || e.type === 'part' || e.type === 'snap') ring(e, { r1: 26, col: SPLASH, w: 1.4, sparks: 5, seed: Math.random() * TAU });
       else if (e.type === 'decay') ring(e, { life: 0.6, r0: 2, r1: 12, col: SPLASH, w: 1 });
       else if (e.type === 'death') ring(e, { life: 2.2, r0: 10, r1: 80, col: '#6b7f96' });
-      else if (e.type === 'lostLoose') fx.push({ x: e.x, y: e.y, t: 0, life: COME, word: e.a, ang: e.ang });
+      else if (e.type === 'lostLoose' || e.type === 'lostDead') fx.push({ x: e.x, y: e.y, t: 0, life: COME, word: e.a, ang: e.ang });
     }
     sim.events.length = 0;
     for (const ch of sim.chains.values()) {  // when each worm's carnivory last changed, and from what
@@ -595,7 +595,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const f of fx) {
       if (f.t < 0) continue;
-      if (f.word !== undefined) {          // a loose word that has just been lost fades where it lay
+      if (f.word !== undefined) {          // a word that has just been lost, loose or in a dead string, fades where it lay
         if (textFree > 0) {
           const sp = sprite(f.word, 0), c = Math.cos(f.ang) * z * dpr, s = Math.sin(f.ang) * z * dpr;
           ctx.setTransform(c, s, -s, c, (f.x * z + ox) * dpr, (f.y * z + oy) * dpr);

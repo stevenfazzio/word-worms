@@ -2,7 +2,7 @@
 // what it did from minute 9 on. The server (tank.py) must be running; a run's book and model
 // are the server's.
 //
-//   node experiments/steering/trial.js <name> <lock|free|own|now> <seed> [minutes] ['{"param": value}']
+//   node experiments/steering/trial.js <name> <lock|free|own|shed|now> <seed> [minutes] ['{"param": value}']
 //
 // (Gold, here and in those three tanks' own code, is what is now called carnivory.)
 // lock is the tank as gold left it, with a worm held to what it chased (tank_sim.js at commit
@@ -14,10 +14,12 @@
 // the tank with no smell at all. (Loudness by joints, tried beside it, was a line changed for
 // the trial and is not kept: scent * (words - 1), at 0.19.)
 //
-// now has turnover: it loses a starved worm's capital and, by chance, loose words that last
-// 660 s on average (`looseLife`), and replaces each from the whole book, holding the tank to the
+// now has turnover: by chance it loses loose words and whole dead strings, which last 660 s on
+// average (`looseLife`), and replaces each word from the whole book, holding the tank to the
 // book's share of capitals; with '{"source": 0}', from the words the tank opened with. With
 // '{"looseLife": 0}' it is the tank without turnover, which all the steps before this one were.
+// shed is turnover as it was first kept (483a51b, also read out of git): a starved worm's
+// capital was gone at once and what it led was left, and a dead string was never lost.
 // FROM=60 in the environment measures from minute 60 instead of 9, and every run's file has a
 // `series` of how the tank stood at each fifth minute. (As first built, a newcomer was a capital
 // or not as the draw fell, and the capitals drained or piled up with how long a loose word
@@ -34,8 +36,8 @@
 // (RUNS=cache/steering).
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [,, name, which, seed, minutes = 30, ps] = process.argv;
-const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', own: '00f8e5c', now: '' }, GAP = 1, FROM = +(process.env.FROM || 9);
-if (!(which in AT) || !(+seed >= 0)) { console.error('usage: trial.js <name> <lock|free|own|now> <seed> [minutes] [settings as JSON]'); process.exit(1); }
+const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', own: '00f8e5c', shed: '483a51b', now: '' }, GAP = 1, FROM = +(process.env.FROM || 9);
+if (!(which in AT) || !(+seed >= 0)) { console.error('usage: trial.js <name> <lock|free|own|shed|now> <seed> [minutes] [settings as JSON]'); process.exit(1); }
 const BASE = process.env.TANK || 'http://127.0.0.1:8765', DIR = path.resolve(process.env.RUNS || ROOT + '/cache/steering');
 fs.mkdirSync(DIR, { recursive: true });
 
@@ -223,7 +225,7 @@ function unpack(c) {
     if (Number.isInteger(min)) {
       if (min % 5 === 0) process.stderr.write(`${name} seed ${seed}: minute ${min}\n`);
       rows.push(min);
-      if (min % 5 === 0) series.push({ min, ...stand(), ...Object.fromEntries(['kill', 'death', 'hatch', 'birth', 'lostHead', 'lostLoose', 'arrive', 'arriveCap', 'eat'].map(k => [k, sim.count[k]])) });
+      if (min % 5 === 0) series.push({ min, ...stand(), ...Object.fromEntries(['kill', 'death', 'hatch', 'birth', 'lostHead', 'lostLoose', 'lostDead', 'lostStrings', 'arrive', 'arriveCap', 'eat'].map(k => [k, sim.count[k]])) });
       // each string as the words it is made of then: with turnover a place in the tank is not one word for good
       if (min >= 10 && min % 3 === 1) snaps[min] = [...sim.chains.values()].filter(c => !c.eaten && c.words.length > 1).map(c => ({ alive: c.alive, w: c.words.map(i => sim.type[i]) }));
     }
@@ -265,7 +267,7 @@ function unpack(c) {
     firstLive: 100 * NS.first.live / NS.any.n, firstDead: 100 * NS.first.dead / NS.any.n, firstLoose: 100 * NS.first.loose / NS.any.n,
     liveAt: NS.live.d / NS.live.n, deadAt: NS.dead.d / NS.dead.n, looseAt: NS.loose.d / NS.loose.n, noseSig: NS.sig / NS.looks, looks: NS.looks / N,
     // turnover, a minute: capitals lost with their worm, loose words lost, words arriving and the capitals among them
-    lostHead: d('lostHead'), lostLoose: d('lostLoose'), arrive: d('arrive'), arriveCap: d('arriveCap'),
+    lostHead: d('lostHead'), lostLoose: d('lostLoose'), lostDead: d('lostDead'), lostStrings: d('lostStrings'), arrive: d('arrive'), arriveCap: d('arriveCap'),
     // the tank's capitals, wherever they are; its distinct words; and the words it did not open with: in all, in living worms, and as their heads
     caps: per(T.caps), distinct: per(T.distinct), newWords: per(T.newWords), newInWorms: 100 * T.newInWorms / T.words, newHeads: 100 * T.newHeads / T.worms,
   };

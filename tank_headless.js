@@ -63,7 +63,7 @@ function line(sim, ch) {
         `  going for a living worm ${((c.huntTime - last.huntTime) / Math.max(1, c.hunt - last.hunt)).toFixed(1)}s at a time`);
       if (sim.turnover) {
         const now = tally();
-        console.log(`       turnover: lost ${c.lostHead - last.lostHead} capitals of starved worms and ${c.lostLoose - last.lostLoose} loose words; ${c.arrive - last.arrive} words came, ${c.arriveCap - last.arriveCap} of them capitals.` +
+        console.log(`       turnover: lost ${c.lostLoose - last.lostLoose} loose words and ${c.lostStrings - last.lostStrings} dead strings of ${c.lostDead - last.lostDead} words; ${c.arrive - last.arrive} words came, ${c.arriveCap - last.arriveCap} of them capitals.` +
           `  The tank has ${now.caps} capitals, ${now.kinds} different words, and ${now.fresh} words it did not open with`);
       }
       sim.stateTime.fill(0);

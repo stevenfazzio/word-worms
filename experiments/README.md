@@ -30,7 +30,8 @@ do `settings/` (what each setting does), `intro/` (the opening film) and `gold/`
 gold, which the film and the settings study still run. `steering/trial.js` runs the
 tank with and without the hold that used to keep a worm on what it chased, with and
 without the gold a chasing worm used to take on, with scent as it was, louder by
-length, or none, and with words leaving the tank and others coming from the book; the
+length, or none, with words leaving the tank and others coming from the book, and with
+a starved worm's capital leaving at once, as that turnover was first kept; the
 main README has what came of each, under its rules: *Smell*, *Steering*, *Carnivory*
 (called gold when these were run) and *Turnover*.
 

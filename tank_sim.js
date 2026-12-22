@@ -45,16 +45,17 @@
 //           pulls at the joint before it. Any piece that begins with a capital is a
 //           worm (fragmentation), so a swallowed worm can come loose again. What is
 //           not alive is detritus: loose words and dead strings.
-//   turnover words leave the tank and others come. A starved worm's capital is gone at
-//           once and its body is left; a loose word is lost by chance, after `looseLife`
-//           seconds on average. For each word lost another arrives somewhere in the tank,
-//           drawn from the whole book by how often the book prints it, so in time the tank
-//           holds words it did not open with. The tank is held to the book's share of
-//           capitals: the newcomer is a capital only while the tank is short of them, so
-//           in effect a capital takes the place of a capital and any other word of
-//           another. With `looseLife` 0 there is no turnover, and none either in a tank
-//           that was not given the book's words (`init.book`): no word is ever lost,
-//           and a starved worm lies dead with its capital on.
+//   turnover words leave the tank and others come. Detritus is lost by chance, after
+//           `looseLife` seconds on average: a loose word, or a dead string whole. A
+//           starved worm lies dead with its capital on, so a capital leaves only in a
+//           dead string that is lost. For each word lost another arrives somewhere in
+//           the tank, drawn from the whole book by how often the book prints it, so in
+//           time the tank holds words it did not open with. The tank is held to the
+//           book's share of capitals: the newcomer is a capital only while the tank is
+//           short of them, so in effect a capital takes the place of a capital and any
+//           other word of another. With `looseLife` 0 there is no turnover, and none
+//           either in a tank that was not given the book's words (`init.book`):
+//           nothing is ever lost.
 //
 // No DOM here: the page (tank.html) and the headless runner (tank_headless.js)
 // both drive this file.
@@ -115,7 +116,7 @@
     fearOwn: 0.08,                             // a worm's own predator scent reads about 0.035 x its carnivory at its mouth: this keeps it from fleeing itself
 
     // turnover
-    looseLife: 660,                            // seconds a loose word lasts, on average; 0: no turnover, no word is ever lost and none comes
+    looseLife: 660,                            // seconds a loose word or a dead string lasts, on average; 0: no turnover, nothing is ever lost and nothing comes
     source: 1,                                 // where a new word is drawn from, and whose share of capitals the tank is held to: 1 the whole book, 0 the words the tank opened with
     craveKeep: 4e6,                            // cravings kept in case another worm ends the same way, as numbers: each is one for every word
 
@@ -212,7 +213,7 @@
       this.count = {
         hatch: 0, birth: 0, bite: 0, wbite: 0, eat: 0, kill: 0, part: 0, grab: 0, tear: 0, spit: 0,
         hunt: 0, huntTime: 0, caughtFleeing: 0, flee: 0, decay: 0, snap: 0, death: 0, land: 0,
-        shed: 0, lostHead: 0, lostLoose: 0, arrive: 0, arriveCap: 0,
+        lostLoose: 0, lostDead: 0, lostStrings: 0, arrive: 0, arriveCap: 0,   // lostDead: words that left in dead strings
       };   // hunt: times a worm turned to a living worm it was not already going for; huntTime: seconds spent going for one
       this.stateTime = [0, 0, 0, 0, 0, 0, 0];  // seconds worms spent: -, digesting, searching, tasting, swallowing, caught, going for something in sight
       this.buckets = new Map();
@@ -307,21 +308,26 @@
       ch.target = 0; ch.avoid = null; ch.hatchAt = undefined;
       this.count.death++;
       this.events.push({ type: 'death', x: ch.xs[0], y: ch.ys[0], id: ch.id, n });
-      if (!this.turnover) return;
-      // With turnover its capital is gone, and what it led is left: a dead string, unless that
-      // too begins with a capital.
-      const C = ch.heldBy && this.chains.get(ch.heldBy);
-      if (C && C.hold && C.hold.prey === ch.id) { this.release(C); this.setState(C, SEARCH); }   // a mouth that had it by the head has nothing
-      if (n > 1) this.split(ch, 0, 'shed');
-      this.lose(ch, 'lostHead');
     }
 
-    // A word on its own leaves the tank for good, and another comes in its place, somewhere else:
-    // a capital if the tank is short of capitals and otherwise not, drawn from the source's words
-    // of that kind by how common each is there. A capital that comes wakes, as any lone capital does.
-    lose(ch, why) {
-      const p = this.p, i = ch.words[0], gone = this.type[i], pad = 60;
+    // Detritus leaves the tank for good: a loose word, or a dead string whole, each of its words
+    // as a loose word does.
+    lose(ch) {
+      const n = ch.words.length;
       this.chains.delete(ch.id);
+      if (n === 1) return this.replace(ch.words[0], 'lostLoose', ch.xs[0], ch.ys[0], ch.id, ch.ang);
+      for (let k = 0; k < n; k++) {
+        const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);   // the way the text read at this word
+        this.replace(ch.words[k], 'lostDead', ch.xs[k], ch.ys[k], ch.id, Math.atan2(ch.ys[b] - ch.ys[a], ch.xs[b] - ch.xs[a]));
+      }
+      this.count.lostStrings++;
+    }
+
+    // The word at place i goes, from (x0, y0), and another comes in its place, somewhere else: a
+    // capital if the tank is short of capitals and otherwise not, drawn from the source's words of
+    // that kind by how common each is there. A capital that comes wakes, as any lone capital does.
+    replace(i, why, x0, y0, id, ang) {
+      const p = this.p, gone = this.type[i], pad = 60;
       this.caps -= this.cap[gone];
       const kind = this.caps < this.capsHeld ? 1 : 0, cum = this.cum[kind];
       const r = this.rand() * cum[this.V - 1];
@@ -333,7 +339,7 @@
       const nu = this.newChain([i], [], [x], [y]);
       nu.arrived = this.t;               // for drawing: it was not there a moment ago
       this.count[why]++; this.count.arrive++; if (this.cap[w]) this.count.arriveCap++;
-      this.events.push({ type: why, x: ch.xs[0], y: ch.ys[0], id: ch.id, a: gone, ang: ch.ang });
+      this.events.push({ type: why, x: x0, y: y0, id, a: gone, ang });
       this.events.push({ type: 'arrive', x, y, id: nu.id, a: w });
     }
 
@@ -864,8 +870,7 @@
     }
 
     // The bond after word j gives way. `ch` keeps the words up to j; the rest is a new
-    // string, which is alive if it begins with a capital. why: snap, decay, tear, part, or shed
-    // (a starved worm's capital, about to be lost, from what it led).
+    // string, which is alive if it begins with a capital. why: snap, decay, tear or part.
     split(ch, j, why) {
       const p = this.p;
       if (ch.alive && ch.gut.length) this.flush(ch);
@@ -903,7 +908,7 @@
         if (n === 1) {
           if (ch.alive || ch.heldBy) continue;
           if (!this.isCap(ch.words[0])) {  // a loose word is lost by chance, if words are lost at all
-            if (this.turnover && this.rand() < dt / p.looseLife) this.lose(ch, 'lostLoose');
+            if (this.turnover && this.rand() < dt / p.looseLife) this.lose(ch);
             continue;
           }
           // a capital on its own is an egg
@@ -912,6 +917,7 @@
           continue;
         }
         if (ch.heldBy || (ch.alive && (ch.gut.length || ch.state === TASTE || ch.state === SWALLOW))) continue;
+        if (!ch.alive && this.turnover && this.rand() < dt / p.looseLife) { this.lose(ch); continue; }   // a dead string is lost by the same chance, whole
         const nu = ch.alive ? p.stressNu : p.decayNu, T = ch.alive ? p.stressT : p.decayT;
         for (let j = 0; j < n - 1; j++) {
           const k = ch.alive && this.isCap(ch.words[j + 1]) ? p.stressCap : 1;

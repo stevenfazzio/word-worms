@@ -113,9 +113,10 @@ and with no worm picked. Words can be read from closer in.
   strings and loose words are detritus: a string holds together for a while and
   comes apart at its weakest joint first. A lone capital with a pulsing ring is an
   egg.
-- **Words come and go.** A loose word fades out after a while and another fades in
-  somewhere else, from anywhere in the book. A worm that starves loses its capital
-  and leaves the rest of itself behind, and a new capital arrives as an egg.
+- **Words come and go.** A loose word fades out after a while, or a dead string all
+  at once, and for each word another fades in somewhere else, from anywhere in the
+  book. A capital arrives as an egg. A worm that starves lies where it stopped, a dead
+  string with its capital still on.
 - **Eating.** A worm bites the first word of something, tastes it (the model
   scores the join), and either spits it out or swallows. A swallowed word
   travels down the body as a bulge and is added at the tail. Whole worms are
@@ -387,6 +388,9 @@ against 2.7, as a worm turns away once its prey is no longer the best thing in s
 A few are far longer. Prey that flees nearly as fast as it is chased can stay in sight,
 and about three chases a minute last over 10 s, against fewer than one before, the
 longest in a run about a minute and a half. About half of those still end in a catch.
+The seven other texts were run the next day without the hold and with the two changes
+to scent of the same day, and it goes the same way on all of them (the table is under
+*Turnover*).
 `experiments/steering/trial.js` runs the tank with the hold (`lock`), without it (`free`)
 and as it is now (`now`). It reads chases from outside, as what a worm is swimming at,
 since only the first of those has a state for chasing.
@@ -415,9 +419,10 @@ again. That is fragmentation: with eggs, it is how worms come to be.
 ### 8. Decay
 
 Joints snap at a rate that rises as the bond falls, slowly in the living and faster in
-the dead. A worm that runs out of energy starves: its capital is gone from the tank at
-once, and what it led is left as a dead string. A loose word is lost by chance, lasting
-11 minutes on average (`looseLife` in `tank_sim.js`, 660 seconds).
+the dead. A worm that runs out of energy starves and lies dead, capital and all; if its
+capital comes free of the rest, that is an egg again. Detritus is lost by chance, a
+loose word or a dead string whole, lasting 11 minutes on average (`looseLife` in
+`tank_sim.js`, 660 seconds).
 
 ### 9. Resource generation
 
@@ -429,7 +434,8 @@ words out of the 8,512 the book prints.
 The tank is held to its text's share of capitals. The newcomer is a capital only while
 the tank is short of them, so once it is there a capital takes the place of a capital
 and any other word the place of another. *Frankenstein* is 9.1% capitals, which is 274
-of the tank's 3,018 words; it opens with 290 and is at 274 by the tenth minute.
+of the tank's 3,018 words; it opens with 290 and is down to 274 by about the tenth
+minute, since a capital leaves only in a dead string that is lost.
 
 `tank.py` tables every word of a text for this. The scent channels stay as they were
 fitted, on the tank's own words; every other word is placed in them by how its
@@ -456,7 +462,7 @@ beyond them:
   own carnivory only raises it (rule 5).
 - **The share of capitals is held.** Rule 9 alone would draw every newcomer by how
   often the text prints it. Left to that, the tank's capitals settle wherever losses
-  and arrivals happen to balance, which can be far below the text's share (see
+  and arrivals happen to balance, which need not be near the text's share (see
   *Turnover*).
 - **Living prey goes down more easily than dead** (`acceptLive`), and a capital inside
   a living body pulls loose six times as readily as another joint (`stressCap`).
@@ -468,16 +474,71 @@ beyond them:
 ### Turnover
 
 Rules 8 and 9 together are the tank's turnover. `?turnover=180` in the page's address
-makes a loose word last 180 seconds. `?turnover=0`, or `looseLife` 0, is the tank
-without turnover: no word is ever lost, and a starved worm lies dead with its capital
-on. That is the tank the figures under rules 1 to 7 were measured on.
+makes detritus last 180 seconds. `?turnover=0`, or `looseLife` 0, is the tank without
+turnover: nothing is ever lost. That is the tank the figures under rules 1 to 7 were
+measured on.
+
+Measured on four texts with Pythia, two tanks of an hour each from minute 20, with word
+order over minutes 22 to 58 (`experiments/steering/trial.js` against `tank.py --text`,
+with `FROM=20`). The middle row of each is turnover as it was first kept, described
+below, which is `shed` in `trial.js`:
+
+| | | Worms | Kills a minute | Word order | Worms with three capitals running |
+|---|---|---|---|---|---|
+| *Frankenstein* | No turnover | 147 | 26 | 2.86 | 1.9% |
+| | As first kept | 160 | 35 | 2.93 | 1.9% |
+| | As it is | 149 | 27 | 2.86 | 3.2% |
+| *Moby-Dick* | No turnover | 127 | 23 | 2.65 | 9.5% |
+| | As first kept | 138 | 35 | 2.53 | 13.7% |
+| | As it is | 137 | 27 | 2.64 | 9.1% |
+| *Pride and Prejudice* | No turnover | 124 | 24 | 3.00 | 8.3% |
+| | As first kept | 148 | 38 | 2.91 | 13.1% |
+| | As it is | 140 | 33 | 3.00 | 11.5% |
+| *Tender Buttons* | No turnover | 90 | 8 | 2.71 | 2.1% |
+| | As first kept | 103 | 15 | 2.56 | 4.7% |
+| | As it is | 94 | 9 | 2.69 | 2.7% |
+
+With turnover the tank is much the tank without it, made of other words. Word order is
+the same on all four texts, within 0.02. On *Frankenstein* and *Tender Buttons* worms
+and kills are nearly the same too, and hunts look alike: on *Frankenstein* the median
+chase lasts 1.3 s, the prey is warned in two of three, and 43% end in a kill, with
+turnover or without. *Moby-Dick* and *Pride and Prejudice* have about a tenth more worms
+than without, and a fifth and two-fifths more kills. *Pride and Prejudice* opens below
+its text's share of capitals and gains 19; *Moby-Dick*'s gain is not explained. Worms
+that read like titles, here those of five words or more with three capitals running,
+are about as common as without turnover on *Moby-Dick* and *Tender Buttons*, part of
+the way back on *Pride and Prejudice*, and a little commoner on *Frankenstein*, where they were
+never many.
+
+On *Frankenstein* 180 words arrive a minute: 133 for loose words lost and 47 for the
+words of 15 dead strings. Over minutes 20 to 60 a quarter of the tank's words are ones
+it did not open with, and a fifth of the words in living worms; by the end of the hour
+it has held about 3,560 different words, against the 1,315 it opened with. Capitals
+turn over more slowly, since a capital leaves only in a dead string that is lost: 4.3 a
+minute, about a third of the 12 worms that starve a minute (30 to 42% on the four
+texts). The others are eaten, or come free and hatch again. One head in ten is a word
+the tank did not open with. Fewer dead strings are eaten, 23 a minute against 30
+without turnover, since some are lost first.
+
+One tank's word order differs from another of its kind by about 0.04 (over 29 pairs of
+like tanks), so a difference between two rows of these tables has to reach about 0.08
+to stand by itself. SmolLM2, lives other than 11 minutes, and the four other texts
+have not been run with turnover as it is.
+
+**As it was first kept.** Until 22 December 2026 a starved worm's capital left the tank
+at once and another came somewhere else, what it led was left as a dead string, and a
+dead string was never lost. That tank had more worms and many more kills. On every
+text but *Frankenstein* and the King James Bible it also had lower word order, and more
+worms that read like titles, which is why the rule went. The rest of this section is
+the record of that tank, written as it stood: where it says turnover, or the rule, it
+means that one.
 
 Measured on *Frankenstein* with Pythia over the second hour of two-hour tanks
 (`experiments/steering/trial.js`, with `FROM=60`): four tanks with no turnover, four
 each at 22 and 11 minutes, two at 3 minutes, and two where a loose word never leaves
 (`looseLife` of 1e9), so that only a starved worm's capital is replaced:
 
-| A loose word lasts | No turnover | For ever | 22 minutes | 11 minutes, as built in | 3 minutes |
+| A loose word lasts | No turnover | For ever | 22 minutes | 11 minutes | 3 minutes |
 |---|---|---|---|---|---|
 | Worms alive | 146 | 158 | 159 | 160 | 158 |
 | Kills a minute | 25 | 36 | 37 | 36 | 37 |
@@ -524,7 +585,64 @@ fall also comes with the starved capitals, not with the new words. SmolLM2's tan
 20, 164 at minute 45); it was not run with loose words lasting for ever. A
 tank that opens with fewer capitals than its text's share cannot gain any while no
 other word leaves, so *Leaves of Grass* stays at its opening 369 in the middle row and
-has 399 in the last. The other five texts have not been run with turnover.
+has 399 in the last.
+
+All seven other texts were then run three ways with Pythia: the tank as it was until
+21 December 2026, before the three changes of that day described under *Smell* and
+*Steering*; the tank after them, without turnover; and that tank with turnover. Each
+is two tanks of an hour, measured from minute 20, with word order over minutes 22 to
+58 (`trial.js` against `tank.py --text`, with `FROM=20`: `lock`, then `now` with
+`looseLife` 0 and a cache of cravings as large as that tank's, then what is now `shed`):
+
+| | | Worms | Kills a minute | Word order |
+|---|---|---|---|---|
+| *Moby-Dick* | Until 21 December | 129 | 25 | 2.58 |
+| | Without turnover | 127 | 23 | 2.65 |
+| | With turnover | 138 | 35 | 2.53 |
+| *Pride and Prejudice* | Until 21 December | 132 | 28 | 3.01 |
+| | Without turnover | 124 | 24 | 3.00 |
+| | With turnover | 148 | 38 | 2.91 |
+| *Leaves of Grass* | Until 21 December | 168 | 32 | 2.50 |
+| | Without turnover | 171 | 32 | 2.57 |
+| | With turnover | 188 | 51 | 2.50 |
+| King James Bible | Until 21 December | 151 | 30 | 2.47 |
+| | Without turnover | 148 | 30 | 2.49 |
+| | With turnover | 169 | 42 | 2.53 |
+| *Origin of Species* | Until 21 December | 96 | 13 | 2.87 |
+| | Without turnover | 97 | 13 | 2.91 |
+| | With turnover | 117 | 20 | 2.84 |
+| *Mrs Beeton* | Until 21 December | 77 | 10 | 2.55 |
+| | Without turnover | 80 | 9 | 2.54 |
+| | With turnover | 96 | 19 | 2.51 |
+| *Tender Buttons* | Until 21 December | 92 | 8 | 2.73 |
+| | Without turnover | 90 | 8 | 2.71 |
+| | With turnover | 103 | 15 | 2.56 |
+
+The first two rows of each text are the three changes of 21 December on texts they
+had not been tried on, and they do there what they did on *Frankenstein*. Six texts
+keep their worms within 4% and their kills within 8%; *Pride and Prejudice* loses 6%
+of its worms and 16% of its kills, in both tanks. The median chase lasts 1.1 to 1.3 s
+against 2.4 to 2.7, the prey is warned in 55 to 62% of chases against 66 to 79%, and
+0.9 to 2.2 chases a minute last over 10 s against 0.2 to 0.7. Word order is the same
+or a little higher on every text.
+
+Turnover, the last row against the middle one, adds worms and kills on every text:
+from a tenth more worms on *Moby-Dick* and *Leaves of Grass* to a fifth more on *Pride
+and Prejudice*, *Origin of Species* and *Mrs Beeton*, and from 38% more kills on the
+King James Bible to about twice as many on *Mrs Beeton* and *Tender Buttons*, the two
+quietest tanks. Hunts look as they did without it, with a few more long chases (1.4 to
+3.2 a minute over 10 s). Word order falls on six of the seven, by 0.03 to 0.15, and
+rises by 0.04 on the King James Bible. A difference between two rows has to reach
+about 0.08 to stand by itself. The falls on *Moby-Dick*, *Pride and Prejudice* and
+*Tender Buttons* do. Those on *Leaves of Grass* and *Origin
+of Species* are just short of it, though *Leaves of Grass* fell by twice as much in
+the two tanks of the table before; the fall on *Mrs Beeton* and the rise on the King
+James Bible are within chance. Over the seven texts the fall averages 0.07, and
+an average of seven is good to about 0.03, so turnover lowers word order on these
+texts as a whole and *Frankenstein*'s rise is the exception. Against the tank of
+before 21 December, this one has lower word order on *Tender Buttons* (by 0.17) and
+*Pride and Prejudice* (by 0.11) and is within 0.06 of it on the other five.
+SmolLM2 has not been run on these seven.
 
 What falls is the placing of capitals. Worms with no capital inside them score the
 same with the starving rule as without (2.43 and 2.38 on *Leaves of Grass*, 2.69 and
@@ -536,6 +654,15 @@ worm's opening, and they read like titles: "A Little Tin Little Tin", "O O O Har
 black". On *Frankenstein* with Pythia such worms score as well as any, and a capital
 inside a worm is "I" about half the time, which sits well in the middle of a sentence;
 on *Leaves of Grass* it is "I" a fifth of the time and on *Tender Buttons* never.
+
+The seven texts of the larger table agree as far as they go. Worms that hold capitals
+side by side are the lowest-scoring kind in every one of those tanks, and turnover
+makes them commoner on every text: from 26% of worms to 40% on *Mrs Beeton*, 23% to
+30% on *Pride and Prejudice*, 18% to 25% on *Leaves of Grass*, and by two to four
+points on the other four. That is not the whole of the fall. On *Origin of Species*,
+and on *Tender Buttons* in these tanks, most of it is worms of every kind scoring
+lower. On the King James Bible, where word order did not fall, the capital inside a
+worm is "And" or "I" a quarter of the time.
 
 The rule puts them there. Every meal that begins with a capital was logged over
 minutes 10 to 30 of one tank each, without the rule and with it:
@@ -549,10 +676,10 @@ minutes 10 to 30 of one tank each, without the rule and with it:
 | *Frankenstein* | Without | 32.4 | 5.5 | 8.4 | 12.4 | 17% |
 | | With | 34.3 | 0.5 | 8.2 | 9.8 | 16% |
 
-A starved worm used to lie as a dead string with its capital on. Those were always
-swallowed whole, and mostly by a worm that had just ended a sentence (56% of the time
-on *Leaves of Grass*, 89% on *Tender Buttons*, 63% on *Frankenstein*), so they were the
-best-placed capitals in the tank. The rule takes them away and brings each capital
+Without the rule a starved worm lies as a dead string with its capital on. Those are
+swallowed whole, and mostly by a worm that has just ended a sentence (56% of the time
+on *Leaves of Grass*, 89% on *Tender Buttons*, 63% on *Frankenstein*), so they are the
+best-placed capitals in the tank. The rule took them away and brought each capital
 back alone, to hatch as a worm of one word. On the two books those hatchlings hunt, and
 a kill puts a capital straight after their own: about two-thirds of the added meals
 that land a capital after a capital are theirs. On *Frankenstein* kills take the place
@@ -564,9 +691,10 @@ Grass* that is in worms whose capitals are not side by side, and the further fal
 *Tender Buttons* that comes with the new words, which is in worms with no capital
 inside.
 
-Capitals are held because left to chance they are not. As first built, the newcomer
-was whatever the draw gave, one capital in eleven. Starving takes only capitals, so
-their number then settled wherever losses and arrivals balanced: 265 capitals and 156
+Capitals are held because left to chance they are not. Before they were held, in
+this same tank, the newcomer was whatever the draw gave, one capital in eleven.
+Starving took only capitals, so their number settled wherever losses and arrivals
+balanced: 265 capitals and 156
 worms with a loose word lasting 11 minutes, 156 and 101 at 22 minutes, and that tank
 took an hour and a half to level. The same 11 minutes left SmolLM2's tank, whose worms
 starve faster, with 167 capitals after 45 minutes and still losing them. Drawing those
@@ -608,7 +736,8 @@ From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 | Starved per minute | 5–18 | 13–27 |
 
 One run is a rough guide: over twelve runs Pythia's tank averages about 146 worms and 26
-kills a minute.
+kills a minute. These are of the tank without turnover; with it, two tanks of an hour
+average 149 worms and 27 kills a minute.
 
 From 484 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
 going for the same living worm, through gaps of up to a second: the prey fled in 68%,
