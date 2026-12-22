@@ -478,10 +478,11 @@ makes detritus last 180 seconds. `?turnover=0`, or `looseLife` 0, is the tank wi
 turnover: nothing is ever lost. That is the tank the figures under rules 1 to 7 were
 measured on.
 
-Measured on four texts with Pythia, two tanks of an hour each from minute 20, with word
-order over minutes 22 to 58 (`experiments/steering/trial.js` against `tank.py --text`,
-with `FROM=20`). The middle row of each is turnover as it was first kept, described
-below, which is `shed` in `trial.js`:
+Measured on all eight texts with Pythia, and on *Frankenstein* with SmolLM2, two tanks
+of an hour each from minute 20, with word order over minutes 22 to 58
+(`experiments/steering/trial.js` against `tank.py --text`, with `FROM=20`). The middle
+row of each is turnover as it was first kept, described below, which is `shed` in
+`trial.js`; SmolLM2 was not run that way beside these:
 
 | | | Worms | Kills a minute | Word order | Worms with three capitals running |
 |---|---|---|---|---|---|
@@ -494,36 +495,69 @@ below, which is `shed` in `trial.js`:
 | *Pride and Prejudice* | No turnover | 124 | 24 | 3.00 | 8.3% |
 | | As first kept | 148 | 38 | 2.91 | 13.1% |
 | | As it is | 140 | 33 | 3.00 | 11.5% |
+| *Leaves of Grass* | No turnover | 171 | 32 | 2.57 | 6.4% |
+| | As first kept | 188 | 51 | 2.50 | 13.0% |
+| | As it is | 188 | 41 | 2.49 | 8.6% |
+| King James Bible | No turnover | 148 | 30 | 2.49 | 11.9% |
+| | As first kept | 169 | 42 | 2.53 | 13.1% |
+| | As it is | 162 | 35 | 2.48 | 11.6% |
+| *Origin of Species* | No turnover | 97 | 13 | 2.91 | 8.3% |
+| | As first kept | 117 | 20 | 2.84 | 7.8% |
+| | As it is | 100 | 14 | 2.89 | 8.4% |
+| *Mrs Beeton* | No turnover | 80 | 9 | 2.54 | 9.8% |
+| | As first kept | 96 | 19 | 2.51 | 20.4% |
+| | As it is | 99 | 16 | 2.60 | 11.8% |
 | *Tender Buttons* | No turnover | 90 | 8 | 2.71 | 2.1% |
 | | As first kept | 103 | 15 | 2.56 | 4.7% |
 | | As it is | 94 | 9 | 2.69 | 2.7% |
+| *Frankenstein*, SmolLM2 | No turnover | 126 | 10 | 3.31 | 3.5% |
+| | As it is | 137 | 12 | 3.25 | 5.4% |
 
-With turnover the tank is much the tank without it, made of other words. Word order is
-the same on all four texts, within 0.02. On *Frankenstein* and *Tender Buttons* worms
-and kills are nearly the same too, and hunts look alike: on *Frankenstein* the median
-chase lasts 1.3 s, the prey is warned in two of three, and 43% end in a kill, with
-turnover or without. *Moby-Dick* and *Pride and Prejudice* have about a tenth more worms
-than without, and a fifth and two-fifths more kills. *Pride and Prejudice* opens below
-its text's share of capitals and gains 19; *Moby-Dick*'s gain is not explained. Worms
-that read like titles, here those of five words or more with three capitals running,
-are about as common as without turnover on *Moby-Dick* and *Tender Buttons*, part of
-the way back on *Pride and Prejudice*, and a little commoner on *Frankenstein*, where they were
-never many.
+With turnover the tank is much the tank without it, made of other words. With Pythia,
+word order is within 0.03 of the tank without turnover on six of the eight texts, 0.06
+higher on *Mrs Beeton* and 0.08 lower on *Leaves of Grass*; over the eight it averages
+0.01 lower, where turnover as first kept averaged 0.05 lower. On *Frankenstein*,
+*Tender Buttons* and *Origin of Species* worms are within a twentieth of the tank
+without turnover and kills within one or two a minute, and hunts look alike: on
+*Frankenstein* the median chase lasts 1.3 s, the prey is warned in two of three, and
+43% end in a kill, with turnover or without. The other five have more worms, from 8%
+more on *Moby-Dick* to 24% on *Mrs Beeton*, and more kills, from an eighth more on the
+King James Bible to seven-tenths on *Mrs Beeton*. Three of them open below their
+text's share of capitals and gain some: *Pride and Prejudice* 19, *Mrs Beeton* 25 and
+*Leaves of Grass* 30. *Moby-Dick* and the King James Bible lose capitals, 14 and 18,
+and have more worms all the same, which is not explained.
+
+*Leaves of Grass* is the one text whose word order stays lower with turnover: its two
+tanks score 2.46 and 2.52, against 2.58 and 2.57 without. Its worms that hold capitals
+side by side go from 18% of worms to 23%, as its capitals go from 369 to 399. Whether
+the fall comes with those capitals has not been tested: that would take a tank held at
+the 369 it opens with.
+
+Worms that read like titles, here those of five words or more with three capitals
+running, are about as common as without turnover on *Moby-Dick*, the King James Bible,
+*Origin of Species* and *Tender Buttons*. They are most of the way back on *Leaves of
+Grass* and *Mrs Beeton*, part of the way on *Pride and Prejudice*, and a little
+commoner on *Frankenstein*, where they were never many.
+
+SmolLM2's tank has 9% more worms with turnover and two more kills a minute. Its word
+order is 0.06 lower, which is inside the spread of its own two tanks (3.19 and 3.31,
+against 3.30 and 3.33 without). The tank settles: its worms are level from the tenth
+minute, where with turnover as first kept they were still falling at minute 45.
 
 On *Frankenstein* 180 words arrive a minute: 133 for loose words lost and 47 for the
 words of 15 dead strings. Over minutes 20 to 60 a quarter of the tank's words are ones
 it did not open with, and a fifth of the words in living worms; by the end of the hour
 it has held about 3,560 different words, against the 1,315 it opened with. Capitals
 turn over more slowly, since a capital leaves only in a dead string that is lost: 4.3 a
-minute, about a third of the 12 worms that starve a minute (30 to 42% on the four
-texts). The others are eaten, or come free and hatch again. One head in ten is a word
-the tank did not open with. Fewer dead strings are eaten, 23 a minute against 30
-without turnover, since some are lost first.
+minute, about a third of the 12 worms that starve a minute (30 to 47% on the eight
+texts, 39% with SmolLM2). The others are eaten, or come free and hatch again. One head
+in ten is a word the tank did not open with. Fewer dead strings are eaten, 23 a minute
+against 30 without turnover, since some are lost first.
 
 One tank's word order differs from another of its kind by about 0.04 (over 29 pairs of
 like tanks), so a difference between two rows of these tables has to reach about 0.08
-to stand by itself. SmolLM2, lives other than 11 minutes, and the four other texts
-have not been run with turnover as it is.
+to stand by itself. Lives other than 11 minutes have not been run with turnover as it
+is, and SmolLM2 only on *Frankenstein*.
 
 **As it was first kept.** Until 22 December 2026 a starved worm's capital left the tank
 at once and another came somewhere else, what it led was left as a dead string, and a
@@ -754,6 +788,12 @@ over half the chases were by worms that were not hunters.
   mouths for longer, and old joints are measured again later. With three words
   (`?span=0`) it just kept up. A slower machine will show the same at lower speeds.
   Pythia has been opened on one phone, a Pixel 8, but not timed there.
+  With turnover the page carries every word of the book, not only those the tank opens
+  with. Stepped as fast as it would go for three minutes of tank, it took between 1%
+  and 26% longer with turnover than without: 1% on the King James Bible, 7% on
+  *Moby-Dick*, 12% on *Frankenstein* and 26% on *Mrs Beeton* with Pythia, and 23% on
+  *Frankenstein* with SmolLM2 (one run each, in a tank's first five minutes, on that
+  Mac).
 - **Browsers.** SmolLM2 has been run only in Chromium, on one Mac. Pythia was checked
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
