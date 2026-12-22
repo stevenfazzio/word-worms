@@ -48,7 +48,7 @@ const q = (a, f) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
         if (!m) open.set(ch.id, m = new Map());
         const d = Math.hypot(P.hx - ch.hx, P.hy - ch.hy);
         let c = m.get(P.id);
-        if (!c) m.set(P.id, c = { t0: sim.t, hunter: ch.gold > 0.5, hl: ch.words.length, pl: P.words.length, d0: d, fled: false, grabs: 0, tears: 0, prey: P.id, tChase: 0, seen: sim.t, end: null, dmin: 1e9, fear: 0 });
+        if (!c) m.set(P.id, c = { t0: sim.t, hunter: ch.carnivory > 0.5, hl: ch.words.length, pl: P.words.length, d0: d, fled: false, grabs: 0, tears: 0, prey: P.id, tChase: 0, seen: sim.t, end: null, dmin: 1e9, fear: 0 });
         c.tChase = sim.t - c.t0; c.seen = sim.t;
         if (P.flee > sim.t) c.fled = true;
         c.dmin = Math.min(c.dmin, d); c.fear = Math.max(c.fear, P.fear || 0);
@@ -72,7 +72,7 @@ const q = (a, f) => { if (!a.length) return NaN; const s = [...a].sort((x, y) =>
       console.log(`min ${String(s / perMin).padStart(2)}: worms ${st.worms} hunters ${st.hunters} len ${st.meanLen.toFixed(1)} E ${st.meanE.toFixed(0)} free ${st.free} strings ${st.frags} | hunts${d('hunt')} kills${d('kill')} flee${d('flee')} tear${d('tear')} births${d('birth')} hatch${d('hatch')} deaths${d('death')} snaps${d('snap')}`);
       lastc = Object.assign({}, k);
     }
-    if (s % 30 === 0 && sim.t >= skip * 60) { for (const ch of sim.chains.values()) if (ch.alive) { worms++; if (ch.gold > 0.5) hunters++; if (ch.flee > sim.t) fleeing++; } samples++; }
+    if (s % 30 === 0 && sim.t >= skip * 60) { for (const ch of sim.chains.values()) if (ch.alive) { worms++; if (ch.carnivory > 0.5) hunters++; if (ch.flee > sim.t) fleeing++; } samples++; }
   }
   const mins = minutes - skip;
   console.log(`params ${JSON.stringify(params)}  minutes ${skip}-${minutes}  worms ${(worms / samples).toFixed(0)}  hunters ${(hunters / samples).toFixed(1)}  fleeing at any moment ${(fleeing / samples).toFixed(1)}`);

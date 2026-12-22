@@ -181,13 +181,13 @@
     } catch (e) { console.warn('the rest of the book did not come: this tank has no turnover', e); }
   }
   $('msg').textContent = '';
-  const { Tank, DIGEST, HUNT, TASTE, SWALLOW } = TankSim;
+  const { Tank, DIGEST, SEARCH, TASTE, SWALLOW } = TankSim;
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
   const V = init.vocab.length;
-  // Gold is the only colour, and means one thing: how much a worm wants a capital, which is to say
-  // a living worm (ch.gold, in tank_sim.js). All gold, body and letters, is a finished sentence;
-  // none is a blue-violet, with pale letters; most worms are nearly that. A worm more than half
-  // gold is counted as hunting. Weak joints show in red on a worm being read.
+  // Gold is the only colour, and shows one thing: a worm's carnivory, how much it wants a capital,
+  // which is to say a living worm (ch.carnivory, in tank_sim.js). All gold, body and letters, is a
+  // finished sentence; none is a blue-violet, with pale letters; most worms are nearly that. A worm
+  // more than half carnivorous is counted as a hunter. Weak joints show in red on a worm being read.
   const GOLD = [247, 181, 41], PLAIN = [128, 112, 194], DEAD = '#66727e';
   const PALE = '#f6f2e8', GILT = '#ffe096', DIM = '#8792a0', LOOSE = '#9aa9b5', SPLASH = '#dfe6ea', EMBER = '#ff8460';
   const NEAR = 0.36, NEAR_GOLD = 0.46;         // how much of a body is left close up, where its words are read
@@ -294,12 +294,12 @@
 
   // What the worm the camera is with would go for lights up: every first word that passes the test
   // the worm itself makes at close range (sniff, in tank_sim.js), how it smells to this worm
-  // against how hungry the worm is. It can only tell words apart within reach of its mouth, where
+  // against how hungry the worm is. It can only tell words apart within sight of its mouth, where
   // a ring is drawn: inside it a word is lit as the worm weighs it, nearness and all; outside, only
   // faintly, as one it would take if it came by. A word it has just refused stays in sight, unlit,
   // until it may try it again.
-  const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, gold: 0 };
-  const FAR = 0.3;                         // how much of its light a wanted word out of reach has
+  const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, carnivory: 0 };
+  const FAR = 0.3;                         // how much of its light a wanted word out of sight has
   function wishing(real) {
     const ch = followed(), ok = ch && ch.alive && ch.crave && !ch.gut.length && !ch.heldBy, key = ok ? ch.id + ' ' + ch.craveKey : '';
     if (key !== wish.key) {                // let the old wish fade before the new one shows
@@ -311,7 +311,7 @@
     wish.on = Math.min(1, wish.on + real / 0.5);
     wish.x = ch.crave.x;
     wish.lim = lerp(P.biteStarve, P.biteSated, clamp(ch.E / P.eRef, 0, 1));
-    wish.gold = ch.gold;
+    wish.carnivory = ch.carnivory;
   }
   function refused(ch) {                   // tried by that worm and let go, not long since (a dead worm keeps no list)
     const until = wish.on && wish.ch.avoid ? wish.ch.avoid.get(ch.id) : undefined;
@@ -321,7 +321,7 @@
     if (!wish.on || ch.id === wish.id || ch.eaten || (ch.heldBy && ch.heldBy !== wish.id)) return 0;
     if (refused(ch)) return 0;
     const s = wish.x[sim.type[ch.words[0]]] - wish.lim, me = wish.ch;
-    const d = me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.nearR;   // what it is going for stays lit
+    const d = me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.sight;   // what it is going for stays lit
     const near = 1 - smooth(1, 1.06, d);
     return wish.on * lerp(FAR * smooth(-0.15, 0.1, s), smooth(-0.15, 0.1, s - 0.5 * Math.min(d, 1)), near);
   }
@@ -382,7 +382,7 @@
       else if (e.type === 'gulp') ring(e, { life: 0.35, r0: 5, r1: 16, col });
       else if (e.type === 'land') ring(e, { life: 0.5, r0: 3, r1: 20, col, w: 1.4 });
       else if (e.type === 'kill') {
-        ring(e, { life: 1.3, r0: 8, r1: 80, col: who && who.gold > 0.5 ? GOLD_CSS : SPLASH, w: 2.2 });
+        ring(e, { life: 1.3, r0: 8, r1: 80, col: who && who.carnivory > 0.5 ? GOLD_CSS : SPLASH, w: 2.2 });
         ring(e, { t: -0.18, life: 1.2, r0: 8, r1: 54, col: '#ffffff', w: 1 });
       } else if (e.type === 'spit') ring(e, { life: 0.5, r1: 18, col: '#8b98a3', w: 1 });
       else if (e.type === 'flee') ring(e, { life: 0.45, r0: 10, r1: 34, col: SPLASH, w: 1 });
@@ -393,14 +393,14 @@
       else if (e.type === 'lostLoose') fx.push({ x: e.x, y: e.y, t: 0, life: COME, word: e.a, ang: e.ang });
     }
     sim.events.length = 0;
-    for (const ch of sim.chains.values()) {  // when each worm's gold last changed, and from what
-      const g = ch.alive ? ch.gold : 0;
+    for (const ch of sim.chains.values()) {  // when each worm's carnivory last changed, and from what
+      const g = ch.alive ? ch.carnivory : 0;
       if (ch.shown === undefined) { ch.shown = ch.was = g; ch.since = -9; }
       else if (ch.shown !== g) { ch.was = ch.shown; ch.shown = g; ch.since = sim.t; }
     }
   }
-  function gilt(ch, k, n) {                // its gold; a change spreads up the body from the tail
-    if (ch.shown === undefined) return ch.gold;   // not seen before
+  function gilt(ch, k, n) {                // how gold to draw it: its carnivory; a change spreads up the body from the tail
+    if (ch.shown === undefined) return ch.carnivory;   // not seen before
     return lerp(ch.was, ch.shown, clamp((sim.t - ch.since) / 0.3 - (n - 1 - k) * 0.3, 0, 1));
   }
 
@@ -428,8 +428,8 @@
     }
   }
 
-  // The water made visible (T hides it): a gold haze where worms have been wanting capitals, which
-  // is what worms less gold than it flee.
+  // The water made visible (T hides it): predator scent, a gold haze where worms have been wanting
+  // capitals, which is what worms less carnivorous than it flee.
   const dyeCv = document.createElement('canvas');
   dyeCv.width = sim.gw; dyeCv.height = sim.gh;
   const dctx = dyeCv.getContext('2d'), dimg = dctx.createImageData(sim.gw, sim.gh);
@@ -438,7 +438,7 @@
   const HAZE = 0.8;                            // how strong the haze is drawn
   function paintDye() {
     const F = sim.F, C = sim.C, D = sim.D, px = dimg.data, n = sim.gw * sim.gh;
-    const WANT = 0.05 / Math.max(1e-4, P.fearAvg * sim.goldMean);   // just visible where a violet worm would just take fright
+    const WANT = 0.05 / Math.max(1e-4, P.fearAvg * sim.predatorMean);   // just visible where a violet worm would just take fright
     for (let i = 0, o = D, q = 3; i < n; i++, o += C, q += 4) {
       const want = F[o];
       px[q] = want * WANT < 0.004 ? 0 : 185 * (1 - Math.exp(-want * WANT * 2.4));
@@ -451,7 +451,7 @@
   // every place in the tank. The worm has no such map. It smells at two places just ahead of its
   // mouth, to left and right (noseOff), and turns to the stronger side: so it climbs the light it is
   // in, and the light elsewhere shows where that would lead. Where the number is above nothing, the
-  // water smells more of what the worm wants than the average word would: to a gold worm that is
+  // water smells more of what the worm wants than the average word would: to a carnivorous worm that is
   // round other worms' heads, their own among them, which is how they close on one from afar. If much
   // of the tank smells good to it, the light runs from its middling water (lo) to its best (hi). To
   // a violet one it lights round whatever comes nearest to its taste, worm, dead string or loose word,
@@ -513,7 +513,7 @@
     // the glass
     ctx.strokeStyle = 'rgba(120,150,175,.22)'; ctx.lineWidth = 1;
     ctx.strokeRect(ox, oy, P.W * z, P.H * z);
-    // The water: the gold worms leave in it, always; and over that, with a worm, how it smells to that
+    // The water: the predator scent worms leave in it, in gold, always; and over that, with a worm, how its food scent smells to that
     // worm. The two are light, not paint: they are added together small, a cell to a dot, and the part
     // in view is then spread over the screen once.
     if (showWater) {
@@ -533,13 +533,13 @@
         ctx.globalCompositeOperation = 'source-over';
       }
     }
-    if (wish.on > 0 && wish.ch.alive && wish.ch.words.length) {   // its reach: how far from its mouth it can tell one thing from another (smell is not bounded by it)
+    if (wish.on > 0 && wish.ch.alive && wish.ch.words.length) {   // its sight: how far from its mouth it can tell one thing from another (smell is not bounded by it)
       const me = wish.ch;
       pose(me, alpha);
       const half = widths[sim.type[me.words[0]]] / 2;
-      ctx.globalAlpha = 0.34 * wish.on; ctx.strokeStyle = wish.gold > 0.5 ? GILT : PALE; ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.34 * wish.on; ctx.strokeStyle = wish.carnivory > 0.5 ? GILT : PALE; ctx.lineWidth = 1;
       ctx.setLineDash([2, 6]);
-      ctx.beginPath(); ctx.arc((X[0] - Math.cos(A[0]) * half) * z + ox, (Y[0] - Math.sin(A[0]) * half) * z + oy, P.nearR * z, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc((X[0] - Math.cos(A[0]) * half) * z + ox, (Y[0] - Math.sin(A[0]) * half) * z + oy, P.sight * z, 0, TAU); ctx.stroke();
       ctx.setLineDash([]);
     }
     const vx0 = -ox / z - 90, vx1 = (W - ox) / z + 90, vy0 = -oy / z - 90, vy1 = (H - oy) / z + 90;
@@ -553,7 +553,7 @@
     const textFree = smooth(0.5, 0.8, z), textBody = smooth(0.34, 0.58, z);
     const tubeW = Math.max(2.4, BASE * 1.22 * z), fol = followed();
     const live = [], chain = (ch, edge) => drawChain(ch, alpha, z, ox, oy, vx0, vx1, vy0, vy1, textBody, tubeW, ch.alive, fol, edge);
-    // dead matter first: loose words, eggs, strings
+    // detritus first, and eggs: loose words, dead strings
     for (const ch of sim.chains.values()) {
       const n = ch.words.length;
       if (ch.alive) { live.push(ch); continue; }
@@ -577,7 +577,7 @@
           ctx.setTransform(c, s, -s, c, sx * dpr, sy * dpr);
           ctx.globalAlpha = come * textFree * (egg || ch.heldBy || ch === hover ? 0.95 : refused(ch) ? lerp(0.6, 0.74, wish.on) : lerp(lerp(0.6, 0.32, wish.on), 1, want));
           ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
-          if (egg && !ch.heldBy) {         // a capital on its own is about to wake
+          if (egg && !ch.heldBy) {         // a capital on its own is an egg, about to hatch
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.globalAlpha = come * textFree * (0.25 + 0.2 * Math.sin(now * 3 + ch.id));
             ctx.strokeStyle = PALE; ctx.lineWidth = 1;
@@ -724,7 +724,7 @@
       ctx.fillStyle = '#fffaf0';
       ctx.globalAlpha = 0.55 + 0.45 * ef;
       ctx.beginPath(); ctx.arc(mx, my, Math.max(1.5, 3 * z), 0, TAU); ctx.fill();
-      const st = ch.state, going = st === HUNT && ch.target;   // swimming at something in reach
+      const st = ch.state, going = st === SEARCH && ch.target;   // swimming at something in sight
       if (st === TASTE || going || st === SWALLOW) {
         ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1;
         ctx.globalAlpha = going ? 0.3 : 0.75;
@@ -763,10 +763,10 @@
   function doing(ch) {
     if (ch.heldBy) return 'caught';
     if (ch.stun > sim.t) return 'grabbed';
-    const hunter = ch.gold > 0.5;
+    const hunter = ch.carnivory > 0.5;
     if (ch.flee > sim.t && ch.state !== TASTE && ch.state !== SWALLOW) return 'fleeing';
     if (ch.state === DIGEST) return 'digesting';
-    if (ch.state === HUNT) {
+    if (ch.state === SEARCH) {
       const t = ch.target && sim.chains.get(ch.target);
       if (t) return t.alive ? `<span class="${hunter ? 'gold' : ''}">chasing a worm</span>` : 'going for a word';
       return hunter ? '<span class="gold">hunting</span>' : 'foraging';
@@ -776,11 +776,11 @@
   function describe(ch) {
     const n = ch.words.length;
     if (!ch.alive) return ch.eaten ? 'being swallowed' : n > 1 ? (ch.corpse ? `a starved worm · ${n} words, coming apart` : `a dead string · ${n} words, coming apart`)
-      : isCap(ch.words[0]) ? 'a capital on its own: about to wake' : 'a loose word';
+      : isCap(ch.words[0]) ? 'an egg: about to hatch' : 'a loose word';
     const bars = Math.round(clamp(ch.E / P.eRef, 0, 1) * 5);
     let weak = 0;                          // the red dots in its sentence, and the red joints on its body
     for (const b of ch.bonds) if (b < sim.theta) weak++;
-    return `${doing(ch)} · ${Math.round(ch.gold * 100)}% gold · ${n} word${n > 1 ? 's' : ''} · fed ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}` +
+    return `${doing(ch)} · ${Math.round(ch.carnivory * 100)}% carnivorous · ${n} word${n > 1 ? 's' : ''} · fed ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}` +
       (weak ? ` · <span class="weak">${weak} weak joint${weak > 1 ? 's' : ''}</span>` : '');
   }
   const shown = {};
@@ -794,7 +794,7 @@
   }
 
   // What is under a point on the screen: the nearest living worm within reach (in pixels,
-  // from the line its words lie on), or failing that, if asked, the nearest dead matter.
+  // from the line its words lie on), or failing that, if asked, the nearest detritus.
   function pick(sx, sy, reach, dead) {
     const [wx, wy] = toWorld(sx, sy), r = Math.max(reach / cam.z, BASE * 0.61 + 4 / cam.z);
     let best = null, bd = r;
@@ -814,7 +814,7 @@
   const REACH = 14, REACH_TOUCH = 26;
   const mouse = { x: 0, y: 0, t: -1e9, over: false };
   // Asked afresh every frame, as the worms move even when the mouse does not. While the camera
-  // is with a worm the whole tank slides under the mouse, so dead matter does not count, and a
+  // is with a worm the whole tank slides under the mouse, so detritus does not count, and a
   // mouse at rest takes up no new worm.
   function underMouse() {
     if (!mouse.over || down.size) return null;
@@ -906,7 +906,7 @@
     hideHint();
   }
   const living = (test) => [...sim.chains.values()].filter((ch) => ch.alive && test(ch));
-  $('go-hunters').addEventListener('click', (e) => { e.currentTarget.blur(); goTo(living((ch) => ch.gold > 0.5)); });
+  $('go-hunters').addEventListener('click', (e) => { e.currentTarget.blur(); goTo(living((ch) => ch.carnivory > 0.5)); });
   $('go-longest').addEventListener('click', (e) => {
     e.currentTarget.blur();
     const most = sim.stats().longest;
@@ -928,7 +928,7 @@
       const n = ch.words.length;
       if (!ch.alive && n < 3) continue;
       mc.globalAlpha = ch.alive ? 0.95 : 0.35;
-      mc.fillStyle = ch.alive ? mix(ch.gold) : '#5b6874';
+      mc.fillStyle = ch.alive ? mix(ch.carnivory) : '#5b6874';
       const s = ch.alive ? 2 + Math.min(5, n * 0.3) : 2;
       mc.fillRect(ch.xs[0] * kx - s / 2, ch.ys[0] * ky - s / 2, s, s);
     }

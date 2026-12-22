@@ -4,6 +4,7 @@
 //
 //   node experiments/steering/trial.js <name> <lock|free|own|now> <seed> [minutes] ['{"param": value}']
 //
+// (Gold, here and in those three tanks' own code, is what is now called carnivory.)
 // lock is the tank as gold left it, with a worm held to what it chased (tank_sim.js at commit
 // 0044d2d). free is that tank without the hold, where a worm going for a living one still
 // turned all gold (57d559e). own is that one with a chasing worm keeping its own gold, where
@@ -48,8 +49,9 @@ function simFile() {
   }
   return f;
 }
-const M = require(simFile()), { Tank, HUNT, TASTE, SWALLOW } = M;
-const GOING = M.CHASE === undefined ? HUNT : M.CHASE;   // the state in which a worm swims at something
+const M = require(simFile()), { Tank, TASTE, SWALLOW } = M;
+const SEARCH = M.SEARCH === undefined ? M.HUNT : M.SEARCH;   // the searching state, which the tanks before the renaming call HUNT
+const GOING = M.CHASE === undefined ? SEARCH : M.CHASE;   // the state in which a worm swims at something
 
 async function pump(sim) {
   const rq = sim.takeRequests(); if (!rq.length) return;
@@ -71,9 +73,9 @@ function unpack(c) {
   const dt = sim.p.dt, perMin = Math.round(60 / dt), perSec = Math.round(1 / dt);
   const FIT = init.fit || init.vocab.length;   // the words the tank opens with come first; any after them it can only be sent
 
-  // how likely a worm's next word is to be a capital, worked out here so that both tanks are read alike
+  // a worm's carnivory, how likely its next word is to be a capital, worked out here so that every tank is read alike
   const memo = new Map();
-  const gold = (ch) => {
+  const carnivory = (ch) => {
     const cr = ch.crave; if (!cr) return 0;
     let g = memo.get(cr);
     if (g === undefined) {
@@ -85,7 +87,7 @@ function unpack(c) {
   };
   const goingFor = (ch) => (ch.target && ch.state === GOING ? ch.target : 0);
 
-  // The nose. Once a second, for each worm that is following it (searching, with nothing in reach
+  // The nose. Once a second, for each worm that is following it (searching, with nothing in sight
   // that it is going for): which side smells better to it, and on which side is the nearest head,
   // dead string and loose word that it would go for, within NOSE px. The same reading for every tank.
   const NOSE = 350, wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -153,13 +155,13 @@ function unpack(c) {
       if (e.type === 'arrive') ever[e.a] = 1;
       if (e.type === 'bite' && e.live) {          // the chase of what it has just bitten ends here, caught
         const H = sim.chains.get(e.id), prey = H && H.hold ? H.hold.prey : 0, key = e.id + ':' + prey;
-        const r = open.get(key) || { w: e.id, p: prey, t0: sim.t, last: sim.t, on: 0, g: H ? gold(H) : 0, d0: 0, far: 0, fled: 0, pieces: 1, shared: 0, late };
+        const r = open.get(key) || { w: e.id, p: prey, t0: sim.t, last: sim.t, on: 0, g: H ? carnivory(H) : 0, d0: 0, far: 0, fled: 0, pieces: 1, shared: 0, late };
         r.caught = true; close(key, r); bitten.set(e.id, r);
       } else if (e.type === 'kill' || (e.type === 'spit' && e.live)) {
         const r = bitten.get(e.id); if (r) { r.end = e.type; bitten.delete(e.id); }
       }
       if (!late) continue;
-      if (e.type === 'kill') { K.kills++; K.killWords += e.took; K.killOf += e.of; const H = sim.chains.get(e.id); if (H && gold(H) < 0.1) K.killsLow++; }
+      if (e.type === 'kill') { K.kills++; K.killWords += e.took; K.killOf += e.of; const H = sim.chains.get(e.id); if (H && carnivory(H) < 0.1) K.killsLow++; }
       else if (e.type === 'eat') { K.eats++; if (e.of > 1) { K.eatDead++; K.deadWords += e.took; } else K.eatLoose++; }
       else if (e.type === 'spit') { K.spits++; if (e.live) K.spitsLive++; }
       else if (e.type === 'tear' && e.prey !== undefined) K.tears++;   // the tank tells of a tear twice, once for each worm
@@ -170,7 +172,7 @@ function unpack(c) {
     for (const W of sim.chains.values()) {
       if (!W.alive) continue;
       if (late) go.wormTime += dt;
-      if (late && (s + W.id) % perSec === 0 && W.state === HUNT && W.crave && !W.heldBy && !goingFor(W) && !(W.flee > sim.t) && !(W.stun > sim.t)) nose(W);
+      if (late && (s + W.id) % perSec === 0 && W.state === SEARCH && W.crave && !W.heldBy && !goingFor(W) && !(W.flee > sim.t) && !(W.stun > sim.t)) nose(W);
       const id = W.heldBy ? 0 : goingFor(W), P = id ? sim.chains.get(id) : null;
       if (!P) continue;
       const was = lastWent.get(W.id);             // went for one thing, and within a second for another instead
@@ -182,7 +184,7 @@ function unpack(c) {
     for (const [W, P] of pairs) {
       const key = W.id + ':' + P.id, d = Math.hypot(P.hx - W.hx, P.hy - W.hy);
       let r = open.get(key);
-      if (!r) { r = { w: W.id, p: P.id, t0: sim.t, last: sim.t, on: 0, g: gold(W), d0: d, far: d, fled: 0, pieces: 1, shared: 0, late, pl: P.words.length }; open.set(key, r); }
+      if (!r) { r = { w: W.id, p: P.id, t0: sim.t, last: sim.t, on: 0, g: carnivory(W), d0: d, far: d, fled: 0, pieces: 1, shared: 0, late, pl: P.words.length }; open.set(key, r); }
       else if (sim.t - r.last > 1.5 * dt) r.pieces++;
       r.last = sim.t; r.on += dt; r.left = '';
       if (d > r.far) r.far = d;
@@ -197,12 +199,12 @@ function unpack(c) {
 
     if (s % 12 === 0) await pump(sim);
     if (late && s % 60 === 0) {
-      T.n++; T.gm += sim.goldMean || 0;
+      T.n++; T.gm += sim.predatorMean || sim.goldMean || 0;   // the tanks before the renaming call it goldMean
       const now = stand();
       for (const k of ['caps', 'newWords', 'newInWorms', 'newHeads', 'distinct']) T[k] += now[k];
       for (const ch of sim.chains.values()) {
         // where the capitals are that are not a living worm's head: inside a living worm (or its gut), in a
-        // dead string or a meal going down, or on their own and about to wake
+        // dead string or a meal going down, or on their own as eggs, about to hatch
         const caps = ch.words.reduce((n, w) => n + (sim.isCap(w) ? 1 : 0), 0);
         if (!ch.alive) {
           if (ch.words.length === 1 && !ch.eaten) T.capEgg += caps; else T.capDead += caps;
@@ -210,7 +212,7 @@ function unpack(c) {
           continue;
         }
         T.capIn += caps - 1; for (const it of ch.gut) if (sim.isCap(it.w)) T.capGut++;
-        const g = gold(ch), b = g < 0.1 ? 0 : g < 0.5 ? 1 : 2;
+        const g = carnivory(ch), b = g < 0.1 ? 0 : g < 0.5 ? 1 : 2;
         const f = ch.flee > sim.t && !ch.heldBy && ch.state !== TASTE && ch.state !== SWALLOW ? 1 : 0;
         T.worms++; T.words += ch.words.length; T.E += ch.E;
         if (g >= 0.5) T.hunters++; else if (g >= 0.1) T.mid++;
@@ -235,10 +237,10 @@ function unpack(c) {
   const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
   const wormMin = go.wormTime / 60;
   const o = {
-    name, seed: +seed, worms: per(T.worms), len: T.words / T.worms, gold50: per(T.hunters), gold10_50: per(T.mid),
+    name, seed: +seed, worms: per(T.worms), len: T.words / T.worms, carnivory50: per(T.hunters), carnivory10_50: per(T.mid),
     kills: K.kills / N, killsLow: K.killsLow / N, spitsLive: K.spitsLive / N, tears: K.tears / N, eats: K.eats / N, starved: d('death'),
     flees: d('flee'), fleePct: 100 * T.flee / T.worms, fleeLow: 100 * fleeG[0] / nG[0], fleeMid: 100 * fleeG[1] / nG[1], fleeHi: 100 * fleeG[2] / nG[2],
-    loose: per(T.loose), dead: per(T.dead), E: T.E / T.worms, goldMean: 1000 * per(T.gm),
+    loose: per(T.loose), dead: per(T.dead), E: T.E / T.worms, predatorMean: 1000 * per(T.gm),
     capIn: per(T.capIn), capGut: per(T.capGut), capDead: per(T.capDead), capEgg: per(T.capEgg),
     births: d('birth'), hatches: d('hatch'), snaps: d('snap'), decays: d('decay'), parts: d('part'), grabs: d('grab'), bitesLive: d('wbite'), bites: d('bite'),
     // chases of living worms, read from outside
@@ -268,7 +270,7 @@ function unpack(c) {
     caps: per(T.caps), distinct: per(T.distinct), newWords: per(T.newWords), newInWorms: 100 * T.newInWorms / T.words, newHeads: 100 * T.newHeads / T.worms,
   };
   if (sim.stateTime.length === 7) { const dS = sim.stateTime.map((v, i) => v - st0[i]), all = dS.reduce((a, b) => a + b, 0); Object.assign(o, { searching: 100 * dS[2] / all, going: 100 * dS[6] / all, digesting: 100 * dS[1] / all }); }
-  for (const [tag, set] of [['pale', chases.filter(r => r.g < 0.5)], ['gold', chases.filter(r => r.g >= 0.5)]])
+  for (const [tag, set] of [['other', chases.filter(r => r.g < 0.5)], ['hunter', chases.filter(r => r.g >= 0.5)]])   // chases by hunters, worms over half carnivorous, and by the others
     Object.assign(o, { [tag + 'Chases']: set.length / N, [tag + 'Med']: at(set, 'dur', 0.5), [tag + 'Fled']: pc(set, r => r.fled), [tag + 'Caught']: pc(set, r => r.caught), [tag + 'Killed']: pc(set, r => r.end === 'kill'), [tag + 'Kills']: set.filter(r => r.end === 'kill').length / N, [tag + 'Scared']: pc(set, r => !r.caught && r.left === 'fright') });
   for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);
   // `type` is each word as itself: the snapshots already hold words, not places in the tank

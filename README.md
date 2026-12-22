@@ -31,7 +31,7 @@ Then open <http://127.0.0.1:8765>.
   bond scales, builds the tank's word tables and makes the copies of the models
   that the page runs. With the models already downloaded, that took about four
   minutes. Later starts reuse `cache/`.
-- The tank draws on every word of its text (*Turnover*, below), and the words it does
+- The tank draws on every word of its text (rule 9, below), and the words it does
   not open with are tabled when first asked for: by a page, by a measuring script or by
   `--site`. Pythia took 13 seconds for *Frankenstein* and three minutes for all eight
   texts; SmolLM2 about two minutes for *Frankenstein*, ten for the *King James Bible*
@@ -96,8 +96,8 @@ touch site/.nojekyll && export GIT_INDEX_FILE="$(mktemp -u)" && git --work-tree=
 ## What you are looking at
 
 A first visit opens on a short film, about a minute long, laid over the tank
-while the model loads. It follows one worm: a forager that finishes its
-sentence, turns hunter, makes a catch and is a forager again. **Skip intro** or
+while the model loads. It follows one worm, which finishes its sentence, turns
+hunter, makes a catch and goes back to foraging. **Skip intro** or
 `Esc` leaves it, the left and right arrows go from scene to scene, and **Replay
 intro**, under the title, brings it back. Once seen out or skipped it does not
 play again in that browser; `?intro=1` in the address asks for it and
@@ -110,8 +110,9 @@ and with no worm picked. Words can be read from closer in.
 - **A worm's head is its first word.** The mouth and nose are there, so a worm
   swimming to the right reads upside down.
 - **Capitals are alive.** Anything that starts with a capital swims. Lowercase
-  strings are dead matter: they hold together for a while and come apart at
-  their weakest joint first. A lone capital with a pulsing ring is an egg.
+  strings and loose words are detritus: a string holds together for a while and
+  comes apart at its weakest joint first. A lone capital with a pulsing ring is an
+  egg.
 - **Words come and go.** A loose word fades out after a while and another fades in
   somewhere else, from anywhere in the book. A worm that starves loses its capital
   and leaves the rest of itself behind, and a new capital arrives as an egg.
@@ -119,16 +120,16 @@ and with no worm picked. Words can be read from closer in.
   scores the join), and either spits it out or swallows. A swallowed word
   travels down the body as a bulge and is added at the tail. Whole worms are
   swallowed head first, a word at a time.
-- **Colour.** There is one: gold, and it is how much a worm wants a capital
-  next, which is to say another worm, as every living head is a capital. A
-  worm whose sentence is finished is all gold, letters and all. Most worms
+- **Colour.** There is one: gold, and it shows a worm's carnivory, which is how
+  much it wants a capital next: another worm, as every living head is a capital.
+  A worm whose sentence is finished is all gold, letters and all. Most worms
   hardly want a capital at all and are blue-violet, with pale letters; a few
-  lie between. Gold is what a worm's own words want and nothing else, so a pale
-  worm stays pale while it chases another. One more than half gold is counted
-  as a hunter, and said to be hunting rather than foraging. A followed worm's
-  line says how gold it is.
+  lie between. Carnivory is what a worm's own words want and nothing else, so a
+  pale worm stays pale while it chases another. One more than half carnivorous
+  is counted as a hunter, and said to be hunting rather than foraging. A followed
+  worm's line says how carnivorous it is.
 - **What a followed worm senses.** A dotted ring round its mouth is its
-  reach: inside it the worm can tell one word from another (smell is another
+  sight: inside it the worm can tell one word from another (smell is another
   sense, and has no ring: see Water). There, the first words it would go for
   light up, and the other loose words dim. For a gold worm those are the
   heads of other worms. Beyond the ring such a word shows only faintly: the worm
@@ -138,23 +139,23 @@ and with no worm picked. Words can be read from closer in.
   followed, or under the mouse, a joint below the weak line is ember-coloured,
   as is the dot at that place in its sentence at the bottom of the screen; the
   line under the sentence says how many there are.
-- **Water.** A gold haze is the gold that worms leak while they search, each
-  as much as it is gold, so it gathers round the gold ones. A worm flees water much golder
-  than usual: a pale one doubles back and runs, a gold one hardly minds. The haze
-  is drawn against the tank's average, so it shows faintly where a pale worm
-  would just take fright. With
-  a worm followed there is a violet light as well:
-  how good the water would smell to that worm, all over the tank. The worm has
+- **Water.** A gold haze is predator scent: what worms leak while they search,
+  each as much as it is carnivorous, so it gathers round the gold ones. A worm
+  flees water that smells much more of predators than usual: a pale one doubles
+  back and runs, a gold one hardly minds. The haze is drawn against the tank's
+  average, so it shows faintly where a pale worm would just take fright. With a
+  worm followed there is a violet light as well: how good the water's food scent
+  would be to that worm, all over the tank. The worm has
   no such map. It smells only just ahead of its mouth, to left and right, and
   turns to the stronger side, so it climbs whatever light it is in. Every string
-  gives off the scent of its first word, and the longer it is the louder, so a
-  loose word gives off the least. To a gold worm the light is mostly round other
-  worms, and round its own head: where it is brightest there is something in reach
+  gives off the food scent of its first word, and the longer it is the louder, so
+  a loose word gives off the least. To a gold worm the light is mostly round other
+  worms, and round its own head: where it is brightest there is something in sight
   that it would go for about half the time. To a violet one it is a hint and no
   more: one time in five, against one in twelve anywhere in the tank.
 - **Catching.** A catch at the head is tasted, then swallowed whole or spat
-  out. A grab from behind tears the prey's tail off at its weakest joint, or
-  makes it stumble if nothing gives.
+  out. A grab from behind tears the prey's tail off at its weakest joint
+  (autotomy), or makes it stumble if nothing gives.
 
 ### Controls
 
@@ -188,6 +189,8 @@ the answer arrives. `tank.py` only prepares what the two start from.
 - **crave**: given a worm's words, how much more than usual the model
   expects each word of the text to come next. The worm steers by this.
 - **taste**: the bond between a worm's words and a meal's first words.
+
+### The language model
 
 **The bond.** For the words to the left of a joint, as many as the worm has there,
 and up to three to its right,
@@ -274,15 +277,45 @@ tank as it was then, kept as `experiments/old_tank/tank_sim.js`. An earlier
 trial of five words on both sides, without the correction, had about 30% fewer worms
 and joins that read no better.
 
-**Sensing.** Scent and gold are two fields on a grid that spread and fade.
-A worm reads only what reaches its nose and climbs the gradient; within 150 px
-it can tell individual words apart. Nothing knows where anything is. Every string
-leaks the scent of its first word, living or dead, in proportion to its length
-(`scent`). Scent counts against the tank's average word, so that water smells good
-only of what stands out. Smell is a weak guide even so: a searching worm's nose
-points at the nearest thing it wants a little more often than not, 60% of the time
-for a living head, 56% for a dead string and 51% for a loose word. It used to do no
-better than a coin toss. [How that was found and mended](experiments/settings/smell.md).
+### The rules
+
+The tank runs by nine rules, given here as they are built. The figures under rules 1
+to 7 were measured on the tank without turnover, which is rules 8 and 9 together; what
+turnover changed is measured at the end.
+
+### 1. Matter
+
+Everything is a string of words, exactly as printed. A string that begins with a
+capital is alive: a worm, whose head is its first word. A single word is a string of
+one: a lone capital is an egg, and hatches into a worm of one word within a few
+seconds; any other is a loose word. Everything that is not alive is detritus: loose
+words, and dead strings of more than one.
+
+### 2. Carnivory
+
+A worm's carnivory is the share of what the model expects next, over the text's words,
+that falls on capitals: about the chance that its next word begins with one, and every
+living head does. So it is how much a worm wants another worm. Seven worms in ten are
+under 10% and one in twenty over 90%, nearly all of those a finished sentence; the
+rest lie between, often ending on a word like "and" or "but", after which a name or
+"I" could come. A worm more than half carnivorous is counted as a hunter. The page
+draws carnivory in gold, and until 22 December 2026 gold is what it was called.
+
+Until 20 December 2026 every worm was either a hunter or a forager, with a list
+of exceptions for each. [What replaced them, and how the tank compares](experiments/gold/README.md).
+
+### 3. Smell
+
+There are two scents. Both are fields on a grid that spread and fade, and a worm reads
+only what reaches its nose. Nothing knows where anything is.
+
+**Food scent.** Every string leaks the scent of its first word, living or dead, in
+proportion to its length (`scent`). It counts against the tank's average word, so that
+water smells good only of what stands out. Smell is a weak guide even so: a searching
+worm's nose points at the nearest thing it wants a little more often than not, 60% of
+the time for a living head, 56% for a dead string and 51% for a loose word. It used to
+do no better than a coin toss. [How that was found and
+mended](experiments/settings/smell.md).
 
 What smell is worth was measured by running the tank with none (`scent` at 0), so
 that worms go by sight alone. Over twelve half-hour runs of *Frankenstein* each way
@@ -302,14 +335,47 @@ little longer (7.26 words against 7.09), starve a little less (12.5 a minute aga
 a lone word silent, was tried beside it and did none of that, for 6.5% fewer meals of
 dead strings.
 
-**Steering.** A searching worm looks ten times a second and swims at the best first
-word within its 150 px, if that is good enough for how hungry it is; with nothing
-there, it follows its nose. It chooses afresh at every look. Nothing holds it to its
-last choice, so it leaves a thing for a better one, or once the thing is too far off
-to be worth the swim. A chase is not something a worm is in: it is what going for the
-same living worm, look after look, comes to. A few things do outlast a look: a worm
-leaves alone for 25 s what it has just spat out (`spitAvoid`), and one that takes
-fright runs for a second or two before it steers again.
+**Predator scent.** While a worm searches it leaks as much as it is carnivorous,
+whatever it is going for, so the warning it gives is in proportion to its carnivory.
+Other worms flee it (see *Steering*).
+
+Until 21 December 2026 a worm going for a living one counted as fully carnivorous while
+it did, and leaked as if it were, fading back over 3 s. Taking that out left worms,
+kills and word order where they were: 145 worms and 25 kills a minute either way, and
+word order of 2.84 against 2.83, over twelve half-hour runs of *Frankenstein* each way
+(Pythia, minutes 9 to 30). What changed is the warning. Prey takes flight in 66% of
+chases, against 78%: as before from a worm over half carnivorous (80%), in 58% of chases
+by one between 10% and 50%, and in 22% by one under 10%. In 28% of kills the prey had
+never taken flight, against 20% (six of the runs). A chasing worm is also no longer
+nearly fearless, as one that counted as fully carnivorous was, and 16% of chases by
+worms under half carnivorous end with the chaser taking fright. Chases are shorter
+again, 1.3 s at the median against 1.8, and the long ones a little fewer, 2.4 a minute
+over 10 s against 3.2.
+
+### 4. Sight
+
+Within 150 px of its mouth (`sight`) a worm can tell individual words apart: it sees
+each first word there exactly, as the model judges it for the worm's next word. Beyond
+that it has only smell.
+
+### 5. Steering
+
+A searching worm looks ten times a second and swims at the best first word in sight,
+if that is good enough for how hungry it is. With nothing in sight it climbs the food
+scent, read through its own craving: it smells just ahead of its mouth, to left and
+right, and turns to the stronger side (chemotaxis). Either way it flees predator
+scent: water with twice the tank's average (`fearAvg`), and a carnivorous worm only
+water that smells more of predators still (`fearOwn`), so that it is not frightened of
+itself and the more carnivorous it is, the bolder. Measured against the average, fear
+comes out alike on every book, though some books have far more hunting than others.
+Prey that flees turns sharply away and swims nearly as fast as it is chased.
+
+It chooses afresh at every look. Nothing holds it to its last choice, so it leaves a
+thing for a better one, or once the thing is too far off to be worth the swim. A chase
+is not something a worm is in: it is what going for the same living worm, look after
+look, comes to. A few things do outlast a look: a worm leaves alone for 25 s what it
+has just spat out (taste aversion, `aversion`), and one that takes fright runs for a
+second or two before it steers again.
 
 Until 21 December 2026 a worm that had picked something was held to it. It followed
 it out to 330 px, gave up after 7 s, and then kept away from it for 8. Taking that out
@@ -317,76 +383,94 @@ left the tank nearly as it was: over twelve half-hour runs of *Frankenstein* eac
 (Pythia, minutes 9 to 30) there are 3% fewer worms (146 against 150) and 6% fewer kills
 (24 a minute against 26), as many chases (56 a minute), and word order that is no worse
 (2.83 against 2.79, over six of the runs each way). The usual chase is shorter, 1.9 s
-against 2.7, as a worm turns away once its prey is no longer the best thing in reach.
-A few are far longer. Prey that flees nearly as fast as it is chased can stay in reach,
+against 2.7, as a worm turns away once its prey is no longer the best thing in sight.
+A few are far longer. Prey that flees nearly as fast as it is chased can stay in sight,
 and about three chases a minute last over 10 s, against fewer than one before, the
 longest in a run about a minute and a half. About half of those still end in a catch.
 `experiments/steering/trial.js` runs the tank with the hold (`lock`), without it (`free`)
 and as it is now (`now`). It reads chases from outside, as what a worm is swimming at,
 since only the first of those has a state for chasing.
 
-**Gold.** A worm's gold is the share of what the model expects next, over the
-tank's words, that falls on capitals: about the chance that its next word
-begins with one, and every living head does. Seven worms in ten are under 10%
-and one in twenty over 90%, nearly all of those a finished sentence; the rest
-lie between, often ending on a word like "and" or "but", after which a name or
-"I" could come. While a worm searches it leaks its gold into the water, whatever
-it is going for, so the warning it gives is in proportion to its gold. A worm flees
-water twice as gold as the tank's average (`fearAvg`), and a gold worm only water
-golder still (`fearOwn`), so that it is not frightened of itself and the golder it
-is, the bolder. Measured against the average, fear comes out alike on every book,
-though some books have far more hunting than others. Prey that flees turns sharply away and swims nearly as fast as it
-is chased. Living prey goes down more easily than dead (`acceptLive`).
+### 6. Taste
 
-Until 20 December 2026 every worm was either a hunter or a forager, with a list
-of exceptions for each. [What replaced them, and how the tank compares](experiments/gold/README.md).
+When its mouth reaches what it was swimming at, a worm bites the first word and holds
+on while the model scores the bond between its own words and the meal's first (see
+*The bond*). Then it swallows or spits. A hungry worm is less picky, both in what it
+goes for and in what it swallows, and living prey goes down more easily than dead
+(`acceptLive`). A meal goes down a word at a time and is added at the tail.
 
-Until the day after, a worm going for a living one turned all gold and leaked as if
-it were, fading back over 3 s. Taking that out left worms, kills and word order where
-they were: 145 worms and 25 kills a minute either way, and word order of 2.84 against
-2.83, over twelve half-hour runs of *Frankenstein* each way (Pythia, minutes 9 to 30).
-What changed is the warning.
-Prey takes flight in 66% of chases, against 78%: as before from a worm over half gold
-(80%), in 58% of chases by one between 10% and 50%, and in 22% by one under 10%. In 28%
-of kills the prey had never taken flight, against 20% (six of the runs). A chasing worm
-is also no longer nearly fearless, as one that was all gold was, and 16% of chases by
-worms under half gold end with the chaser taking fright. Chases are shorter again, 1.3 s
-at the median against 1.8, and the long ones a little fewer, 2.4 a minute over 10 s
-against 3.2.
+Living prey can tear. Bitten at the head, it pulls as it goes down: if its weakest
+joint is weaker than the pull it parts there, the front is swallowed and the rest is
+left, alive if it begins with a capital. Grabbed by the body, it tears at its weakest
+joint ahead of the grip, leaves its tail in the chaser's mouth and swims on, which is
+autotomy; if nothing gives, it stumbles.
 
-**Life and death.** Eating a word gives energy; living costs energy in
-proportion to length. A starved worm becomes dead matter. Joints snap at a
-rate that rises as the bond falls, and a capital inside a living body pulls
-loose six times as readily, which is how a swallowed worm swims off again.
-The sections above this one were measured on the tank without turnover, where words
-are never created or destroyed and a starved worm lies dead with its capital on.
+### 7. Life
 
-**Turnover.** Words leave the tank and others come. A starved worm's capital is gone
-at once and what it led is left as a dead string. A loose word is lost by chance,
-lasting 11 minutes on average (`looseLife` in `tank_sim.js`, 660 seconds;
-`?turnover=180` in the page's address makes it 180). `?turnover=0`, or `looseLife` 0,
-is the tank without turnover, the one the sections above describe. For each word lost
-another arrives somewhere in the tank, drawn from the whole text by how often the text
-prints it, and a capital that arrives wakes as any lone capital does. The tank holds
-as many words as ever, but no longer the same ones: *Frankenstein*'s tank opens with
-1,315 different words out of the 8,512 the book prints.
+Eating a word gives energy, and living costs energy in proportion to length. Any piece
+that begins with a capital is a worm, and a capital inside a living body pulls loose
+six times as readily as another joint would, which is how a swallowed worm swims off
+again. That is fragmentation: with eggs, it is how worms come to be.
+
+### 8. Decay
+
+Joints snap at a rate that rises as the bond falls, slowly in the living and faster in
+the dead. A worm that runs out of energy starves: its capital is gone from the tank at
+once, and what it led is left as a dead string. A loose word is lost by chance, lasting
+11 minutes on average (`looseLife` in `tank_sim.js`, 660 seconds).
+
+### 9. Resource generation
+
+For each word lost another arrives somewhere in the tank, drawn from the whole text by
+how often the text prints it. A capital arrives as an egg. The tank holds as many words
+as ever, but no longer the same ones: *Frankenstein*'s tank opens with 1,315 different
+words out of the 8,512 the book prints.
 
 The tank is held to its text's share of capitals. The newcomer is a capital only while
 the tank is short of them, so once it is there a capital takes the place of a capital
 and any other word the place of another. *Frankenstein* is 9.1% capitals, which is 274
 of the tank's 3,018 words; it opens with 290 and is at 274 by the tenth minute.
 
-`tank.py` tables every word of a text for this. The scent channels stay as they
-were fitted, on the tank's own words; every other word is placed in them by how its
-likelihood varies over the same endings, and a craving comes through the channels
-nearly as well for those words as for the tank's own (a correlation of 0.73 against
-0.76, on *Frankenstein* with Pythia). A page fetches the rest of its text's words in a
-file of their own, and a page without turnover does not ask for it; if the file does
-not come, the tank runs without turnover. With turnover, gold and the average scent
-are counted over the whole text's words instead of the tank's opening ones. In the
-browser a tank with every word of *Frankenstein* ran no slower than one with its
-opening words only (two minutes of tank in 50 s against 60 s, flat out, once each on a
-Mac); no phone has been tried.
+`tank.py` tables every word of a text for this. The scent channels stay as they were
+fitted, on the tank's own words; every other word is placed in them by how its
+likelihood varies over the same endings, and a craving comes through the channels nearly
+as well for those words as for the tank's own (a correlation of 0.73 against 0.76, on
+*Frankenstein* with Pythia). A page fetches the rest of its text's words in a file of
+their own, and a page without turnover does not ask for it; if the file does not come,
+the tank runs without turnover. With turnover, carnivory and the average food scent are
+counted over the whole text's words instead of the tank's opening ones. In the browser a
+tank with every word of *Frankenstein* ran no slower than one with its opening words
+only (two minutes of tank in 50 s against 60 s, flat out, once each on a Mac); no phone
+has been tried.
+
+### What the rules leave out
+
+The nine rules are meant to be all there is, and nearly are. What the tank does
+beyond them:
+
+- **Two things outlast a look.** Steering has no memory but taste aversion (25 s) and
+  the second or two a frightened worm runs (`fleeTime`). A worm is given no liking for
+  what it was already swimming toward, and chases did not break up for want of one.
+- **Fear is measured against the tank.** A worm does not flee whatever smells more of
+  predators than it does. The bar is twice the tank's average predator scent, and its
+  own carnivory only raises it (rule 5).
+- **The share of capitals is held.** Rule 9 alone would draw every newcomer by how
+  often the text prints it. Left to that, the tank's capitals settle wherever losses
+  and arrivals happen to balance, which can be far below the text's share (see
+  *Turnover*).
+- **Living prey goes down more easily than dead** (`acceptLive`), and a capital inside
+  a living body pulls loose six times as readily as another joint (`stressCap`).
+- **Bodies.** A chasing worm swims 1.6 times as fast and a fleeing one 1.5. A weak
+  joint is floppy and slows the worm behind it. A meal takes time to go down, and the
+  worm cannot bite again until it has. An egg takes 2 to 8 s to hatch, and no worm
+  grows past 36 words.
+
+### Turnover
+
+Rules 8 and 9 together are the tank's turnover. `?turnover=180` in the page's address
+makes a loose word last 180 seconds. `?turnover=0`, or `looseLife` 0, is the tank
+without turnover: no word is ever lost, and a starved worm lies dead with its capital
+on. That is the tank the figures under rules 1 to 7 were measured on.
 
 Measured on *Frankenstein* with Pythia over the second hour of two-hour tanks
 (`experiments/steering/trial.js`, with `FROM=60`): four tanks with no turnover, four
@@ -509,14 +593,15 @@ first script says each minute how many words left and came; `'{"looseLife": 0}'`
 it without. Parameter names are those at the
 top of `tank_sim.js`: `DIALS`, the few that shape the tank, each with a note on
 what it does, and `FIXED`, the rest. [What they do](experiments/settings/README.md)
-was measured by halving and doubling 72 of them, on the tank as it was before gold.
+was measured by halving and doubling 72 of them, on the tank as it was before
+carnivory, under the names they had then.
 
 From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
 | Worms alive | 133–156 | 115–142 |
-| Hunters (more than half gold) at any moment | 9–22 | 7–19 |
+| Hunters (more than half carnivorous) at any moment | 9–22 | 7–19 |
 | Chases of living worms per minute | about 62 | about 24 |
 | Kills per minute | 15–35, about 26 on average | 1–14, about 9 on average |
 | Worms splitting off alive per minute | 20–43 | 6–23 |
@@ -527,10 +612,10 @@ kills a minute.
 
 From 484 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
 going for the same living worm, through gaps of up to a second: the prey fled in 68%,
-which is 85% when the chaser was more than half gold and 52% when it was less; the
+which is 85% when the chaser was a hunter and 52% when it was not; the
 median chase lasted 2.1 s for the first and 1.0 s for the second; 45% ended in a kill,
 31% in an escape and 24% in a spit; 8 tails were torn off for every hundred chases. Just
-over half the chases were by worms less than half gold.
+over half the chases were by worms that were not hunters.
 
 ## Rough edges
 
@@ -559,7 +644,7 @@ over half the chases were by worms less than half gold.
 | `tank.html` | the page: drawing, camera, caption, controls |
 | `tank_sim.js` | the simulation; runs in the browser and in Node |
 | `tank_worker.js` | the language model in the browser: `crave` and `taste` |
-| `experiments/old_tank/` | the tank as it was before gold, with hunters and foragers, which the film and the settings study run |
+| `experiments/old_tank/` | the tank as it was before carnivory, with hunters and foragers, which the film and the settings study run |
 | `experiments/intro/` | the opening film: a recorded scene (`scene.json`), the page that plays it again, and the scripts that found and recorded it |
 | `tank_headless.js` | per-minute population table from a run without drawing |
 | `tank_chases.js` | how chases of living worms begin and end |
