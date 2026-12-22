@@ -5,9 +5,11 @@
 // and nose are, and it swims head first. What it wants is whatever would come next
 // after its LAST words, so a meal goes in at the head and comes out on the tail.
 //
-//   smell   a worm leaks the scent of its head word into the water, which spreads
-//           and fades; so does a dead string. Other worms read the water through
-//           their own craving, and have one reflex: curve toward the stronger side.
+//   smell   every string leaks the scent of its first word into the water, living or
+//           dead, and the longer it is the louder: one measure for each word, so a
+//           loose word is the faintest thing there is. It spreads and fades. Worms
+//           read the water through their own craving, and have one reflex: curve
+//           toward the stronger side.
 //           What counts is how a scent stands out from the average word. Within
 //           reach it can tell things apart and goes for the best first word there,
 //           choosing afresh at every look: nothing holds it to its last choice, and it
@@ -86,7 +88,8 @@
     brown: 5, flow: 5, gap: 7,                                        // water, and px between words
 
     // smell, set together so that worms find things by it (experiments/settings/smell.md)
-    diffusion: 8800, decay: 0.09, emitWorm: 1.0, emitFrag: 0.5,       // scent carries sqrt(diffusion / decay) = 313 px, twice nearR
+    diffusion: 8800, decay: 0.09,                                     // scent carries sqrt(diffusion / decay) = 313 px, twice nearR
+    scent: 0.08,                                                      // what a string leaks for each of its words; at 0 the water smells of nothing and worms go by sight alone
     noseOff: 45, noseAngle: 0.6, vane: 10.5, cEps: 0.02,
     tumbleUp: 0.077, tumbleDown: 0.077,                               // turns about a second, smell falling and rising: alike, as fleeing a fading smell lost ground
     relScent: 1,                                                      // 1: scent counts against the average word; 0: as it comes, and nearly all of it smells bad
@@ -387,7 +390,7 @@
       const p = this.p, D = this.D, C = this.C, E = this.E, gw = this.gw, gh = this.gh, F = this.F, S = this.emit;
       for (const ch of this.chains.values()) {
         if (ch.eaten) continue;
-        const q = (ch.alive ? p.emitWorm : ch.words.length > 1 ? p.emitFrag : 0) * dt;
+        const q = p.scent * ch.words.length * dt;   // louder the longer it is
         const gold = ch.alive && !ch.heldBy && ch.state === HUNT ? ch.gold : 0;   // a full mouth wants nothing
         if (q === 0 && gold === 0) continue;
         const gx = clamp((ch.hx / p.cell) | 0, 0, gw - 1), gy = clamp((ch.hy / p.cell) | 0, 0, gh - 1);

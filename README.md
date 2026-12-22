@@ -133,12 +133,12 @@ and with no worm picked. Words can be read from closer in.
   a worm followed there is a violet light as well:
   how good the water would smell to that worm, all over the tank. The worm has
   no such map. It smells only just ahead of its mouth, to left and right, and
-  turns to the stronger side, so it climbs whatever light it is in. Only heads
-  and dead strings give off scent. To a gold worm the light is mostly round
-  other worms, and round its own head. To a violet one it is a hint and no more: where it
-  is brightest there is something the worm would take about one time in seven,
-  which is five times as often as anywhere. Loose words have no scent, and a
-  worm finds them only by the other sense, inside the ring.
+  turns to the stronger side, so it climbs whatever light it is in. Every string
+  gives off the scent of its first word, and the longer it is the louder, so a
+  loose word gives off the least. To a gold worm the light is mostly round other
+  worms, and round its own head: where it is brightest there is something in reach
+  that it would go for about half the time. To a violet one it is a hint and no
+  more: one time in five, against one in twelve anywhere in the tank.
 - **Catching.** A catch at the head is tasted, then swallowed whole or spat
   out. A grab from behind tears the prey's tail off at its weakest joint, or
   makes it stumble if nothing gives.
@@ -263,11 +263,31 @@ and joins that read no better.
 
 **Sensing.** Scent and gold are two fields on a grid that spread and fade.
 A worm reads only what reaches its nose and climbs the gradient; within 150 px
-it can tell individual words apart. Nothing knows where anything is. Scent counts
-against the tank's average word, so that water smells good only of what stands
-out. Smell is a weak guide even so: a searching worm's nose points at the nearest
-thing it wants a little more often than not. It used to do no better than a coin
-toss. [How that was found and mended](experiments/settings/smell.md).
+it can tell individual words apart. Nothing knows where anything is. Every string
+leaks the scent of its first word, living or dead, in proportion to its length
+(`scent`). Scent counts against the tank's average word, so that water smells good
+only of what stands out. Smell is a weak guide even so: a searching worm's nose
+points at the nearest thing it wants a little more often than not, 60% of the time
+for a living head, 56% for a dead string and 51% for a loose word. It used to do no
+better than a coin toss. [How that was found and mended](experiments/settings/smell.md).
+
+What smell is worth was measured by running the tank with none (`scent` at 0), so
+that worms go by sight alone. Over twelve half-hour runs of *Frankenstein* each way
+(Pythia, minutes 9 to 30), the tank without it has 18% fewer chases (48 a minute
+against 59), 13% fewer kills (22.6 against 26.0), 8% fewer meals of dead strings and
+11% more starving. In ten minutes of searching a worm comes on a living worm to chase
+3.7 times without smell and 4.7 with it. The number of worms and their word order
+are the same within chance (147 against 146, and 2.79 against 2.82).
+
+Until 21 December 2026 a living worm leaked one measure of scent whatever its length,
+a dead string half a measure and a loose word none. Loudness by length, with the
+tank's total kept as it was, left worms, kills and word order where they were (146
+worms against 145, 26.0 kills a minute against 25.2, 2.82 against 2.83, twelve runs
+each way). Worms eat 5% more loose words, which smell had been costing them, are a
+little longer (7.26 words against 7.09), starve a little less (12.5 a minute against
+13.3) and chase longer prey (6.9 words against 6.4). Loudness by joints, which leaves
+a lone word silent, was tried beside it and did none of that, for 6.5% fewer meals of
+dead strings.
 
 **Steering.** A searching worm looks ten times a second and swims at the best first
 word within its 150 px, if that is good enough for how hungry it is; with nothing
@@ -350,21 +370,21 @@ From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 140–161 | 111–132 |
-| Hunters (more than half gold) at any moment | 7–22 | 7–16 |
-| Chases of living worms per minute | about 60 | about 22 |
-| Kills per minute | 10–37, about 26 on average | 2–14, about 8 on average |
-| Worms splitting off alive per minute | 18–37 | 4–15 |
-| Starved per minute | 7–21 | 12–33 |
+| Worms alive | 133–156 | 115–142 |
+| Hunters (more than half gold) at any moment | 9–22 | 7–19 |
+| Chases of living worms per minute | about 62 | about 24 |
+| Kills per minute | 15–35, about 26 on average | 1–14, about 9 on average |
+| Worms splitting off alive per minute | 20–43 | 6–23 |
+| Starved per minute | 5–18 | 13–27 |
 
-One run is a rough guide: over twelve runs Pythia's tank averages about 145 worms and 25
+One run is a rough guide: over twelve runs Pythia's tank averages about 146 worms and 26
 kills a minute.
 
-From 492 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
-going for the same living worm, through gaps of up to a second: the prey fled in 66%,
-which is 84% when the chaser was more than half gold and 49% when it was less; the
-median chase lasted 2.1 s for the first and 0.9 s for the second; 39% ended in a kill,
-33% in an escape and 28% in a spit; 9 tails were torn off for every hundred chases. Just
+From 484 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
+going for the same living worm, through gaps of up to a second: the prey fled in 68%,
+which is 85% when the chaser was more than half gold and 52% when it was less; the
+median chase lasted 2.1 s for the first and 1.0 s for the second; 45% ended in a kill,
+31% in an escape and 24% in a spit; 8 tails were torn off for every hundred chases. Just
 over half the chases were by worms less than half gold.
 
 ## Rough edges
@@ -379,7 +399,7 @@ over half the chases were by worms less than half gold.
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times
   slower, but only a test build of it was tried, and that build had its optimising
   compiler missing.
-- **Spits.** Over a quarter of chases end in a spit because the model judges
+- **Spits.** A quarter of chases end in a spit because the model judges
   that the prey's sentence does not follow the chaser's.
 - **No memory.** The tank starts from loose words on every load and stops
   while its tab is hidden.
