@@ -183,9 +183,10 @@ Choosing a book reloads the page with its name in the address, so
 
 **Two halves, both in the browser.** `tank.html` and `tank_sim.js` run the
 simulation, 30 steps a second. `tank_worker.js` runs the language model on a
-thread of its own and answers two kinds of question, in batches. The simulation
-never waits on it: a worm that has bitten something holds it in its mouth until
-the answer arrives. `tank.py` only prepares what the two start from.
+thread of its own and answers two kinds of question, in batches. No worm's question
+stops the others: one that has bitten something holds it in its mouth until the answer
+arrives. If the answers fall more than a second of tank time behind, the whole tank
+slows down until they catch up. `tank.py` only prepares what the two start from.
 
 - **crave**: given a worm's words, how much more than usual the model
   expects each word of the text to come next. The worm steers by this.
@@ -787,6 +788,9 @@ over half the chases were by worms that were not hunters.
   busy nearly all the time there, questions wait in line, worms hold meals in their
   mouths for longer, and old joints are measured again later. With three words
   (`?span=0`) it just kept up. A slower machine will show the same at lower speeds.
+  If answers come later still, the tank slows itself, and says so beside its speed:
+  worms spend energy while they wait, and with a model held back to a reply every 3 s, a
+  tank at 4× that did not slow down starved half its worms in two minutes of its time.
   Pythia has been opened on one phone, a Pixel 8, but not timed there.
   With turnover the page carries every word of the book, not only those the tank opens
   with. Stepped as fast as it would go for three minutes of tank, it took between 1%

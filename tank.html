@@ -349,17 +349,31 @@
   }
   function modelFailed(why) {
     console.error('language model:', why);
+    modelReady = false;
     modelMsg = 'the language model did not load: worms cannot taste. reload to try again';
   }
   model.postMessage({ model: init.model, score: init.score, scent: init.scent, vocab: init.vocab, fit: init.fit });
   const ask = (m) => new Promise((done) => { m.id = ++askId; asked.set(m.id, done); model.postMessage(m); });
+
+  // Worms go on swimming and spending energy while the model thinks, so a tank that got far ahead of
+  // its answers would starve. It slows down instead: once the oldest question has waited a second of
+  // the tank's time it eases off, and at three it all but stops. pace: the share of its speed it runs at.
+  const asks = [];                       // when each question now with the model was put, by the tank's clock
+  let pace = 1;
+  function keepPace(real) {
+    const late = modelReady && asks.length ? sim.t - asks[0] : 0, to = clamp((3 - late) / 2, 0, 1);
+    pace += (to - pace) * (1 - Math.exp(-real / (to < pace ? 0.3 : 3)));   // quick to slow, and slow to pick up again
+  }
 
   async function pump() {
     if (!modelReady || asked.size >= 2) return;
     const rq = sim.takeRequests(5);
     if (!rq.length) return;
     const crave = rq.filter((r) => r.kind === 'crave'), taste = rq.filter((r) => r.kind === 'taste');
+    const put = sim.t;
+    asks.push(put);
     const res = await ask({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]) });
+    asks.splice(asks.indexOf(put), 1);
     if (res.failed) {
       console.error('language model:', res.failed);
       modelMsg = 'the language model is not answering: worms cannot taste';
@@ -947,19 +961,22 @@
     $('st-hunters').textContent = `${st.hunters} hunter${st.hunters === 1 ? '' : 's'}`;
     $('st-longest').textContent = `longest ${st.longest}`;
     $('st-time').textContent = `${m}:${String(s).padStart(2, '0')}`;
-    $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed`;
+    const now = (speed * pace).toFixed(1);   // what a model that is behind holds it to
+    const held = pace >= 0.9 ? '' : now === '0.0' ? ' · waiting for the language model' : ` · held to ${now}×`;
+    $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed${held}`;
     $('msg').textContent = modelMsg;
   }
 
   // ---------------------------------------------------------------- the loop
   let last = performance.now(), acc = 0, frames = 0;
   function tick(real) {
+    keepPace(real);
     if (!paused) {
-      acc += real * speed;
+      acc += real * speed * pace;
       let n = 0;
       while (acc >= DT && n < 8) { sim.step(); onEvents(); acc -= DT; n++; }
       if (n === 8) acc = 0;
-      for (const f of fx) f.t += real * speed;
+      for (const f of fx) f.t += real * speed * pace;
       for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].life) fx.splice(i, 1);
     }
     const ch = followed(), was = cam.z;
