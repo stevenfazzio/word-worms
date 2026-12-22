@@ -7,6 +7,11 @@
 // writes cache/coherence/<group>_s<seed>.json. tank_sim.js is not changed: its
 // methods are wrapped on one tank, and nothing here draws on the tank's own dice.
 //
+// The tank is run without turnover (`looseLife` 0). Everything here and in the scripts that read
+// these files follows a word by its place in the tank, and turnover puts a new word in a lost
+// word's place. To score a tank with turnover for word order, use experiments/steering/trial.js,
+// whose snapshots record the words themselves.
+//
 // feed is how a swallowed word pays:
 //   flat      the same for any word, as in the tank (the default)
 //   fit       in proportion to its bond, scaled so that the average word pays as before
@@ -102,7 +107,7 @@ function payByFit(sim) {
 
 (async () => {
   const init = await (await fetch(BASE + '/init')).json();
-  const sim = new Tank(init, { seed });
+  const sim = new Tank(init, { seed, params: { looseLife: 0 } });
   const { log, now } = watch(sim);
   if (feed !== 'flat') payByFit(sim);
   const perMin = Math.round(60 / sim.p.dt), t0 = Date.now(), rows = [], snaps = {};

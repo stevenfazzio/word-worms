@@ -9,11 +9,14 @@
 // was set for (`span` in tank_sim.js). score.edge says what each length of left side does to
 // a bond, up to score.span words, and that is taken off: from a taste, and from a craving.
 //
+// The words are every word the text prints, the tank's own first: the scent channels were
+// fitted on those (`fit` of them), so a craving is read in the channels from those alone.
+//
 // This is the arithmetic of Bonds.score in tank.py. The tables it starts from are made
 // there, once, and come with the tank's words ("score"). The larger model runs on the
 // graphics chip (WebGPU), the smaller one on a CPU thread; model.gpu says which this is.
 //
-//   in    { model, score, scent }              start: load the model
+//   in    { model, score, scent, vocab, fit }  start: load the model
 //         { id, crave: [[word...]...], taste: [[L, R]...] }
 //   out   { loaded, total }                    bytes of the model so far
 //         { ready: true } or { failed: why }
@@ -23,7 +26,7 @@ const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const BATCH = 32;
 const SLOWEST = 400;                     // ms for a batch: at normal speed a tank asks for over two a second
 
-let ort, session, S, scent, cols, wordAt;
+let ort, session, S, scent, cols, wordAt, fit;
 const usualOf = new Map();               // R -> log P(R) after a typical stretch of text
 let queue = Promise.resolve();
 
@@ -74,7 +77,7 @@ async function fill(part, file, again, progress) {  // again: not from the brows
 }
 
 async function start(m) {
-  S = m.score; scent = m.scent;
+  S = m.score; scent = m.scent; fit = m.fit || m.vocab.length;
   wordAt = new Map(m.vocab.map((w, i) => [w, i]));
   const { gpu } = m.model;
   const [lib, weights] = await Promise.all([import(`${ORT}ort.${gpu ? 'webgpu' : 'wasm'}.bundle.min.mjs`), download(m.model)]);
@@ -163,7 +166,7 @@ async function answer(m) {
     const x = lp[i], a = new Float32Array(D), off = long(words.length);
     for (let w = 0; w < x.length; w++) {
       x[w] -= S.usual[w] + off;
-      for (let c = 0; c < D; c++) a[c] += x[w] * scent[w][c];
+      if (w < fit) for (let c = 0; c < D; c++) a[c] += x[w] * scent[w][c];
     }
     return { a, x };
   });

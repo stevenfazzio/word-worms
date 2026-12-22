@@ -26,26 +26,38 @@ There are two models. The page runs --model, on the CPU, unless its address asks
 --large with ?model=large, which needs the graphics chip. A bond scale and word tables
 belong to one model, so each has its own.
 
+A tank's own words are a sample of its text, about --n-words of it. Every other word the
+text prints can be tabled too (`_book`), for a tank whose words come and go (`looseLife` in
+tank_sim.js): the scent channels stay as they were fitted, on the tank's own words, and each
+other word is placed in them. That is done when a text's other words are first asked for,
+by a page, by /init or by --site, and kept in cache/.
+
 The page answers both questions itself. This server answers them too, with the same
 arithmetic in PyTorch, for the scripts that measure the tank without a browser:
 
 GET  /            the page, its scripts and the model, in pieces
 GET  /intro.html  the short film the page opens on, for newcomers
-GET  /tank_<text>.json   one text's /init, and the tables the page scores with
+GET  /tank_<text>.json   one text's own words, and the tables the page scores with
 GET  /tank.json   the same for the text the page opens on (--text)
-GET  /large_<text>.json, /large.json   the same again for the larger model
-GET  /init        that text's words, their scent vectors and scent families
+GET  /tank_<text>.book.json, /tank.book.json   the rest of the text's words, tabled the
+                  same way: a page asks unless it was opened with ?turnover=0
+GET  /large_<text>.json, /large.json and so on   the same again for the larger model
+GET  /init        every word of the text the page opens on, the tank's own first, with
+                  their scent vectors, scent families and how often the text prints each
 POST /batch       {"crave": [[word, ...], ...], "taste": [[[L...], [R...]], ...]}
                -> {"crave": [{"a": [...], "x": [...]}, ...], "taste": [bond, ...]}
+               with "pack": 1, each x comes as base64 of little-endian 16-bit tenths
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import random
 import re
 import threading
 import time
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -432,7 +444,7 @@ class Tank:
         self.sc, self.text = scorer, text
         slug = model.lower().replace("/", "--")
         self.stats = {"crave": 0, "taste": 0, "batches": 0, "seconds": 0.0}
-        self.craved: dict[tuple, dict] = {}  # an ending -> what a worm with it wants
+        self.craved: dict[tuple, tuple] = {}  # an ending -> what a worm with it wants
         cpath = CACHE / f"tank_calib_v4_{slug}_s{seed}.json"
         if not cpath.exists():
             cpath.write_text(json.dumps(calibrate(self.sc, seed), indent=1))
@@ -452,18 +464,49 @@ class Tank:
         self.vocab = self.init["vocab"]
         z = np.load(npath)
         self.marg, self.basis = z["marg"], z["basis"]
-        self.first_tok = torch.tensor(
-            [self.sc.word_ids(w)[0] for w in self.vocab], device=self.sc.device
-        )
         # how likely each tank word is after each context: needed for every taste
         fpath = CACHE / f"tank_{key}_first.npy"
         if not fpath.exists():
             self.bonds.pmi([((), (w,)) for w in self.vocab])
             np.save(fpath, np.array([self.bonds.first[w] for w in self.vocab]))
         self.bonds.first.update(zip(self.vocab, np.load(fpath)))
+        # The tank's own words come first, and the channels were fitted on those alone.
+        # The rest of the text's words are taken in when first asked for (`book`).
+        self.fit = len(self.vocab)
+        self.own = self.basis  # a craving is read in the channels from these
+        self._rest = (CACHE / f"tank_{key}_book.npz", text, n_words, seed)
+        self._booked = False
+        self.first_tok = self._first_tokens(self.vocab)
         self.model_name, self.gpu = model, web_model.on_gpu(model)
         self.web_model = CACHE / f"{slug}{'-compact' if self.gpu else ''}.onnx"
-        self._page_json = None
+        self._page_json = self._book_json = None
+
+    def book(self) -> "Tank":
+        """Take in every other word the text prints, tabling them first if that was never
+        done, which takes the small model seconds and the large one minutes. From then
+        on `init` holds them all and a craving answers for them all."""
+        with self.lock:
+            if not self._booked:
+                path, text, n_words, seed = self._rest
+                if not path.exists():
+                    self._book(text, n_words, seed, path)
+                z = np.load(path)
+                more = [str(w) for w in z["words"]]
+                self.vocab = self.vocab + more
+                self.marg = np.concatenate([self.marg, z["marg"]])
+                self.basis = np.concatenate([self.basis, z["basis"]])
+                self.bonds.first.update(zip(more, z["first"]))
+                self.init |= {
+                    "vocab": self.vocab,
+                    "scent": self.init["scent"]
+                    + [[round(float(v), 4) for v in row] for row in z["basis"]],
+                    "fit": self.fit,
+                    "book": [int(n) for n in z["count"]],  # times the text prints each
+                }
+                self.first_tok = self._first_tokens(self.vocab)
+                self.craved.clear()  # those answered for the tank's own words only
+                self._booked = True
+        return self
 
     def pieces(self) -> dict[str, tuple[int, int]]:
         """The files the model is sent in: the name of each, and the bytes it holds."""
@@ -480,15 +523,18 @@ class Tank:
             return f.read(b - a)
 
     def page_json(self) -> bytes:
-        """The tank's words and, beyond them, what the page needs to answer as `batch`
-        does. The model file is made the first time a page asks."""
+        """The tank's own words and, beyond them, what the page needs to answer as
+        `batch` does. The model file is made the first time a page asks."""
         with self.lock:
             if self._page_json is None:
                 if not self.web_model.exists():
                     web_model.build(self.model_name, self.web_model)
                 # a piece is told apart by its model and by where the model was cut
                 version = f"{web_model.version(self.web_model)}-{PIECE}"
-                page = self.init | {
+                own = {k: v for k, v in self.init.items() if k not in ("fit", "book")}
+                page = own | {
+                    "vocab": self.vocab[: self.fit],
+                    "scent": self.init["scent"][: self.fit],
                     "build": BUILD,
                     "text": self.text,
                     "texts": [
@@ -507,20 +553,42 @@ class Tank:
                 self._page_json = json.dumps(page, separators=(",", ":")).encode()
         return self._page_json
 
+    def book_json(self) -> bytes:
+        """The rest of the text's words, to be added to the tank's own: for a page whose
+        tank has turnover. `book` is how often the text prints each word, own and other."""
+        self.book()
+        with self.lock:
+            if self._book_json is None:
+                rest = {
+                    "vocab": self.vocab[self.fit :],
+                    "scent": self.init["scent"][self.fit :],
+                    "book": self.init["book"],
+                    "score": self._tables(slice(self.fit, None)),
+                }
+                self._book_json = json.dumps(rest, separators=(",", ":")).encode()
+        return self._book_json
+
+    def _tables(self, of: slice) -> dict:
+        """What scoring needs to know of each word: its tokens, how likely it is after
+        each reference context, and how likely on the whole."""
+        sc, first = self.sc, self.bonds.first
+        return {
+            "toks": [sc.word_ids(w) for w in self.vocab[of]],
+            "first": [[round(float(v), 4) for v in first[w]] for w in self.vocab[of]],
+            "usual": [round(float(v), 4) for v in self.marg[of]],
+        }
+
     def _score(self) -> dict:
         sc, b = self.sc, self.bonds
         return {
             "bos": sc.bos,
-            "toks": [sc.word_ids(w) for w in self.vocab],
             "contexts": [[t for w in c for t in sc.word_ids(w)] for c in b.ctx],
             "logw": b.logw.tolist(),
             "edge": b.edge,
             "span": SPAN,
             "k": K,
             "top": b.top,
-            "first": [[round(float(v), 4) for v in b.first[w]] for w in self.vocab],
-            "usual": [round(float(v), 4) for v in self.marg],
-        }
+        } | self._tables(slice(0, self.fit))
 
     def _long(self, n: int) -> float:
         """What n words of its own, more than K, add to how much a worm wants the word
@@ -548,6 +616,11 @@ class Tank:
             used += 1
         return pool, sents[used:], rng
 
+    def _first_tokens(self, words):
+        return torch.tensor(
+            [self.sc.word_ids(w)[0] for w in words], device=self.sc.device
+        )
+
     @staticmethod
     def _windows(rest, rng, n, k, final=False):
         out = []
@@ -563,9 +636,7 @@ class Tank:
         pool, rest, rng = self._sentences(text, n_words, seed)
         self.vocab = sorted(set(pool))
         col = {w: i for i, w in enumerate(self.vocab)}
-        self.first_tok = torch.tensor(
-            [self.sc.word_ids(w)[0] for w in self.vocab], device=self.sc.device
-        )
+        self.first_tok = self._first_tokens(self.vocab)
         inst = [col[w] for w in pool]
         freq = np.bincount(inst, minlength=len(self.vocab))
 
@@ -631,15 +702,57 @@ class Tank:
         np.savez(npath, marg=marg.astype(np.float32), basis=basis)
         jpath.write_text(json.dumps(init, separators=(",", ":")))
 
+    def _book(self, text, n_words, seed, path) -> None:
+        """Table every other word the text prints, as the tank's own are tabled.
+
+        The scent channels are left as `_build` fitted them. The endings it fitted them
+        on are drawn again, the same ones, and each word is placed in the channels by
+        how its likelihood varies over those endings: for the tank's own words that
+        gives back the channels they already have, which is checked."""
+        pool, rest, rng = self._sentences(text, n_words, seed)
+        own = self.vocab
+        if sorted(set(pool)) != own:
+            raise SystemExit(f"{text}: the tank's words are not the sample drawn again")
+        count = Counter(pool) + Counter(w for s in rest for w in s)
+        more = sorted(set(count) - set(own))
+        cols = self._first_tokens(own + more)
+
+        def win(n, k, final=False):
+            return self._windows(rest, rng, n, k, final)
+
+        full = self._next_logprobs(win(1500, K), cols)
+        m = full.max(0)
+        marg = m + np.log(np.exp(full - m).mean(0))
+        ends = win(250, 1) + win(250, 2) + win(200, K, final=True)
+        x = np.vstack([full, self._next_logprobs(ends, cols)]) - marg
+        at = x[:, : len(own)] @ self.basis  # ending x channel
+        rows = (x.T @ at) / (at**2).sum(0)  # word x channel
+        off = max(
+            float(np.abs(rows[: len(own)] - self.basis).max()),
+            float(np.abs(marg[: len(own)] - self.marg).max()),
+        )
+        if off > 1e-3:
+            print(f"{text}: its own words come out {off:.4f} from where they were")
+        self.bonds.pmi([((), (w,)) for w in more])
+        np.savez(
+            path,
+            words=np.array(more),
+            basis=rows[len(own) :].astype(np.float32),
+            marg=marg[len(own) :].astype(np.float32),
+            first=np.array([self.bonds.first[w] for w in more]),
+            count=np.array([count[w] for w in own + more]),
+        )
+
     # ---------------------------------------------------------------- scoring
 
     @torch.no_grad()
-    def _next_logprobs(self, contexts: list[tuple], bs: int = 128) -> np.ndarray:
+    def _next_logprobs(self, contexts: list[tuple], cols=None, bs=128) -> np.ndarray:
         """log P(each tank word comes next | context), from one pass per context.
         A word of several tokens is judged by its first token, so a word smells the
         same whatever punctuation follows it; the taste is what tells them apart."""
         sc = self.sc
-        out = np.zeros((len(contexts), len(self.vocab)), dtype=np.float32)
+        cols = self.first_tok if cols is None else cols
+        out = np.zeros((len(contexts), len(cols)), dtype=np.float32)
         pad = sc.tok.pad_token_id if sc.tok.pad_token_id is not None else 0
         enc = [[sc.bos] + [t for w in c for t in sc.word_ids(w)] for c in contexts]
         for b in range(0, len(enc), bs):
@@ -655,7 +768,7 @@ class Tank:
             ).logits
             last = torch.tensor([len(e) - 1 for e in chunk], device=sc.device)
             row = logits[torch.arange(len(chunk), device=sc.device), last]
-            lp = row[:, self.first_tok] - torch.logsumexp(row, dim=-1, keepdim=True)
+            lp = row[:, cols] - torch.logsumexp(row, dim=-1, keepdim=True)
             out[b : b + len(chunk)] = lp.float().cpu().numpy()
         return out
 
@@ -665,7 +778,7 @@ class Tank:
         out = {"crave": [], "taste": []}
         with self.lock:
             t0 = time.time()
-            if len(self.craved) > 20_000:
+            if len(self.craved) * len(self.vocab) > 120_000_000:  # 240 MB of them
                 self.craved.clear()
             new = list(dict.fromkeys(c for c in crave if c not in self.craved))
             if new or taste:  # one pass of the model for the whole batch
@@ -675,12 +788,21 @@ class Tank:
                 ]
                 for c, row in zip(new, rows):
                     x = row - self.marg - self._long(len(c))
-                    a = x @ self.basis
-                    self.craved[c] = {
-                        "a": [round(float(v), 2) for v in a],
-                        "x": [round(float(v), 1) for v in x],
-                    }
-            out["crave"] = [self.craved[c] for c in crave]
+                    a = x[: self.fit] @ self.own
+                    self.craved[c] = (
+                        [round(float(v), 2) for v in a],
+                        np.rint(x.astype(np.float64) * 10).astype("<i2"),  # tenths
+                    )
+            pack = req.get("pack")
+            out["crave"] = [
+                {
+                    "a": a,
+                    "x": base64.b64encode(x.tobytes()).decode()
+                    if pack
+                    else (x / 10).tolist(),
+                }
+                for a, x in (self.craved[c] for c in crave)
+            ]
             self.stats["crave"] += len(crave)
             self.stats["taste"] += len(taste)
             self.stats["batches"] += 1
@@ -691,13 +813,22 @@ class Tank:
 
     def describe(self, text, n_words, seed) -> None:
         """What was built, and how well a worm's colour says what it will go for."""
-        init = self.init
+        init = self.book().init
         c = self.calib
         fam = np.array(init["fam"])
-        freq = np.bincount(init["inst"], minlength=len(self.vocab))
+        # the tank's own words: the families, and what follows, are about those
+        basis, marg = self.basis[: self.fit], self.marg[: self.fit]
+        cols = self.first_tok[: self.fit]
+        freq = np.bincount(init["inst"], minlength=self.fit)
         print(
-            f"{len(init['inst'])} words, {len(self.vocab)} distinct, "
+            f"{len(init['inst'])} words, {self.fit} distinct, "
             f"{int(freq[fam == 0].sum())} capitalised (alive)"
+        )
+        book = np.array(init["book"])
+        caps = np.array([w[0].isupper() for w in self.vocab])
+        print(
+            f"the whole text: {int(book.sum())} words, {len(book)} distinct, "
+            f"{book[caps].sum() / book.sum():.1%} capitalised"
         )
         print(f"meta {init['meta']}")
         print(
@@ -722,15 +853,15 @@ class Tank:
         mid = [w for w in self._windows(rest, rng, 700, K) if w[-1][-1] not in ".!?"]
         end = self._windows(rest, rng, 300, K, final=True)
         nf = len(init["families"])
-        cent = np.array([self.basis[fam == j].mean(0) for j in range(nf)])
+        cent = np.array([basis[fam == j].mean(0) for j in range(nf)])
         p = freq / freq.sum()
         onehot = np.eye(nf)[fam] * freq[:, None]  # word x family, by instances
         for name, ctxs in (
             ("mid-sentence endings", mid[:400]),
             ("full-stop endings", end),
         ):
-            x = self._next_logprobs(ctxs) - self.marg
-            a = x @ self.basis
+            x = self._next_logprobs(ctxs, cols) - marg
+            a = x @ basis
             cand = np.array([nrng.choice(len(p), 30, p=p) for _ in ctxs])
             pick = cand[np.arange(len(ctxs)), np.take_along_axis(x, cand, 1).argmax(1)]
             rules = {
@@ -761,23 +892,27 @@ class Tank:
                     f"   {rule:11s} {hit:4.0%} (chance {base:4.0%})  worms by colour {np.round(share, 2)}"
                 )
             capx = x[:, fam == 0]
-            hat = (a @ self.basis.T)[:, fam == 0]
+            hat = (a @ basis.T)[:, fam == 0]
             r = np.mean([np.corrcoef(u, v)[0, 1] for u, v in zip(capx, hat)])
             w0 = freq[fam == 0] / freq[fam == 0].sum()
             print(
                 f"   craving for living heads: mean {float((capx @ w0).mean()):+.2f}; through the "
-                f"{self.basis.shape[1]} channels {float((hat @ w0).mean()):+.2f} (r {r:.2f} within a worm)"
+                f"{basis.shape[1]} channels {float((hat @ w0).mean()):+.2f} (r {r:.2f} within a worm)"
             )
 
 
-def words_files(tanks, large, default: str) -> dict[str, Tank]:
-    """The name each tank's words are served under. The page asks for tank.json unless
-    its address names a text, and for large.json if it names the larger model."""
+def words_files(tanks, large, default: str) -> dict:
+    """The name each tank's words are served under, and what makes the file. The page
+    asks for tank.json unless its address names a text, and for large.json if it names
+    the larger model; a .book.json beside each holds the rest of that text's words."""
     out = {}
     for stem, of_text in (("tank", tanks), ("large", large)):
+        named = {f"_{text}": tank for text, tank in of_text.items()}
         if of_text:
-            out[f"{stem}.json"] = of_text[default]
-            out |= {f"{stem}_{text}.json": tank for text, tank in of_text.items()}
+            named[""] = of_text[default]
+        for name, tank in named.items():
+            out[f"{stem}{name}.json"] = tank.page_json
+            out[f"{stem}{name}.book.json"] = tank.book_json
     return out
 
 
@@ -788,8 +923,8 @@ def write_site(out: Path, tanks, large, default: str) -> None:
     for kind in ("*.onnx*", "tank*.json", "large*.json", "small*.json", "*.html"):
         for old in out.glob(kind):
             old.unlink()
-    for name, tank in words_files(tanks, large, default).items():
-        (out / name).write_bytes(tank.page_json())
+    for name, make in words_files(tanks, large, default).items():
+        (out / name).write_bytes(make())
     for name in PAGE:
         (out / name).write_bytes(page_file(name))
     for of_text in filter(None, (tanks, large)):
@@ -814,9 +949,9 @@ def make_handler(tanks: dict[str, Tank], large: dict[str, Tank], default: str):
         def do_GET(self):
             name = self.path.split("?")[0].lstrip("/") or "index.html"
             if name in words:
-                self._send(words[name].page_json(), TYPES[".json"])
+                self._send(words[name](), TYPES[".json"])
             elif name == "init":
-                self._send(json.dumps(tank.init).encode(), TYPES[".json"])
+                self._send(json.dumps(tank.book().init).encode(), TYPES[".json"])
             elif name == "stats":
                 self._send(json.dumps(tank.stats).encode(), TYPES[".json"])
             elif ".onnx." in name:

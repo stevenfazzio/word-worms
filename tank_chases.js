@@ -2,7 +2,7 @@
 // did the prey flee, how long did it last, and did it end in a kill, a spit or an escape?
 // A worm is chasing what it is swimming at (ch.target), which it chooses afresh at every look,
 // so a chase goes on through up to a second of going for something else or for nothing.
-// The server (tank.py) must be running.
+// The server (tank.py) must be running. The tank has turnover unless given '{"looseLife": 0}'.
 //
 //   node tank_chases.js [minutes] [seed] ['{"param": value, ...}'] [minutes to skip at the start]
 const { Tank, TASTE, SWALLOW } = require('./tank_sim.js');
@@ -13,9 +13,15 @@ async function pump(sim) {
   const rq = sim.takeRequests();
   if (!rq.length) return;
   const crave = rq.filter((r) => r.kind === 'crave'), taste = rq.filter((r) => r.kind === 'taste');
-  const res = await (await fetch(BASE + '/batch', { method: 'POST', body: JSON.stringify({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]) }) })).json();
-  crave.forEach((r, i) => sim.deliver(r.id, res.crave[i]));
+  const res = await (await fetch(BASE + '/batch', { method: 'POST', body: JSON.stringify({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]), pack: 1 }) })).json();
+  crave.forEach((r, i) => sim.deliver(r.id, unpack(res.crave[i])));
   taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
+}
+// a craving comes packed, one number for every word the book prints: tenths, 16 bits each
+function unpack(c) {
+  const b = Uint8Array.from(Buffer.from(c.x, 'base64')), t = new Int16Array(b.buffer), x = new Float32Array(t.length);
+  for (let i = 0; i < t.length; i++) x[i] = t[i] / 10;
+  return { a: c.a, x };
 }
 const q = (a, f) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; };
 (async () => {

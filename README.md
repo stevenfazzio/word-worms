@@ -31,6 +31,11 @@ Then open <http://127.0.0.1:8765>.
   bond scales, builds the tank's word tables and makes the copies of the models
   that the page runs. With the models already downloaded, that took about four
   minutes. Later starts reuse `cache/`.
+- The tank draws on every word of its text (*Turnover*, below), and the words it does
+  not open with are tabled when first asked for: by a page, by a measuring script or by
+  `--site`. Pythia took 13 seconds for *Frankenstein* and three minutes for all eight
+  texts; SmolLM2 about two minutes for *Frankenstein*, ten for the *King James Bible*
+  and half an hour for all eight. A page waits for its words meanwhile.
 - It was built and timed on Apple Silicon (PyTorch on MPS). It falls back to
   CPU, which has not been tried.
 - `--text` picks the source the page opens on (`frankenstein`, `moby_dick`,
@@ -48,18 +53,23 @@ Then open <http://127.0.0.1:8765>.
 
 ## Put it on the web
 
-The tank needs no server of its own. This writes a folder of 108 files, 336 MB
-in all and nearly all of it the two models, that any static web host can serve:
+The tank needs no server of its own. This writes a folder that any static web host
+can serve:
 
 ```bash
 uv run python tank.py --site site
 ```
 
-A visitor downloads the smaller model once, 61 MB, the opening film, 1.2 MB, and about
-0.3 MB for each text they choose. The models are cut into pieces of 4 MB. Choosing a
-book loads the page again, and a browser keeps only the pieces it has whole, so a
-visitor who does that while the model is still arriving loses one piece rather than
-all of it.
+It is 126 files and 375 MB, nearly all of it the two models. Eighteen of the files,
+39 MB, are the words each text's tank does not open with, for each model.
+
+A visitor downloads the smaller model once, 61 MB, the opening film, 1.2 MB, and for
+each text they choose about 0.3 MB and then the rest of its words, from 0.3 MB for
+*Tender Buttons* to 4.4 MB for *Mrs Beeton* (not with `?turnover=0`, which is the tank
+without turnover). The models are cut into pieces of 4 MB. Choosing a book loads the
+page again, and a browser keeps only the pieces it has whole, so a visitor who does
+that while the
+model is still arriving loses one piece rather than all of it.
 A piece that fails, or sends nothing for 20 seconds, is asked for up to five times
 before the page gives up.
 Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
@@ -102,6 +112,9 @@ and with no worm picked. Words can be read from closer in.
 - **Capitals are alive.** Anything that starts with a capital swims. Lowercase
   strings are dead matter: they hold together for a while and come apart at
   their weakest joint first. A lone capital with a pulsing ring is an egg.
+- **Words come and go.** A loose word fades out after a while and another fades in
+  somewhere else, from anywhere in the book. A worm that starves loses its capital
+  and leaves the rest of itself behind, and a new capital arrives as an egg.
 - **Eating.** A worm bites the first word of something, tastes it (the model
   scores the join), and either spits it out or swallows. A swallowed word
   travels down the body as a bulge and is added at the tail. Whole worms are
@@ -173,7 +186,7 @@ never waits on it: a worm that has bitten something holds it in its mouth until
 the answer arrives. `tank.py` only prepares what the two start from.
 
 - **crave**: given a worm's words, how much more than usual the model
-  expects each word in the tank to come next. The worm steers by this.
+  expects each word of the text to come next. The worm steers by this.
 - **taste**: the bond between a worm's words and a meal's first words.
 
 **The bond.** For the words to the left of a joint, as many as the worm has there,
@@ -345,7 +358,137 @@ against 3.2.
 proportion to length. A starved worm becomes dead matter. Joints snap at a
 rate that rises as the bond falls, and a capital inside a living body pulls
 loose six times as readily, which is how a swallowed worm swims off again.
-Words are never created or destroyed.
+The sections above this one were measured on the tank without turnover, where words
+are never created or destroyed and a starved worm lies dead with its capital on.
+
+**Turnover.** Words leave the tank and others come. A starved worm's capital is gone
+at once and what it led is left as a dead string. A loose word is lost by chance,
+lasting 11 minutes on average (`looseLife` in `tank_sim.js`, 660 seconds;
+`?turnover=180` in the page's address makes it 180). `?turnover=0`, or `looseLife` 0,
+is the tank without turnover, the one the sections above describe. For each word lost
+another arrives somewhere in the tank, drawn from the whole text by how often the text
+prints it, and a capital that arrives wakes as any lone capital does. The tank holds
+as many words as ever, but no longer the same ones: *Frankenstein*'s tank opens with
+1,315 different words out of the 8,512 the book prints.
+
+The tank is held to its text's share of capitals. The newcomer is a capital only while
+the tank is short of them, so once it is there a capital takes the place of a capital
+and any other word the place of another. *Frankenstein* is 9.1% capitals, which is 274
+of the tank's 3,018 words; it opens with 290 and is at 274 by the tenth minute.
+
+`tank.py` tables every word of a text for this. The scent channels stay as they
+were fitted, on the tank's own words; every other word is placed in them by how its
+likelihood varies over the same endings, and a craving comes through the channels
+nearly as well for those words as for the tank's own (a correlation of 0.73 against
+0.76, on *Frankenstein* with Pythia). A page fetches the rest of its text's words in a
+file of their own, and a page without turnover does not ask for it; if the file does
+not come, the tank runs without turnover. With turnover, gold and the average scent
+are counted over the whole text's words instead of the tank's opening ones. In the
+browser a tank with every word of *Frankenstein* ran no slower than one with its
+opening words only (two minutes of tank in 50 s against 60 s, flat out, once each on a
+Mac); no phone has been tried.
+
+Measured on *Frankenstein* with Pythia over the second hour of two-hour tanks
+(`experiments/steering/trial.js`, with `FROM=60`): four tanks with no turnover, four
+each at 22 and 11 minutes, two at 3 minutes, and two where a loose word never leaves
+(`looseLife` of 1e9), so that only a starved worm's capital is replaced:
+
+| A loose word lasts | No turnover | For ever | 22 minutes | 11 minutes, as built in | 3 minutes |
+|---|---|---|---|---|---|
+| Worms alive | 146 | 158 | 159 | 160 | 158 |
+| Kills a minute | 25 | 36 | 37 | 36 | 37 |
+| Capitals in the tank | 290 | 274 | 274 | 274 | 274 |
+| Words arriving a minute | none | 11 | 68 | 119 | 406 |
+| Words in the tank that it did not open with | none | 2% | 24% | 27% | 28% |
+| The same, of the words in living worms | none | 5% | 21% | 24% | 25% |
+| Different words the tank has held by then | 1,315 | 1,513 | 3,172 | 4,168 | 6,669 |
+| Word order (what order adds) | 2.84 | 2.90 | 2.97 | 2.93 | 2.96 |
+
+Turnover is two changes, and the table separates them. Losing a starved worm's capital
+is what changes the population: one worm in twelve more and nearly half as many kills
+again, the same whether loose words last three minutes or for ever. Without turnover a
+starved worm is a dead string that begins with a capital; about 65 of the tank's
+capitals lie in dead strings at any moment, and about five such strings a minute are
+eaten. With turnover 21 or so lie in dead strings, more are alive, and a worm that
+wants a capital has to take a living one. Hunts themselves look as they did: the
+median chase lasts 1.3 s, the prey is warned in two of three, and 45% end in a kill
+against 44%. The loose words' turnover is what changes the words, and how long a loose
+word lasts decides how fast and nothing else. The tank is level from about its tenth
+minute, as it is without turnover, and the nose finds things as well as before.
+
+Word order does not move the same way in every tank. Each of these is two tanks beside
+two without turnover, scored over minutes 22 to 58 (*Frankenstein*'s own figures over
+those minutes are 2.82 without turnover and 2.91 at 11 minutes, so the difference from
+the table above is not the earlier window):
+
+| | | Worms | Kills a minute | Word order |
+|---|---|---|---|---|
+| *Leaves of Grass*, Pythia | No turnover | 172 | 31 | 2.58 |
+| | For ever | 179 | 46 | 2.44 |
+| | 11 minutes | 186 | 49 | 2.44 |
+| *Tender Buttons*, Pythia | No turnover | 92 | 8 | 2.72 |
+| | For ever | 105 | 16 | 2.59 |
+| | 11 minutes | 103 | 15 | 2.50 |
+| *Frankenstein*, SmolLM2 | No turnover | 129 | 9 | 3.28 |
+| | 11 minutes | 173 | 23 | 3.21 |
+
+Every tank gains worms and kills, *Frankenstein* with Pythia the least of the four,
+and all of it comes with the starved capitals. Word order rises on *Frankenstein* with
+Pythia and falls on the other three, and on the two other books most or all of the
+fall also comes with the starved capitals, not with the new words. SmolLM2's tanks ran
+45 minutes and the one with turnover was still losing worms at the end (182 at minute
+20, 164 at minute 45); it was not run with loose words lasting for ever. A
+tank that opens with fewer capitals than its text's share cannot gain any while no
+other word leaves, so *Leaves of Grass* stays at its opening 369 in the middle row and
+has 399 in the last. The other five texts have not been run with turnover.
+
+What falls is the placing of capitals. Worms with no capital inside them score the
+same with the starving rule as without (2.43 and 2.38 on *Leaves of Grass*, 2.69 and
+2.66 on *Tender Buttons*). Four-fifths or more of the fall is in worms that have
+capitals inside, most of all in worms that hold capitals side by side: from 17% of
+worms to 24% on *Leaves of Grass*, scoring 2.24 and then 2.09, and from 11% to 14% on
+*Tender Buttons*, scoring 2.34 and then 1.76. Four in five of those pairs are at the
+worm's opening, and they read like titles: "A Little Tin Little Tin", "O O O Hark, a
+black". On *Frankenstein* with Pythia such worms score as well as any, and a capital
+inside a worm is "I" about half the time, which sits well in the middle of a sentence;
+on *Leaves of Grass* it is "I" a fifth of the time and on *Tender Buttons* never.
+
+The rule puts them there. Every meal that begins with a capital was logged over
+minutes 10 to 30 of one tank each, without the rule and with it:
+
+| | | Such meals a minute | Of them dead strings | Capital lands straight after a capital | After a full stop | Eater is a one-word worm |
+|---|---|---|---|---|---|---|
+| *Leaves of Grass* | Without | 37.6 | 6.3 | 11.4 | 11.8 | 16% |
+| | With | 49.6 | 1.0 | 20.1 | 11.7 | 24% |
+| *Tender Buttons* | Without | 12.1 | 3.0 | 3.8 | 6.0 | 26% |
+| | With | 14.9 | 0.6 | 7.2 | 5.2 | 36% |
+| *Frankenstein* | Without | 32.4 | 5.5 | 8.4 | 12.4 | 17% |
+| | With | 34.3 | 0.5 | 8.2 | 9.8 | 16% |
+
+A starved worm used to lie as a dead string with its capital on. Those were always
+swallowed whole, and mostly by a worm that had just ended a sentence (56% of the time
+on *Leaves of Grass*, 89% on *Tender Buttons*, 63% on *Frankenstein*), so they were the
+best-placed capitals in the tank. The rule takes them away and brings each capital
+back alone, to hatch as a worm of one word. On the two books those hatchlings hunt, and
+a kill puts a capital straight after their own: about two-thirds of the added meals
+that land a capital after a capital are theirs. On *Frankenstein* kills take the place
+of the lost meals one for one and no more capitals land after capitals than before.
+Why the hatchlings hunt on some texts is a guess: a lone "I" wants a verb, where a
+lone "A", "O" or "The" in a book of titles and verse wants another capital. Not
+explained: why word order rises on *Frankenstein*, the part of the fall on *Leaves of
+Grass* that is in worms whose capitals are not side by side, and the further fall on
+*Tender Buttons* that comes with the new words, which is in worms with no capital
+inside.
+
+Capitals are held because left to chance they are not. As first built, the newcomer
+was whatever the draw gave, one capital in eleven. Starving takes only capitals, so
+their number then settled wherever losses and arrivals balanced: 265 capitals and 156
+worms with a loose word lasting 11 minutes, 156 and 101 at 22 minutes, and that tank
+took an hour and a half to level. The same 11 minutes left SmolLM2's tank, whose worms
+starve faster, with 167 capitals after 45 minutes and still losing them. Drawing those
+newcomers from the tank's own words instead of the book's (`"source": 0`) changed
+neither worms nor kills, only the words: it was down to 868 different ones at a time.
+
 
 ## Measuring without drawing
 
@@ -361,7 +504,9 @@ node tank_chases.js 9 3 '{}' 3
 ```
 
 Arguments are minutes, seed, optional parameter overrides as JSON, and (for
-the second) minutes to skip before recording. Parameter names are those at the
+the second) minutes to skip before recording. The tank has turnover, and the
+first script says each minute how many words left and came; `'{"looseLife": 0}'` runs
+it without. Parameter names are those at the
 top of `tank_sim.js`: `DIALS`, the few that shape the tank, each with a note on
 what it does, and `FIXED`, the rest. [What they do](experiments/settings/README.md)
 was measured by halving and doubling 72 of them, on the tank as it was before gold.

@@ -2,6 +2,9 @@
 // how the population is doing. The server (tank.py) must be running.
 //
 //   node tank_headless.js [minutes] [seed] ['{"param": value, ...}']
+//
+// Words leave the tank and others come from the whole book (turnover, see tank_sim.js), and
+// each minute gets a line saying how many; with '{"looseLife": 0}' none do.
 const { Tank } = require('./tank_sim.js');
 const BASE = process.env.TANK || 'http://127.0.0.1:8765';
 const minutes = +(process.argv[2] || 20), seed = +(process.argv[3] || 1);
@@ -13,11 +16,18 @@ async function pump(sim) {
   const crave = rq.filter((r) => r.kind === 'crave'), taste = rq.filter((r) => r.kind === 'taste');
   const res = await (await fetch(BASE + '/batch', {
     method: 'POST',
-    body: JSON.stringify({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]) }),
+    body: JSON.stringify({ crave: crave.map((r) => r.words), taste: taste.map((r) => [r.L, r.R]), pack: 1 }),
   })).json();
-  crave.forEach((r, i) => sim.deliver(r.id, res.crave[i]));
+  crave.forEach((r, i) => sim.deliver(r.id, unpack(res.crave[i])));
   taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
   return rq.length;
+}
+
+// a craving comes packed, one number for every word the book prints: tenths, 16 bits each
+function unpack(c) {
+  const b = Uint8Array.from(Buffer.from(c.x, 'base64')), t = new Int16Array(b.buffer), x = new Float32Array(t.length);
+  for (let i = 0; i < t.length; i++) x[i] = t[i] / 10;
+  return { a: c.a, x };
 }
 
 function line(sim, ch) {
@@ -32,7 +42,9 @@ function line(sim, ch) {
   const sim = new Tank(init, { seed, params });
   const perMin = Math.round(60 / sim.p.dt), t0 = Date.now(), pad = (v, n) => String(v).padStart(n);
   let last = Object.assign({}, sim.count), asked = 0;
-  console.log(`${sim.N} words, ${sim.cap.reduce((a, b, w) => a + b * sim.cnt[w], 0)} capitals, theta ${sim.theta}, real ${sim.real}, tank ${sim.p.W}x${sim.p.H}, params ${JSON.stringify(params)}`);
+  const fit = init.fit || sim.V;         // the words the tank opens with come first
+  const tally = () => { const o = { caps: 0, fresh: 0, kinds: new Set(sim.type).size }; for (const t of sim.type) { o.caps += sim.cap[t]; if (t >= fit) o.fresh++; } return o; };
+  console.log(`${sim.N} words, ${tally().caps} capitals, theta ${sim.theta}, real ${sim.real}, tank ${sim.p.W}x${sim.p.H}, params ${JSON.stringify(params)}`);
   console.log(' min worms hunt  len  max  bond weak%    E | frags free eggs | hatch birth  eat | hunts flee grab tear kill part spit | snap decay death | asked');
   for (let s = 1; s <= minutes * perMin; s++) {
     sim.step();
@@ -49,6 +61,11 @@ function line(sim, ch) {
       console.log('       time: ' + ['', 'digest', 'search', 'taste', 'swallow', 'caught', 'going for'].map((n, i) => i ? `${n} ${(100 * st2[i] / tot).toFixed(0)}%` : '').filter(Boolean).join('  ') +
         `   bites ${c.bite - last.bite} (on worms ${c.wbite - last.wbite}, ${c.caughtFleeing - last.caughtFleeing} of them fleeing)` +
         `  going for a living worm ${((c.huntTime - last.huntTime) / Math.max(1, c.hunt - last.hunt)).toFixed(1)}s at a time`);
+      if (sim.turnover) {
+        const now = tally();
+        console.log(`       turnover: lost ${c.lostHead - last.lostHead} capitals of starved worms and ${c.lostLoose - last.lostLoose} loose words; ${c.arrive - last.arrive} words came, ${c.arriveCap - last.arriveCap} of them capitals.` +
+          `  The tank has ${now.caps} capitals, ${now.kinds} different words, and ${now.fresh} words it did not open with`);
+      }
       sim.stateTime.fill(0);
       last = Object.assign({}, c); asked = 0;
     }

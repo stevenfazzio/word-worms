@@ -38,6 +38,16 @@
 //           slowly in the living and faster in the dead; a capital inside a body
 //           pulls at the joint before it. Any piece that begins with a capital is a
 //           worm, so a swallowed worm can come loose again.
+//   turnover words leave the tank and others come. A starved worm's capital is gone at
+//           once and its body is left; a loose word is lost by chance, after `looseLife`
+//           seconds on average. For each word lost another arrives somewhere in the tank,
+//           drawn from the whole book by how often the book prints it, so in time the tank
+//           holds words it did not open with. The tank is held to the book's share of
+//           capitals: the newcomer is a capital only while the tank is short of them, so
+//           in effect a capital takes the place of a capital and any other word of
+//           another. With `looseLife` 0 there is no turnover, and none either in a tank
+//           that was not given the book's words (`init.book`): no word is ever lost,
+//           and a starved worm lies dead with its capital on.
 //
 // No DOM here: the page (tank.html) and the headless runner (tank_headless.js)
 // both drive this file.
@@ -97,6 +107,11 @@
     // gold (experiments/gold/README.md)
     fearOwn: 0.08,                             // a worm's own gold reads about 0.035 x its gold at its mouth: this keeps it from fleeing itself
 
+    // turnover
+    looseLife: 660,                            // seconds a loose word lasts, on average; 0: no turnover, no word is ever lost and none comes
+    source: 1,                                 // where a new word is drawn from, and whose share of capitals the tank is held to: 1 the whole book, 0 the words the tank opened with
+    craveKeep: 4e6,                            // cravings kept in case another worm ends the same way, as numbers: each is one for every word
+
     // leave these alone: the arithmetic rests on them
     dt: 1 / 30, cell: 40, wDiffusion: 12000,   // gold spreads as fast as this step and grid can carry: 5% more and the water blows up
     eRef: 60,                                  // the energy that counts as full: the unit the other energies are in
@@ -133,8 +148,22 @@
       this.type = Int32Array.from(init.inst);
       this.N = this.type.length; this.V = this.vocab.length; this.D = m.channels;
       this.cap = Uint8Array.from(this.vocab, (w) => (/^[A-Z]/.test(w) ? 1 : 0));
+      // How common each word is where the tank's words come from: the tank itself as it opens or,
+      // if words are being replaced from the book, the book. Gold and the average scent are counted by it.
+      // A tank that was not given the book's words has no turnover, unless told to draw on its own.
+      this.turnover = p.looseLife > 0 && (p.source <= 0 || !!init.book);
       this.cnt = new Float32Array(this.V);
-      for (let i = 0; i < this.N; i++) this.cnt[this.type[i]]++;
+      if (this.turnover && p.source > 0) this.cnt.set(init.book);
+      else for (let i = 0; i < this.N; i++) this.cnt[this.type[i]]++;
+      // For turnover: tables for drawing a word of one kind (0: any but a capital, 1: a capital) by how
+      // common it is at the source; the capitals the tank is held to, which is the source's share of
+      // its words; and the capitals it has.
+      const n = this.turnover ? this.V : 0, all = [0, 0];
+      this.cum = [new Float64Array(n), new Float64Array(n)];
+      for (let w = 0; w < n; w++) { all[this.cap[w]] += this.cnt[w]; this.cum[0][w] = all[0]; this.cum[1][w] = all[1]; }
+      this.capsHeld = Math.round((this.N * all[1]) / (all[0] + all[1] || 1));
+      this.caps = 0;
+      for (let i = 0; i < this.N; i++) this.caps += this.cap[this.type[i]];
       // what each word leaks from the front of a string: its scent channels, and (for
       // drawing only) a dye of its colour. Field layout: scent, gold, dye.
       const cols = opts.colors, D = this.D;
@@ -146,12 +175,12 @@
         if (cols) for (let c = 0; c < 3; c++) this.emit[w * this.E + D + c] = cols[w][c];
       }
       this.leak = this.emit;                   // what goes into the water as scent
-      if (p.relScent) {                        // less the average over the tank's words, so that only what stands out smells
+      if (p.relScent) {                        // less the average over the source's words, so that only what stands out smells
         this.leak = this.emit.slice();
         for (let c = 0; c < D; c++) {
-          let sum = 0;
-          for (let i = 0; i < this.N; i++) sum += this.emit[this.type[i] * this.E + c];
-          for (let w = 0; w < this.V; w++) this.leak[w * this.E + c] -= sum / this.N;
+          let sum = 0, all = 0;
+          for (let w = 0; w < this.V; w++) { sum += this.cnt[w] * this.emit[w * this.E + c]; all += this.cnt[w]; }
+          for (let w = 0; w < this.V; w++) this.leak[w * this.E + c] -= sum / all;
         }
       }
       this.wlen = new Float32Array(this.V);
@@ -175,6 +204,7 @@
       this.count = {
         hatch: 0, birth: 0, bite: 0, wbite: 0, eat: 0, kill: 0, part: 0, grab: 0, tear: 0, spit: 0,
         hunt: 0, huntTime: 0, caughtFleeing: 0, flee: 0, decay: 0, snap: 0, death: 0, land: 0,
+        shed: 0, lostHead: 0, lostLoose: 0, arrive: 0, arriveCap: 0,
       };   // hunt: times a worm turned to a living worm it was not already going for; huntTime: seconds spent going for one
       this.stateTime = [0, 0, 0, 0, 0, 0, 0];  // seconds worms spent: -, digesting, searching, tasting, swallowing, caught, going for something in reach
       this.buckets = new Map();
@@ -269,6 +299,34 @@
       ch.target = 0; ch.avoid = null; ch.hatchAt = undefined;
       this.count.death++;
       this.events.push({ type: 'death', x: ch.xs[0], y: ch.ys[0], id: ch.id, n });
+      if (!this.turnover) return;
+      // With turnover its capital is gone, and what it led is left: a dead string, unless that
+      // too begins with a capital.
+      const C = ch.heldBy && this.chains.get(ch.heldBy);
+      if (C && C.hold && C.hold.prey === ch.id) { this.release(C); this.setState(C, HUNT); }   // a mouth that had it by the head has nothing
+      if (n > 1) this.split(ch, 0, 'shed');
+      this.lose(ch, 'lostHead');
+    }
+
+    // A word on its own leaves the tank for good, and another comes in its place, somewhere else:
+    // a capital if the tank is short of capitals and otherwise not, drawn from the source's words
+    // of that kind by how common each is there. A capital that comes wakes, as any lone capital does.
+    lose(ch, why) {
+      const p = this.p, i = ch.words[0], gone = this.type[i], pad = 60;
+      this.chains.delete(ch.id);
+      this.caps -= this.cap[gone];
+      const kind = this.caps < this.capsHeld ? 1 : 0, cum = this.cum[kind];
+      const r = this.rand() * cum[this.V - 1];
+      let w = 0, hi = this.V - 1;
+      while (w < hi) { const m = (w + hi) >> 1; if (cum[m] > r) hi = m; else w = m + 1; }
+      this.type[i] = w;
+      this.caps += kind;
+      const x = pad + this.rand() * (p.W - 2 * pad), y = pad + this.rand() * (p.H - 2 * pad);
+      const nu = this.newChain([i], [], [x], [y]);
+      nu.arrived = this.t;               // for drawing: it was not there a moment ago
+      this.count[why]++; this.count.arrive++; if (this.cap[w]) this.count.arriveCap++;
+      this.events.push({ type: why, x: ch.xs[0], y: ch.ys[0], id: ch.id, a: gone, ang: ch.ang });
+      this.events.push({ type: 'arrive', x, y, id: nu.id, a: w });
     }
 
     release(H) {
@@ -308,18 +366,19 @@
     }
 
     deliver(id, res) {
-      const rq = this.pending.get(id);
+      const p = this.p, rq = this.pending.get(id);
       if (!rq) return;
       this.pending.delete(id);
       if (rq.t === 'crave') {
         const cr = { a: Float32Array.from(res.a), x: Float32Array.from(res.x), gold: 0 };
         let all = 0;                      // its gold: how likely the next word is to be a capital
         for (let w = 0; w < this.V; w++) {
+          if (this.cnt[w] === 0) continue;
           const m = this.cnt[w] * Math.exp(cr.x[w]);
           all += m; if (this.cap[w]) cr.gold += m;
         }
         cr.gold /= all;
-        if (this.craveCache.size > 3000) this.craveCache.clear();
+        if (this.craveCache.size * this.V > p.craveKeep) this.craveCache.clear();
         this.craveCache.set(rq.key, cr);
         for (const cid of this.craveWait.get(rq.key) || []) {
           const ch = this.chains.get(cid);
@@ -797,7 +856,8 @@
     }
 
     // The bond after word j gives way. `ch` keeps the words up to j; the rest is a new
-    // string, which is alive if it begins with a capital. why: snap, decay, tear, part.
+    // string, which is alive if it begins with a capital. why: snap, decay, tear, part, or shed
+    // (a starved worm's capital, about to be lost, from what it led).
     split(ch, j, why) {
       const p = this.p;
       if (ch.alive && ch.gut.length) this.flush(ch);
@@ -827,13 +887,18 @@
       return back;
     }
 
-    slow(dt) {  // things that need not be checked every step: breaking and hatching
+    slow(dt) {  // things that need not be checked every step: breaking, hatching and being lost
       const p = this.p;
       for (const ch of Array.from(this.chains.values())) {
         if (ch.eaten || !this.chains.has(ch.id)) continue;
         const n = ch.words.length;
-        if (n === 1) {                     // a capital on its own is an egg
-          if (ch.alive || ch.heldBy || !this.isCap(ch.words[0])) continue;
+        if (n === 1) {
+          if (ch.alive || ch.heldBy) continue;
+          if (!this.isCap(ch.words[0])) {  // a loose word is lost by chance, if words are lost at all
+            if (this.turnover && this.rand() < dt / p.looseLife) this.lose(ch, 'lostLoose');
+            continue;
+          }
+          // a capital on its own is an egg
           if (ch.hatchAt === undefined) ch.hatchAt = this.t + lerp(p.hatchMin, p.hatchMax, this.rand());
           else if (this.t >= ch.hatchAt) this.wake(ch, p.e0, 'hatch');
           continue;

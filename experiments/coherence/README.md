@@ -93,6 +93,10 @@ and `stressT`, with `decayNu` and `stressNu` reset so that as many joints break)
 Start `tank.py` in one terminal (`--model HuggingFaceTB/SmolLM2-135M` for the
 larger model), then, from the repo root:
 
+`run_tank.js` runs the tank without turnover. Everything here follows a word by its
+place in the tank, and turnover puts a new word in a lost word's place; to score a tank
+with turnover for word order, make the run with `experiments/steering/trial.js`.
+
 ```bash
 node experiments/coherence/run_tank.js pythia 4        # group, seed; an hour by default
 node experiments/coherence/run_tank.js paid 4 60 fit   # the same, meals paying by fit

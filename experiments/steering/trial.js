@@ -13,6 +13,15 @@
 // the tank with no smell at all. (Loudness by joints, tried beside it, was a line changed for
 // the trial and is not kept: scent * (words - 1), at 0.19.)
 //
+// now has turnover: it loses a starved worm's capital and, by chance, loose words that last
+// 660 s on average (`looseLife`), and replaces each from the whole book, holding the tank to the
+// book's share of capitals; with '{"source": 0}', from the words the tank opened with. With
+// '{"looseLife": 0}' it is the tank without turnover, which all the steps before this one were.
+// FROM=60 in the environment measures from minute 60 instead of 9, and every run's file has a
+// `series` of how the tank stood at each fifth minute. (As first built, a newcomer was a capital
+// or not as the draw fell, and the capitals drained or piled up with how long a loose word
+// lasted. That tank is not kept; its runs were book660, book1320 and own660.)
+//
 // No tank is asked what state a worm is in, since only the first has a state for chasing.
 // Chases are read from outside, the same way for both: a worm is going for whatever it is
 // swimming at (ch.target), and a chase of a living worm lasts from the first moment a worm goes
@@ -24,7 +33,7 @@
 // (RUNS=cache/steering).
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [,, name, which, seed, minutes = 30, ps] = process.argv;
-const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', own: '00f8e5c', now: '' }, GAP = 1, FROM = 9;
+const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', own: '00f8e5c', now: '' }, GAP = 1, FROM = +(process.env.FROM || 9);
 if (!(which in AT) || !(+seed >= 0)) { console.error('usage: trial.js <name> <lock|free|own|now> <seed> [minutes] [settings as JSON]'); process.exit(1); }
 const BASE = process.env.TANK || 'http://127.0.0.1:8765', DIR = path.resolve(process.env.RUNS || ROOT + '/cache/steering');
 fs.mkdirSync(DIR, { recursive: true });
@@ -45,8 +54,14 @@ const GOING = M.CHASE === undefined ? HUNT : M.CHASE;   // the state in which a 
 async function pump(sim) {
   const rq = sim.takeRequests(); if (!rq.length) return;
   const crave = rq.filter(r => r.kind === 'crave'), taste = rq.filter(r => r.kind === 'taste');
-  const res = await (await fetch(BASE + '/batch', { method: 'POST', body: JSON.stringify({ crave: crave.map(r => r.words), taste: taste.map(r => [r.L, r.R]) }) })).json();
-  crave.forEach((r, i) => sim.deliver(r.id, res.crave[i])); taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
+  const res = await (await fetch(BASE + '/batch', { method: 'POST', body: JSON.stringify({ crave: crave.map(r => r.words), taste: taste.map(r => [r.L, r.R]), pack: 1 }) })).json();
+  crave.forEach((r, i) => sim.deliver(r.id, unpack(res.crave[i]))); taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
+}
+// a craving comes packed, one number for every word in the book: tenths, 16 bits each
+function unpack(c) {
+  const b = Uint8Array.from(Buffer.from(c.x, 'base64')), t = new Int16Array(b.buffer), x = new Float32Array(t.length);
+  for (let i = 0; i < t.length; i++) x[i] = t[i] / 10;
+  return { a: c.a, x };
 }
 
 (async () => {
@@ -54,6 +69,7 @@ async function pump(sim) {
   const widths = init.vocab.map(w => page[w]);   // the page's own, where known (Frankenstein)
   const sim = new Tank(init, { seed: +seed, params: JSON.parse(ps || '{}'), widths: widths.every(w => w > 0) ? widths : undefined });
   const dt = sim.p.dt, perMin = Math.round(60 / dt), perSec = Math.round(1 / dt);
+  const FIT = init.fit || init.vocab.length;   // the words the tank opens with come first; any after them it can only be sent
 
   // how likely a worm's next word is to be a capital, worked out here so that both tanks are read alike
   const memo = new Map();
@@ -97,7 +113,29 @@ async function pump(sim) {
     if (first) { const Q = near[first]; NS.any.n++; NS.first[first]++; NS.any.d += Math.sqrt(at[first]); NS.any.hit += cl !== cr && (cl > cr) === (wrap(Math.atan2(Q.hy - my, Q.hx - mx) - th) > 0) ? 1 : 0; }
   };
 
-  const T = { n: 0, worms: 0, words: 0, hunters: 0, mid: 0, flee: 0, E: 0, loose: 0, dead: 0, gm: 0, capIn: 0, capDead: 0, capEgg: 0, capGut: 0 };
+  const T = { n: 0, worms: 0, words: 0, hunters: 0, mid: 0, flee: 0, E: 0, loose: 0, dead: 0, gm: 0, capIn: 0, capDead: 0, capEgg: 0, capGut: 0, caps: 0, newWords: 0, newInWorms: 0, newHeads: 0, distinct: 0 };
+  const series = [], seen = new Uint8Array(init.vocab.length), ever = new Uint8Array(init.vocab.length);
+  for (let i = 0; i < sim.N; i++) ever[sim.type[i]] = 1;   // every word the tank has held at any time
+  // how the tank stands: its worms, its capitals, its words that it did not open with, and the counts so far
+  const stand = () => {
+    const o = { worms: 0, wormWords: 0, deadWords: 0, loose: 0, eggs: 0, caps: 0, newWords: 0, newInWorms: 0, newHeads: 0, distinct: 0, ever: ever.reduce((a, b) => a + b, 0) };
+    seen.fill(0);
+    for (let i = 0; i < sim.N; i++) {
+      const t = sim.type[i];
+      if (sim.cap[t]) o.caps++;
+      if (t >= FIT) o.newWords++;
+      if (!seen[t]) { seen[t] = 1; o.distinct++; }
+    }
+    for (const ch of sim.chains.values()) {
+      if (ch.eaten) continue;
+      const n = ch.words.length;
+      if (ch.alive) { o.worms++; o.wormWords += n; if (sim.type[ch.words[0]] >= FIT) o.newHeads++; for (const i of ch.words) if (sim.type[i] >= FIT) o.newInWorms++; }
+      else if (n > 1) o.deadWords += n;
+      else if (sim.isCap(ch.words[0])) o.eggs++;
+      else o.loose++;
+    }
+    return o;
+  };
   const K = { kills: 0, killsLow: 0, spitsLive: 0, spits: 0, tears: 0, eats: 0, eatLoose: 0, eatDead: 0, deadWords: 0, killWords: 0, killOf: 0 }, fleeG = [0, 0, 0], nG = [0, 0, 0];
   const open = new Map(), bitten = new Map(), chases = [], lastWent = new Map();
   const go = { live: 0, dead: 0, wormTime: 0, switches: 0 };
@@ -112,6 +150,7 @@ async function pump(sim) {
     if (s === FROM * perMin) { c0 = { ...sim.count }; st0 = [...sim.stateTime]; }
 
     for (const e of sim.events) {
+      if (e.type === 'arrive') ever[e.a] = 1;
       if (e.type === 'bite' && e.live) {          // the chase of what it has just bitten ends here, caught
         const H = sim.chains.get(e.id), prey = H && H.hold ? H.hold.prey : 0, key = e.id + ':' + prey;
         const r = open.get(key) || { w: e.id, p: prey, t0: sim.t, last: sim.t, on: 0, g: H ? gold(H) : 0, d0: 0, far: 0, fled: 0, pieces: 1, shared: 0, late };
@@ -159,6 +198,8 @@ async function pump(sim) {
     if (s % 12 === 0) await pump(sim);
     if (late && s % 60 === 0) {
       T.n++; T.gm += sim.goldMean || 0;
+      const now = stand();
+      for (const k of ['caps', 'newWords', 'newInWorms', 'newHeads', 'distinct']) T[k] += now[k];
       for (const ch of sim.chains.values()) {
         // where the capitals are that are not a living worm's head: inside a living worm (or its gut), in a
         // dead string or a meal going down, or on their own and about to wake
@@ -180,7 +221,9 @@ async function pump(sim) {
     if (Number.isInteger(min)) {
       if (min % 5 === 0) process.stderr.write(`${name} seed ${seed}: minute ${min}\n`);
       rows.push(min);
-      if (min >= 10 && min % 3 === 1) snaps[min] = [...sim.chains.values()].filter(c => !c.eaten && c.words.length > 1).map(c => ({ alive: c.alive, w: c.words.slice() }));
+      if (min % 5 === 0) series.push({ min, ...stand(), ...Object.fromEntries(['kill', 'death', 'hatch', 'birth', 'lostHead', 'lostLoose', 'arrive', 'arriveCap', 'eat'].map(k => [k, sim.count[k]])) });
+      // each string as the words it is made of then: with turnover a place in the tank is not one word for good
+      if (min >= 10 && min % 3 === 1) snaps[min] = [...sim.chains.values()].filter(c => !c.eaten && c.words.length > 1).map(c => ({ alive: c.alive, w: c.words.map(i => sim.type[i]) }));
     }
   }
   for (const [key, r] of open) { r.open = true; close(key, r); }   // still going when the run stopped
@@ -219,12 +262,17 @@ async function pump(sim) {
     hasLive: 100 * NS.live.n / NS.looks, hasDead: 100 * NS.dead.n / NS.looks, hasLoose: 100 * NS.loose.n / NS.looks,
     firstLive: 100 * NS.first.live / NS.any.n, firstDead: 100 * NS.first.dead / NS.any.n, firstLoose: 100 * NS.first.loose / NS.any.n,
     liveAt: NS.live.d / NS.live.n, deadAt: NS.dead.d / NS.dead.n, looseAt: NS.loose.d / NS.loose.n, noseSig: NS.sig / NS.looks, looks: NS.looks / N,
+    // turnover, a minute: capitals lost with their worm, loose words lost, words arriving and the capitals among them
+    lostHead: d('lostHead'), lostLoose: d('lostLoose'), arrive: d('arrive'), arriveCap: d('arriveCap'),
+    // the tank's capitals, wherever they are; its distinct words; and the words it did not open with: in all, in living worms, and as their heads
+    caps: per(T.caps), distinct: per(T.distinct), newWords: per(T.newWords), newInWorms: 100 * T.newInWorms / T.words, newHeads: 100 * T.newHeads / T.worms,
   };
   if (sim.stateTime.length === 7) { const dS = sim.stateTime.map((v, i) => v - st0[i]), all = dS.reduce((a, b) => a + b, 0); Object.assign(o, { searching: 100 * dS[2] / all, going: 100 * dS[6] / all, digesting: 100 * dS[1] / all }); }
   for (const [tag, set] of [['pale', chases.filter(r => r.g < 0.5)], ['gold', chases.filter(r => r.g >= 0.5)]])
     Object.assign(o, { [tag + 'Chases']: set.length / N, [tag + 'Med']: at(set, 'dur', 0.5), [tag + 'Fled']: pc(set, r => r.fled), [tag + 'Caught']: pc(set, r => r.caught), [tag + 'Killed']: pc(set, r => r.end === 'kill'), [tag + 'Kills']: set.filter(r => r.end === 'kill').length / N, [tag + 'Scared']: pc(set, r => !r.caught && r.left === 'fright') });
   for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);
-  fs.writeFileSync(`${DIR}/${name}_s${seed}.json`, JSON.stringify({ o, vocab: sim.vocab, type: [...sim.type], rows, snaps, broke: [] }));
+  // `type` is each word as itself: the snapshots already hold words, not places in the tank
+  fs.writeFileSync(`${DIR}/${name}_s${seed}.json`, JSON.stringify({ o, vocab: sim.vocab, type: sim.vocab.map((_, i) => i), rows, snaps, series, from: FROM, broke: [] }));
   fs.writeFileSync(`${DIR}/${name}_s${seed}.chases`, JSON.stringify(chases.map(r => [r.t0, r.dur, r.on, r.g, r.d0, r.far, r.fled, r.caught ? 1 : 0, r.end || '', r.pieces, r.shared].map(v => typeof v === 'number' ? +v.toFixed(2) : v))));
   console.log(`${name} seed ${seed}: worms ${o.worms}, kills ${o.kills} a minute, chases ${o.chases} a minute, median ${o.chaseMed} s`);
 })();

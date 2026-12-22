@@ -161,6 +161,25 @@
       break;
     } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
   }
+  // Words leave the tank and others come from the whole book: a starved worm's capital at once,
+  // a loose word after 11 minutes on average (`looseLife` in tank_sim.js), and the tank keeps the
+  // book's share of capitals. ?turnover=180 in the address makes that 180 seconds; ?turnover=0
+  // is the tank without turnover, where no word is ever lost.
+  // The rest of the book's words are in a file of their own, not asked for without turnover;
+  // they go after the tank's own, which the scent channels were fitted on. If the file does not
+  // come, the tank runs without turnover.
+  const life = address.get('turnover');
+  const turnover = life === null || life === '' || !(+life >= 0) ? null : +life;   // null: the tank's own setting
+  if (turnover !== 0) {
+    try {
+      const got = await fetch(`${names[0].replace(/\.json$/, '.book.json')}?v=${BUILD}`);
+      if (!got.ok) throw new Error(`${got.status}`);
+      const rest = await got.json();
+      init.fit = init.vocab.length; init.book = rest.book;
+      init.vocab = init.vocab.concat(rest.vocab); init.scent = init.scent.concat(rest.scent);
+      for (const k of ['toks', 'first', 'usual']) init.score[k] = init.score[k].concat(rest.score[k]);
+    } catch (e) { console.warn('the rest of the book did not come: this tank has no turnover', e); }
+  }
   $('msg').textContent = '';
   const { Tank, DIGEST, HUNT, TASTE, SWALLOW } = TankSim;
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
@@ -216,7 +235,8 @@
   // last three words only, as the tank first did (`span` in tank_sim.js); any other number is
   // that many words.
   const span = address.get('span');
-  const sim = new Tank(init, { seed: (Math.random() * 1e9) | 0, widths, params: span === null ? undefined : { span: Math.max(0, Math.floor(+span) || 0) } });
+  const params = { ...(span === null ? {} : { span: Math.max(0, Math.floor(+span) || 0) }), ...(turnover === null ? {} : { looseLife: turnover }) };
+  const sim = new Tank(init, { seed: (Math.random() * 1e9) | 0, widths, params });
   const P = sim.p, MID = (sim.theta + sim.real) / 2;
   const strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
   const isCap = (i) => sim.cap[sim.type[i]] === 1;
@@ -331,7 +351,7 @@
     console.error('language model:', why);
     modelMsg = 'the language model did not load: worms cannot taste. reload to try again';
   }
-  model.postMessage({ model: init.model, score: init.score, scent: init.scent, vocab: init.vocab });
+  model.postMessage({ model: init.model, score: init.score, scent: init.scent, vocab: init.vocab, fit: init.fit });
   const ask = (m) => new Promise((done) => { m.id = ++askId; asked.set(m.id, done); model.postMessage(m); });
 
   async function pump() {
@@ -352,7 +372,7 @@
   }
 
   // ---------------------------------------------------------------- effects
-  const fx = [];
+  const fx = [], COME = 1.2;             // seconds a word takes to fade in when it arrives, and out when it is lost
   const ring = (e, o) => fx.push(Object.assign({ x: e.x, y: e.y, t: 0, life: 0.7, r0: 4, r1: 30, col: '#ffffff', w: 1.2 }, o));
   function onEvents() {
     for (const e of sim.events) {
@@ -370,6 +390,7 @@
       else if (e.type === 'tear' || e.type === 'part' || e.type === 'snap') ring(e, { r1: 26, col: SPLASH, w: 1.4, sparks: 5, seed: Math.random() * TAU });
       else if (e.type === 'decay') ring(e, { life: 0.6, r0: 2, r1: 12, col: SPLASH, w: 1 });
       else if (e.type === 'death') ring(e, { life: 2.2, r0: 10, r1: 80, col: '#6b7f96' });
+      else if (e.type === 'lostLoose') fx.push({ x: e.x, y: e.y, t: 0, life: COME, word: e.a, ang: e.ang });
     }
     sim.events.length = 0;
     for (const ch of sim.chains.values()) {  // when each worm's gold last changed, and from what
@@ -542,9 +563,10 @@
         if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
         const t = sim.type[ch.words[0]], egg = sim.cap[t] === 1, want = appeal(ch);
         const sx = x * z + ox, sy = y * z + oy;
+        const come = ch.arrived === undefined ? 1 : Math.min(1, (sim.t - ch.arrived) / COME);   // a word that has just arrived fades in
         if (textFree < 1) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.globalAlpha = (1 - textFree) * Math.max(egg ? 0.8 : 0.35, want);
+          ctx.globalAlpha = come * (1 - textFree) * Math.max(egg ? 0.8 : 0.35, want);
           ctx.fillStyle = want > 0 ? PALE : LOOSE;
           const r = Math.max(egg ? 2.2 : 1.4, 3.4 * want);
           ctx.fillRect(sx - r / 2, sy - r / 2, r, r);
@@ -553,11 +575,11 @@
           const sp = sprite(t, want > 0.3 || ch.heldBy ? 1 : 0), c = Math.cos(ch.ang) * z * dpr, s = Math.sin(ch.ang) * z * dpr;
           if (want > 0) glow(sx, sy, ch.ang, widths[t], z, textFree * want);
           ctx.setTransform(c, s, -s, c, sx * dpr, sy * dpr);
-          ctx.globalAlpha = textFree * (egg || ch.heldBy || ch === hover ? 0.95 : refused(ch) ? lerp(0.6, 0.74, wish.on) : lerp(lerp(0.6, 0.32, wish.on), 1, want));
+          ctx.globalAlpha = come * textFree * (egg || ch.heldBy || ch === hover ? 0.95 : refused(ch) ? lerp(0.6, 0.74, wish.on) : lerp(lerp(0.6, 0.32, wish.on), 1, want));
           ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
           if (egg && !ch.heldBy) {         // a capital on its own is about to wake
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.globalAlpha = textFree * (0.25 + 0.2 * Math.sin(now * 3 + ch.id));
+            ctx.globalAlpha = come * textFree * (0.25 + 0.2 * Math.sin(now * 3 + ch.id));
             ctx.strokeStyle = PALE; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.arc(sx, sy, (widths[t] / 2 + 9) * z, 0, TAU); ctx.stroke();
           }
@@ -573,6 +595,16 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const f of fx) {
       if (f.t < 0) continue;
+      if (f.word !== undefined) {          // a loose word that has just been lost fades where it lay
+        if (textFree > 0) {
+          const sp = sprite(f.word, 0), c = Math.cos(f.ang) * z * dpr, s = Math.sin(f.ang) * z * dpr;
+          ctx.setTransform(c, s, -s, c, (f.x * z + ox) * dpr, (f.y * z + oy) * dpr);
+          ctx.globalAlpha = textFree * 0.6 * (1 - f.t / f.life);
+          ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        continue;
+      }
       const u = f.t / f.life, r = lerp(f.r0, f.r1, 1 - (1 - u) * (1 - u)) * z;
       ctx.globalAlpha = (1 - u) * 0.8; ctx.strokeStyle = f.col; ctx.lineWidth = f.w;
       ctx.beginPath(); ctx.arc(f.x * z + ox, f.y * z + oy, r, 0, TAU); ctx.stroke();
