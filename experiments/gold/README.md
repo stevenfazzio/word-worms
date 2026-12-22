@@ -163,4 +163,4 @@ to `cache/gold/`, which git ignores; the runs above are there on the machine the
 script reads out of git, so that these runs can be made again. The tank has changed since: worms
 are no longer held to what they chase, and rule 4 is gone, so that a worm going for a living one
 keeps its own gold (`goldFade` went with it). [`../steering/trial.js`](../steering/trial.js)
-compares the three tanks, and the main README has what came of it.
+compares the three tanks, and `../steering/README.md` has what came of it.

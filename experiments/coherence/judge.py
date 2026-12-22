@@ -8,7 +8,7 @@ fit    for every joint, how much likelier its second word is after its string so
        far than after as many random words from the tank. Works from two words up.
 order  for every worm of five words or more, every third minute: each word's
        log-probability, less that of whatever word stands there when the worm is
-       shuffled (its first word kept). The mean is what the README calls "what
+       shuffled (its first word kept). The mean is what language_model.md calls "what
        their order adds".
 book   the fit of the sentences the tank's words were taken from, and, with a
        tank.py running on --tank, the bonds the tank would give them.

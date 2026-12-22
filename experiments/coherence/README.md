@@ -13,7 +13,7 @@ coherent tank by choosing better, not by keeping coherent strings longer.
 
 Coherence is judged by a model that takes no part in the tank, Qwen2.5-0.5B.
 *Fit* is how much likelier a word is after its string so far than after as many
-random words, in natural log units. *Order adds* is the main README's measure:
+random words, in natural log units. *Order adds* is the measure in `../language_model.md`:
 a worm's score less that of its own words shuffled. Every figure is the mean of
 three one-hour tanks (seeds 4, 5 and 6), from minute 11 on unless it says
 otherwise.

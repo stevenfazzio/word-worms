@@ -1,4 +1,9 @@
-# Earlier steps
+# Experiments
+
+What is kept here is what a claim or a decision rests on, written up beside it. For anything
+else, `tank_headless.js` and `tank_chases.js` can be asked afresh ([how](../docs/running.md)).
+
+## Earlier steps
 
 The scripts that led to the tank, in the order they were written. They are
 kept as a record. Each one ran at the time; since then they have only been
@@ -31,12 +36,12 @@ gold, which the film and the settings study still run. `steering/trial.js` runs 
 tank with and without the hold that used to keep a worm on what it chased, with and
 without the gold a chasing worm used to take on, with scent as it was, louder by
 length, or none, with words leaving the tank and others coming from the book, and with
-a starved worm's capital leaving at once, as that turnover was first kept; the
-main README has what came of each, under its rules: *Smell*, *Steering*, *Carnivory*
-(called gold when these were run) and *Turnover*.
+a starved worm's capital leaving at once, as that turnover was first kept;
+`steering/README.md` has what came of each. `language_model.md` is how joints are scored and
+which models were tried.
 
 The bond scale changed between steps, so numbers from different rows are not
-comparable with each other or with the main README.
+comparable with each other or with the current tank's.
 
 The first tank is a snapshot that serves its own page:
 
