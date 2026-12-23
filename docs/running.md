@@ -51,6 +51,15 @@ play again in that browser; `?intro=1` in the address asks for it and
 is first seen, film or no film: from afar, where worms are strokes of colour,
 and with no worm picked. Words can be read from closer in.
 
+## Smell by kinds, on trial
+
+`?smell=kinds` in the address opens the tank with another nose, to be watched beside the
+usual one. Words are sorted into 16 kinds, and each smells only of its kind, so what a worm
+does not want no longer cancels what it does. A worm turns toward whichever side smells more
+of what it wants, however faint. Its sight is shorter, 100 px in place of 150, so that smell
+has more to do. The settings are `KINDS` in `tank_sim.js`; without drawing they are
+`'{"kinds": 16, "sight": 100, "vane": 42, "cEps": 0.0002}'`.
+
 ## Run it without drawing
 
 Both scripts run the same simulation in Node. They put their questions to the

@@ -112,6 +112,10 @@
     tumbleUp: 0.077, tumbleDown: 0.077,                               // turns about a second, smell falling and rising: alike, as fleeing a fading smell lost ground
     relScent: 1,                                                      // 1: scent counts against the average word; 0: as it comes, and nearly all of it smells bad
 
+    // smell by kinds: a trial, off at 0 (KINDS, below, has the settings that go with it)
+    kinds: 0,                                  // how many kinds of scent words are sorted into; 0: the scent above, where a word can smell of less than nothing
+    kindsBar: 1.2,                             // the bond above which a word is wanted, to the nose; a little under what a full worm goes for
+
     // carnivory (experiments/gold/README.md, where it is called gold)
     fearOwn: 0.08,                             // a worm's own predator scent reads about 0.035 x its carnivory at its mouth: this keeps it from fleeing itself
 
@@ -126,6 +130,15 @@
     base: 17,                                  // font px; the page supplies measured word widths
   };
   const DEFAULTS = Object.assign({}, DIALS, FIXED);
+
+  // The trial of a nose that smells only what it wants. Every word belongs to one of 16 kinds and
+  // smells of that kind, so scents in the water only add up: what a worm does not want has no smell
+  // to it, where in the tank above it cancels what the worm does want. A worm turns by how much
+  // stronger one side smells than the other, however faint both are (`cEps` next to nothing): with
+  // `cEps` as above, worms that are hardly carnivorous smell so little that their noses barely
+  // turned them. Two sides differ less when scents only add up, which `vane` makes up for, and
+  // sight is shorter, so that smell has more to do.
+  const KINDS = { kinds: 16, sight: 100, vane: 42, cEps: 0.0002 };
 
   // What a worm's mouth and gut are doing. Going for something is not among them: while it searches
   // it swims at the best thing in sight (ch.target), if there is one, and that is chosen at every look.
@@ -155,7 +168,7 @@
       this.KL = p.span > 0 ? p.span : this.K;   // words to the left of a joint; to its right, always K
       this.vocab = init.vocab;
       this.type = Int32Array.from(init.inst);
-      this.N = this.type.length; this.V = this.vocab.length; this.D = m.channels;
+      this.N = this.type.length; this.V = this.vocab.length; this.D = p.kinds > 0 ? p.kinds : m.channels;   // D: channels of food scent
       this.cap = Uint8Array.from(this.vocab, (w) => (/^[A-Z]/.test(w) ? 1 : 0));
       // How common each word is where the tank's words come from: the tank itself as it opens or,
       // if words are being replaced from the book, the book. Carnivory and the average scent are counted by it.
@@ -180,11 +193,16 @@
       this.C = D + 1 + (cols ? 3 : 0);
       this.emit = new Float32Array(this.V * this.E);
       for (let w = 0; w < this.V; w++) {
-        for (let c = 0; c < D; c++) this.emit[w * this.E + c] = init.scent[w][c];
+        if (!(p.kinds > 0)) for (let c = 0; c < D; c++) this.emit[w * this.E + c] = init.scent[w][c];
         if (cols) for (let c = 0; c < 3; c++) this.emit[w * this.E + D + c] = cols[w][c];
       }
+      if (p.kinds > 0) {                       // one channel to a kind
+        this.kindOf = this.sortKinds(init.scent, D);
+        this.kindN = new Float64Array(D);
+        for (let w = 0; w < this.V; w++) { this.emit[w * this.E + this.kindOf[w]] = 1; this.kindN[this.kindOf[w]] += this.cnt[w]; }
+      }
       this.leak = this.emit;                   // what goes into the water as scent
-      if (p.relScent) {                        // less the average over the source's words, so that only what stands out smells
+      if (p.relScent && !(p.kinds > 0)) {                        // less the average over the source's words, so that only what stands out smells
         this.leak = this.emit.slice();
         for (let c = 0; c < D; c++) {
           let sum = 0, all = 0;
@@ -228,6 +246,46 @@
         const ch = this.newChain([i], [], [pad + this.rand() * (p.W - 2 * pad)], [pad + this.rand() * (p.H - 2 * pad)]);
         if (this.isCap(i)) ch.hatchAt = this.rand() * p.startSpread;
       }
+    }
+
+    // Sort the words into K kinds by their scent, common words counting for more (k-means). The same
+    // words come out in the same kinds every time, whatever the tank's seed.
+    sortKinds(scent, K) {
+      const V = this.V, n = scent[0].length, X = scent.map((s) => Float32Array.from(s)), of = new Int32Array(V), mid = [];
+      const far = (a, b) => { let s = 0; for (let k = 0; k < n; k++) s += (a[k] - b[k]) ** 2; return s; };
+      let r = 1;
+      const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+      const near = new Float64Array(V).fill(1);
+      for (let k = 0; k < K; k++) {            // to begin with, words that lie far from one another
+        let all = 0;
+        for (let w = 0; w < V; w++) {
+          if (k > 0) { const d = far(X[w], mid[k - 1]); near[w] = k > 1 ? Math.min(near[w], d) : d; }
+          all += near[w] * this.cnt[w];
+        }
+        let u = rnd() * all, w = 0;
+        while (w < V - 1 && (u -= near[w] * this.cnt[w]) > 0) w++;
+        mid.push(Array.from(X[w]));
+      }
+      for (let turn = 0; turn < 25; turn++) {
+        const sum = mid.map(() => new Float64Array(n)), all = new Float64Array(K);
+        for (let w = 0; w < V; w++) {
+          let b = 0, bd = Infinity;
+          for (let k = 0; k < K; k++) { const d = far(X[w], mid[k]); if (d < bd) { bd = d; b = k; } }
+          of[w] = b; all[b] += this.cnt[w];
+          for (let c = 0; c < n; c++) sum[b][c] += this.cnt[w] * X[w][c];
+        }
+        for (let k = 0; k < K; k++) if (all[k] > 0) for (let c = 0; c < n; c++) mid[k][c] = sum[k][c] / all[k];
+      }
+      return of;
+    }
+
+    // What a worm's nose makes of each kind, from what it thinks of every word: by how much the kind's
+    // words are better than the bar, on average, a word below the bar counting nothing. Never less than nothing.
+    noseFor(x) {
+      const a = new Float32Array(this.D), bar = this.p.kindsBar;
+      for (let w = 0; w < this.V; w++) if (x[w] > bar) a[this.kindOf[w]] += (x[w] - bar) * this.cnt[w];
+      for (let k = 0; k < this.D; k++) if (this.kindN[k] > 0) a[k] /= this.kindN[k];
+      return a;
     }
 
     gauss() {
@@ -385,6 +443,7 @@
       this.pending.delete(id);
       if (rq.t === 'crave') {
         const cr = { a: Float32Array.from(res.a), x: Float32Array.from(res.x), carnivory: 0 };
+        if (p.kinds > 0) cr.a = this.noseFor(cr.x);
         let all = 0;                      // its carnivory: how likely the next word is to be a capital
         for (let w = 0; w < this.V; w++) {
           if (this.cnt[w] === 0) continue;
@@ -951,5 +1010,5 @@
     }
   }
 
-  return { Tank, DEFAULTS, STATE_NAMES, DIGEST, SEARCH, TASTE, SWALLOW };
+  return { Tank, DEFAULTS, KINDS, STATE_NAMES, DIGEST, SEARCH, TASTE, SWALLOW };
 });

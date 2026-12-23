@@ -235,7 +235,8 @@
   // last three words only, as the tank first did (`span` in tank_sim.js); any other number is
   // that many words.
   const span = address.get('span');
-  const params = { ...(span === null ? {} : { span: Math.max(0, Math.floor(+span) || 0) }), ...(turnover === null ? {} : { looseLife: turnover }) };
+  // ?smell=kinds is a trial: worms smell only what they want, by 16 kinds of scent, and see less far (KINDS in tank_sim.js)
+  const params = { ...(address.get('smell') === 'kinds' ? TankSim.KINDS : {}), ...(span === null ? {} : { span: Math.max(0, Math.floor(+span) || 0) }), ...(turnover === null ? {} : { looseLife: turnover }) };
   const sim = new Tank(init, { seed: (Math.random() * 1e9) | 0, widths, params });
   const P = sim.p, MID = (sim.theta + sim.real) / 2;
   const strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
@@ -477,7 +478,9 @@
   const smellCv = document.createElement('canvas');
   smellCv.width = sim.gw; smellCv.height = sim.gh;
   const sctx = smellCv.getContext('2d'), simg = sctx.createImageData(sim.gw, sim.gh);
-  const SMELL = { lo: 0.6, hi: 0.992, least: 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the violet of worms, lighter
+  // `least` keeps water that hardly smells of anything dark. With smell by kinds the numbers are far smaller, most of all to
+  // violet worms, and at 0.005 worms of every colour are lit about as they are without it.
+  const SMELL = { lo: 0.6, hi: 0.992, least: P.kinds > 0 ? 0.005 : 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the violet of worms, lighter
   const smell = { key: '', lo: 0, hi: 1, at: -1e9, some: new Float32Array(Math.ceil(sim.gw / SMELL.step) * Math.ceil(sim.gh / SMELL.step)) };
   function paintSmell() {
     const cr = wish.ch && wish.ch.crave;
