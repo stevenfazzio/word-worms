@@ -59,6 +59,7 @@ does not want no longer cancels what it does. A worm turns toward whichever side
 of what it wants, however faint. Its sight is shorter, 100 px in place of 150, so that smell
 has more to do. The settings are `KINDS` in `tank_sim.js`; without drawing they are
 `'{"kinds": 16, "sight": 100, "vane": 42, "cEps": 0.0002}'`.
+[What it changes, and what is left to try before it is the default](../experiments/smell/README.md).
 
 ## Run it without drawing
 
