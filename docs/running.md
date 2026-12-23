@@ -51,6 +51,22 @@ play again in that browser; `?intro=1` in the address asks for it and
 is first seen, film or no film: from afar, where worms are strokes of colour,
 and with no worm picked. Words can be read from closer in.
 
+## An opening, on trial
+
+The page asks how every worm should begin. What you type is read by the language model
+before each worm's own words, though no worm holds it, and it decides two things about the
+tank. The words likeliest to come straight after it can lead worms, in place of the
+capitals. And the words it makes likelier turn up more often. An unfinished sentence works
+best. After an open quote, a bracket or a dash, a worm's first word is read with no space
+before it, as it would be printed. The book is chosen on the same screen, which comes back
+over the tank to change either. The caption shows the opening, dimmed, before a worm's own
+words.
+
+`?opening=Every+night+I+dream+of` in the address goes straight to that tank, and an empty
+`?opening=` to the usual one. `?tilt=` from 0 to 1 sets how far the opening decides which
+words turn up (0.5 as it comes). The rules are `open` and `headsAfter` in `tank_sim.js`.
+[What was tried](../experiments/prompt/README.md).
+
 ## Smell by kinds, on trial
 
 `?smell=kinds` in the address opens the tank with another nose, to be watched beside the

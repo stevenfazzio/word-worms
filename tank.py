@@ -41,6 +41,8 @@ GET  /tank_<text>.json   one text's own words, and the tables the page scores wi
 GET  /tank.json   the same for the text the page opens on (--text)
 GET  /tank_<text>.book.json, /tank.book.json   the rest of the text's words, tabled the
                   same way: a page asks unless it was opened with ?turnover=0
+GET  /tokens_<model>.json   the model's own list of tokens, for a page given an opening:
+                  text of the reader's own, which can be anything
 GET  /large_<text>.json, /large.json and so on   the same again for the larger model
 GET  /init        every word of the text the page opens on, the tank's own first, with
                   their scent vectors, scent families and how often the text prints each
@@ -479,6 +481,7 @@ class Tank:
         self.first_tok = self._first_tokens(self.vocab)
         self.model_name, self.gpu = model, web_model.on_gpu(model)
         self.web_model = CACHE / f"{slug}{'-compact' if self.gpu else ''}.onnx"
+        self.tokens = f"tokens_{slug}.json"
         self._page_json = self._book_json = None
 
     def book(self) -> "Tank":
@@ -522,6 +525,29 @@ class Tank:
             f.seek(a)
             return f.read(b - a)
 
+    def tokens_json(self) -> bytes:
+        """The model's tokens in order and the merges that make them: byte-level BPE,
+        which is what both models use and all the page knows how to do."""
+        t = json.loads(self.sc.tok.backend_tokenizer.to_str())
+        if t["model"]["type"] != "BPE" or t["pre_tokenizer"]["type"] != "ByteLevel":
+            raise SystemExit(f"{self.model_name}: the page cannot encode an opening")
+        vocab = t["model"]["vocab"]
+        out = {
+            "vocab": sorted(vocab, key=vocab.get),
+            "merges": [" ".join(m) for m in t["model"]["merges"]],
+            "nfc": (t["normalizer"] or {}).get("type") == "NFC",
+        }
+        if [vocab[w] for w in out["vocab"]] != list(range(len(vocab))):
+            raise SystemExit(f"{self.model_name}: its tokens are not numbered in order")
+        return json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode()
+
+    def passages(self) -> list[list[str]]:
+        """Some of the book as written, apart from the sentences the tank opens with: an
+        opening is tried on beginnings of worms taken from these."""
+        _, text, n_words, seed = self._rest
+        _, rest, _ = self._sentences(text, n_words, seed)
+        return rest[:400]
+
     def page_json(self) -> bytes:
         """The tank's own words and, beyond them, what the page needs to answer as
         `batch` does. The model file is made the first time a page asks."""
@@ -547,6 +573,7 @@ class Tank:
                         "piece": PIECE,
                         "gpu": self.gpu,
                         "largest": web_model.largest(self.web_model),
+                        "tokens": f"{self.tokens}?v={BUILD}",
                     },
                     "score": self._score(),
                 }
@@ -563,6 +590,7 @@ class Tank:
                     "vocab": self.vocab[self.fit :],
                     "scent": self.init["scent"][self.fit :],
                     "book": self.init["book"],
+                    "passages": self.passages(),
                     "score": self._tables(slice(self.fit, None)),
                 }
                 self._book_json = json.dumps(rest, separators=(",", ":")).encode()
@@ -913,6 +941,8 @@ def words_files(tanks, large, default: str) -> dict:
         for name, tank in named.items():
             out[f"{stem}{name}.json"] = tank.page_json
             out[f"{stem}{name}.book.json"] = tank.book_json
+        if of_text:
+            out[of_text[default].tokens] = of_text[default].tokens_json
     return out
 
 
@@ -920,7 +950,14 @@ def write_site(out: Path, tanks, large, default: str) -> None:
     """Everything the page loads, in one folder."""
     out.mkdir(parents=True, exist_ok=True)
     # what an earlier build left behind would still be published
-    for kind in ("*.onnx*", "tank*.json", "large*.json", "small*.json", "*.html"):
+    for kind in (
+        "*.onnx*",
+        "tank*.json",
+        "large*.json",
+        "small*.json",
+        "tokens*.json",
+        "*.html",
+    ):
         for old in out.glob(kind):
             old.unlink()
     for name, make in words_files(tanks, large, default).items():

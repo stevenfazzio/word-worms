@@ -18,15 +18,22 @@
 //
 //   in    { model, score, scent, vocab, fit }  start: load the model
 //         { id, crave: [[word...]...], taste: [[L, R]...] }
+//         { id, front }                      text to read before every worm from now on (an opening)
+//         { id, lift: [[word...]...] }       beginnings of worms to try it on
 //   out   { loaded, total }                    bytes of the model so far
 //         { ready: true } or { failed: why }
 //         { unfit: why }                     this graphics chip cannot run it, or not fast enough
 //         { id, crave: [{ a, x }...], taste: [bond...] } or { id, failed: why }
+//         { id, next, glued }                log P(each word comes straight after the opening), and
+//                                            whether it does so with no space between, as after a quote
+//         { id, lift }                       how much likelier the opening makes each word, on average
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const BATCH = 32;
 const SLOWEST = 400;                     // ms for a batch: at normal speed a tank asks for over two a second
 
-let ort, session, S, scent, cols, wordAt, fit;
+let ort, session, S, scent, cols, wordAt, fit, tokenFile;
+let front = [];                          // the opening's tokens, read before every worm
+let headToks = null;                     // each word's tokens as a worm's first, where the opening wants no space before it
 const usualOf = new Map();               // R -> log P(R) after a typical stretch of text
 let queue = Promise.resolve();
 
@@ -77,7 +84,7 @@ async function fill(part, file, again, progress) {  // again: not from the brows
 }
 
 async function start(m) {
-  S = m.score; scent = m.scent; fit = m.fit || m.vocab.length;
+  S = m.score; scent = m.scent; tokenFile = m.model.tokens; fit = m.fit || m.vocab.length;
   wordAt = new Map(m.vocab.map((w, i) => [w, i]));
   const { gpu } = m.model;
   const [lib, weights] = await Promise.all([import(`${ORT}ort.${gpu ? 'webgpu' : 'wasm'}.bundle.min.mjs`), download(m.model)]);
@@ -102,7 +109,7 @@ async function start(m) {
 
 // Each job is { ids, from }: the log-probability of everything from token `from` on, or,
 // with no `from`, of every tank word's first token coming after the last one.
-async function run(jobs) {
+async function run(jobs, of = cols) {     // of: the tokens to report on, for a job with no `from`
   const out = new Array(jobs.length), V = S.toks.length;
   const order = jobs.map((_, i) => i).sort((a, b) => jobs[a].ids.length - jobs[b].ids.length);
   for (let b = 0; b < order.length; b += BATCH) {
@@ -116,7 +123,7 @@ async function run(jobs) {
       for (let k = from; k < seq.length; k++) { at.push(r * T + k - 1); target.push(seq[k]); owner.push(j); }
     });
     const res = await session.run({
-      ids: longs(ids, [part.length, T]), at: longs(at, [at.length]), target: longs(target, [at.length]), cols,
+      ids: longs(ids, [part.length, T]), at: longs(at, [at.length]), target: longs(target, [at.length]), cols: of,
     });
     owner.forEach((j, i) => {
       if (jobs[j].from === undefined) out[j] = res.rows.data.slice(i * V, (i + 1) * V);
@@ -127,6 +134,7 @@ async function run(jobs) {
 }
 
 const toks = (words) => words.flatMap((w) => S.toks[w]);
+const worm = (words) => (headToks && words.length ? [...front, ...headToks[words[0]], ...toks(words.slice(1))] : [...front, ...toks(words)]);
 const edge = (nl, nr) => S.edge[`${Math.min(nl, S.span)},${nr}`] || 0;
 const long = (n) => (n > S.k ? edge(n, 1) - edge(S.k, 1) : 0);   // what words beyond the usual add to a craving
 
@@ -146,11 +154,11 @@ function usual({ a, top }, lps) {
 
 async function answer(m) {
   const at = (words) => words.map((w) => wordAt.get(w));
-  const jobs = m.crave.map((words) => ({ ids: [S.bos, ...toks(at(words))] }));
+  const jobs = m.crave.map((words) => ({ ids: [S.bos, ...worm(at(words))] }));
   const fresh = new Map();
   if (usualOf.size > 50000) usualOf.clear();
   const tastes = m.taste.map(([l, r]) => {
-    const L = at(l), R = at(r), key = R.join(), head = [S.bos, ...toks(L)];
+    const L = at(l), R = at(r), key = R.join(), head = [S.bos, ...worm(L)];
     if (!usualOf.has(key) && !fresh.has(key)) {
       const u = usualJobs(R);
       fresh.set(key, { u, i: jobs.length });
@@ -173,10 +181,86 @@ async function answer(m) {
   return { id: m.id, crave, taste: tastes.map((t) => lp[t.i] - usualOf.get(t.key) - t.edge) };
 }
 
+// ---------------------------------------------------------------- an opening
+// The page knows the tokens of the book's words only, and an opening can be anything, so for one
+// the model's own list of tokens is fetched: byte-level BPE, as GPT-2 has it. Words are split
+// off first and each is encoded with a space before it, as the book's were (score.word_ids).
+async function encoder() {
+  const res = await fetch(tokenFile);
+  if (!res.ok) throw new Error(`${tokenFile}: ${res.status}`);
+  const { vocab, merges, nfc } = await res.json();
+  const id = new Map(vocab.map((t, i) => [t, i])), rank = new Map(merges.map((t, i) => [t, i])), byte = [];
+  for (let b = 0, extra = 256; b < 256; b++) {   // every byte stands as a character that prints
+    byte.push(String.fromCharCode((b > 32 && b < 127) || (b > 160 && b !== 173) ? b : extra++));
+  }
+  const PARTS = /'(?:s|t|re|ve|m|ll|d)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+/gu;
+  const bytes = new TextEncoder();
+  return (word) => ((nfc ? word.normalize('NFC') : word).match(PARTS) || []).flatMap((part) => {
+    let t = Array.from(bytes.encode(part), (b) => byte[b]);
+    for (;;) {
+      let best = Infinity, at = -1;
+      for (let i = 0; i + 1 < t.length; i++) { const r = rank.get(`${t[i]} ${t[i + 1]}`); if (r < best) { best = r; at = i; } }
+      if (at < 0) return t.map((x) => id.get(x));
+      t = [...t.slice(0, at), t[at] + t[at + 1], ...t.slice(at + 2)];
+    }
+  });
+}
+
+// How likely each word is to come straight after the opening. The tank's words are read with a
+// space before each, but after an open quote or bracket the model wants none, so it is asked both
+// ways, and worms' first words are written whichever way it expects more of. The model gives every
+// word's first token at once. Words of more tokens are followed a token at a time, all that begin
+// alike together, likeliest first, and dropped once what is known of them puts them below the TOP
+// likeliest: the rest of a word can only make it less likely.
+const TOP = 400;
+async function after(text) {
+  front = []; headToks = null;
+  if (!text) return { next: null, glued: false };   // back to none
+  const encode = await encoder();
+  front = text.split(/\s+/).filter(Boolean).flatMap((w) => encode(` ${w}`));
+  const head = [S.bos, ...front], bare = [...wordAt.keys()].map(encode), firsts = bare.map((t) => t[0]);
+  const [spaced] = await run([{ ids: head }]), [close] = await run([{ ids: head }], longs(firsts, [firsts.length]));
+  const share = (lp, tokens) => { const p = new Map(tokens.map((t, w) => [t, Math.exp(lp[w])])); let s = 0; for (const v of p.values()) s += v; return s; };
+  const glued = share(close, firsts) > share(spaced, S.toks.map((t) => t[0]));
+  if (glued) headToks = bare;
+  const as = glued ? bare : S.toks, next = Float32Array.from(glued ? close : spaced), so = next.slice();
+  let left = [...next.keys()].filter((w) => as[w].length > 1);
+  for (const w of left) next[w] = -Infinity;
+  for (let d = 1; left.length; d++) {      // so[w]: how likely the first d tokens of w are
+    const of = longs(as.map((t) => t[d] || 0), [as.length]), stems = new Map(), on = [];
+    for (const w of left.sort((a, b) => so[b] - so[a])) {
+      const key = as[w].slice(0, d).join();
+      if (stems.has(key)) stems.get(key).push(w); else stems.set(key, [w]);
+    }
+    const all = [...stems.values()];       // likeliest first
+    for (let i = 0; i < all.length; i += 2 * BATCH) {
+      const bar = Float32Array.from(next).sort()[Math.max(0, next.length - TOP)];
+      const some = all.slice(i, i + 2 * BATCH).filter(([w]) => so[w] > bar);
+      if (!some.length) break;
+      const rows = await run(some.map(([w]) => ({ ids: [...head, ...as[w].slice(0, d)] })), of);
+      some.forEach((words, k) => { for (const w of words) { so[w] += rows[k][w]; if (as[w].length === d + 1) next[w] = so[w]; else on.push(w); } });
+    }
+    left = on;
+  }
+  return { next, glued };
+}
+
+async function lifted(ends) {
+  const at = ends.map((words) => words.map((w) => wordAt.get(w))), sum = new Float32Array(S.toks.length);
+  for (let b = 0; b < at.length; b += 8) {   // a few at a time: each answer is a number for every word
+    const some = at.slice(b, b + 8), n = some.length;
+    const lp = await run([...some.map((e) => ({ ids: [S.bos, ...worm(e)] })), ...some.map((e) => ({ ids: [S.bos, ...toks(e)] }))]);
+    for (let i = 0; i < n; i++) for (let w = 0; w < sum.length; w++) sum[w] += (lp[i][w] - lp[n + i][w]) / at.length;
+  }
+  return sum;
+}
+
 self.onmessage = ({ data: m }) => {
   queue = queue.then(async () => {       // one at a time: the model cannot run twice at once
     try {
-      if (m.score) { const unfit = await start(m); postMessage(unfit ? { unfit } : { ready: true }); } else postMessage(await answer(m));
+      if (m.score) { const unfit = await start(m); postMessage(unfit ? { unfit } : { ready: true }); } else if (m.front !== undefined) postMessage({ id: m.id, ...await after(m.front) });
+      else if (m.lift) postMessage({ id: m.id, lift: await lifted(m.lift) });
+      else postMessage(await answer(m));
     } catch (e) {
       postMessage({ id: m.id, failed: String((e && e.message) || e) });
     }

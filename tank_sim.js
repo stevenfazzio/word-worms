@@ -158,6 +158,51 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
 
+  // An opening is some text the language model reads before every worm, as if each worm went on
+  // from it. No worm holds it. It decides two things about the tank's words, here:
+  //
+  //   heads   the words that can lead a worm, in place of the capitals: drawn by how likely the
+  //           model finds each to come straight after the opening (`next`, its log-probability).
+  //           One word may lead half the worms, which costs little variety: by their third word
+  //           they are as unlike as if none could (experiments/prompt/README.md).
+  //   words   the rest: the book's words, those the opening makes likelier coming more often
+  //           (`lift`, in nats, after the beginnings of worms such as `beginnings` picks). `tilt` is
+  //           how much of that counts: with all of it there is a third less hunting or worse, with
+  //           none the tank soon runs short of what its worms want (experiments/prompt/README.md).
+  //
+  // As many of the tank's words lead as the book has capitals, so there are as many worms. Being
+  // able to lead belongs to each word in the tank and not to its kind: one "the" leads a worm, and
+  // the others are words like any other.
+  const OPENING = { kept: 0.9, tilt: 0.5 };
+
+  function headsAfter(vocab, next, o) {
+    o = Object.assign({}, OPENING, o);
+    const q = Float64Array.from(next, (v) => Math.exp(v)), V = q.length;
+    const all = q.reduce((a, b) => a + b, 0), order = Array.from(q.keys()).sort((a, b) => q[b] - q[a]);
+    let sum = 0;                           // the unlikeliest go, or a long tail of them would lead many worms between them
+    for (const w of order) { if (sum >= o.kept * all) q[w] = 0; else sum += q[w]; }
+    for (let w = 0; w < V; w++) q[w] /= sum;
+    return q;                              // sums to 1
+  }
+
+  // Beginnings of worms to try the opening on: stretches of the book that start with a head, of one to four words.
+  function beginnings(vocab, heads, passages, n) {
+    const at = new Map(vocab.map((w, i) => [w, i])), out = [];
+    for (const s of passages) s.forEach((w, i) => { if (heads[at.get(w)] > 0) out.push(s.slice(i, i + 1 + (out.length % 4))); });
+    return out.length <= n ? out : Array.from({ length: n }, (_, k) => out[Math.floor((k * out.length) / n)]);
+  }
+
+  // `count`: how often the book has each word; `heads` from headsAfter. What a Tank takes as init.opening.
+  function open(vocab, count, heads, lift, o) {
+    o = Object.assign({}, OPENING, o);
+    let all = 0, caps = 0, sum = 0, rest = 0;
+    vocab.forEach((w, i) => { all += count[i]; if (/^[A-Z]/.test(w)) caps += count[i]; });
+    const share = caps / all, words = Float64Array.from(count, (c, w) => c * Math.exp(o.tilt * lift[w]));
+    for (const v of words) sum += v;
+    for (let w = 0; w < words.length; w++) { words[w] = Math.max(0, words[w] / sum - share * heads[w]); rest += words[w]; }   // those that lead are taken from the book's
+    return { heads: Array.from(heads, (v) => v * share * all), words: Array.from(words, (v) => (v / rest) * (1 - share) * all) };
+  }
+
   class Tank {
     constructor(init, opts) {
       opts = opts || {};
@@ -175,17 +220,25 @@
       // A tank that was not given the book's words has no turnover, unless told to draw on its own.
       this.turnover = p.looseLife > 0 && (p.source <= 0 || !!init.book);
       this.cnt = new Float32Array(this.V);
-      if (this.turnover && p.source > 0) this.cnt.set(init.book);
+      const opened = init.opening;             // the tank was given an opening (`open`, below): it says what the words are
+      if (opened) for (let w = 0; w < this.V; w++) this.cnt[w] = opened.heads[w] + opened.words[w];
+      else if (this.turnover && p.source > 0) this.cnt.set(init.book);
       else for (let i = 0; i < this.N; i++) this.cnt[this.type[i]]++;
+      // How much of that is words that can lead a worm: all of a capital and nothing else or, with
+      // an opening, some of each word that could follow it.
+      this.lead = opened ? Float32Array.from(opened.heads) : this.cnt.map((c, w) => c * this.cap[w]);
       // For turnover: tables for drawing a word of one kind (0: any but a capital, 1: a capital) by how
       // common it is at the source; the capitals the tank is held to, which is the source's share of
-      // its words; and the capitals it has.
-      const n = this.turnover ? this.V : 0, all = [0, 0];
+      // its words; and the capitals it has. With an opening, for "capital" read "word that leads".
+      this.rand = mulberry32(opts.seed === undefined ? 1 : opts.seed);
+      const n = this.turnover || opened ? this.V : 0, all = [0, 0];
       this.cum = [new Float64Array(n), new Float64Array(n)];
-      for (let w = 0; w < n; w++) { all[this.cap[w]] += this.cnt[w]; this.cum[0][w] = all[0]; this.cum[1][w] = all[1]; }
+      for (let w = 0; w < n; w++) { all[0] += this.cnt[w] - this.lead[w]; all[1] += this.lead[w]; this.cum[0][w] = all[0]; this.cum[1][w] = all[1]; }
       this.capsHeld = Math.round((this.N * all[1]) / (all[0] + all[1] || 1));
+      if (opened) for (let i = 0; i < this.N; i++) this.type[i] = this.draw(i < this.capsHeld ? 1 : 0);
+      this.leads = opened ? Uint8Array.from(this.type, (t, i) => (i < this.capsHeld ? 1 : 0)) : Uint8Array.from(this.type, (t) => this.cap[t]);   // each word in the tank: can it lead a worm
       this.caps = 0;
-      for (let i = 0; i < this.N; i++) this.caps += this.cap[this.type[i]];
+      for (let i = 0; i < this.N; i++) this.caps += this.leads[i];
       // what each word leaks from the front of a string: its scent channels, and (for
       // drawing only) a dye of its colour. Field layout: food scent, predator scent, dye.
       const cols = opts.colors, D = this.D;
@@ -213,7 +266,6 @@
       this.wlen = new Float32Array(this.V);
       for (let w = 0; w < this.V; w++)
         this.wlen[w] = opts.widths ? opts.widths[w] : this.vocab[w].length * p.base * 0.5 + 2;
-      this.rand = mulberry32(opts.seed === undefined ? 1 : opts.seed);
       this.gw = Math.ceil(p.W / p.cell); this.gh = Math.ceil(p.H / p.cell);
       this.F = new Float32Array(this.gw * this.gh * this.C);
       this.F2 = new Float32Array(this.F.length);
@@ -293,7 +345,14 @@
       return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
     }
 
-    isCap(i) { return this.cap[this.type[i]] === 1; }
+    isCap(i) { return this.leads[i] === 1; }   // a capital or, in a tank with an opening, a word that can lead a worm
+
+    draw(kind) {  // a word of that kind, by how common each is at the source
+      const cum = this.cum[kind], r = this.rand() * cum[this.V - 1];
+      let w = 0, hi = this.V - 1;
+      while (w < hi) { const m = (w + hi) >> 1; if (cum[m] > r) hi = m; else w = m + 1; }
+      return w;
+    }
 
     // ------------------------------------------------------------------ chains
 
@@ -384,19 +443,17 @@
     // The word at place i goes, from (x0, y0), and another comes in its place, somewhere else: a
     // capital if the tank is short of capitals and otherwise not, drawn from the source's words of
     // that kind by how common each is there. A capital that comes wakes, as any lone capital does.
+    // (In a tank with an opening, all of that goes for words that can lead a worm.)
     replace(i, why, x0, y0, id, ang) {
       const p = this.p, gone = this.type[i], pad = 60;
-      this.caps -= this.cap[gone];
-      const kind = this.caps < this.capsHeld ? 1 : 0, cum = this.cum[kind];
-      const r = this.rand() * cum[this.V - 1];
-      let w = 0, hi = this.V - 1;
-      while (w < hi) { const m = (w + hi) >> 1; if (cum[m] > r) hi = m; else w = m + 1; }
-      this.type[i] = w;
+      this.caps -= this.leads[i];
+      const kind = this.caps < this.capsHeld ? 1 : 0, w = this.draw(kind);
+      this.type[i] = w; this.leads[i] = kind;
       this.caps += kind;
       const x = pad + this.rand() * (p.W - 2 * pad), y = pad + this.rand() * (p.H - 2 * pad);
       const nu = this.newChain([i], [], [x], [y]);
       nu.arrived = this.t;               // for drawing: it was not there a moment ago
-      this.count[why]++; this.count.arrive++; if (this.cap[w]) this.count.arriveCap++;
+      this.count[why]++; this.count.arrive++; if (kind) this.count.arriveCap++;
       this.events.push({ type: why, x: x0, y: y0, id, a: gone, ang });
       this.events.push({ type: 'arrive', x, y, id: nu.id, a: w });
     }
@@ -447,8 +504,8 @@
         let all = 0;                      // its carnivory: how likely the next word is to be a capital
         for (let w = 0; w < this.V; w++) {
           if (this.cnt[w] === 0) continue;
-          const m = this.cnt[w] * Math.exp(cr.x[w]);
-          all += m; if (this.cap[w]) cr.carnivory += m;
+          const m = Math.exp(cr.x[w]);
+          all += this.cnt[w] * m; cr.carnivory += this.lead[w] * m;
         }
         cr.carnivory /= all;
         if (this.craveCache.size * this.V > p.craveKeep) this.craveCache.clear();
@@ -1010,5 +1067,5 @@
     }
   }
 
-  return { Tank, DEFAULTS, KINDS, STATE_NAMES, DIGEST, SEARCH, TASTE, SWALLOW };
+  return { Tank, headsAfter, beginnings, open, OPENING, DEFAULTS, KINDS, STATE_NAMES, DIGEST, SEARCH, TASTE, SWALLOW };
 });

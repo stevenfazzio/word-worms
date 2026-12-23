@@ -53,7 +53,7 @@ here are those of the [rules](#the-nine-rules).
 | `T` | hide the glows in the water, or show them again |
 | click a count at the bottom | go to the next hunter, or the next of the longest worms |
 | click the minimap | jump there |
-| click the book's name | start again with words from another |
+| click the book's name | choose another book, or another opening, and start again |
 
 Choosing a book reloads the page with its name in the address, so
 `?text=moby_dick` links straight to that tank.
