@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How well does it follow?</title>
+<style>
+  :root { color-scheme: light dark; --bar: #c2410c; --dim: #6b6b6b; --line: #cfcfcf; --on: #fde3d3; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #fb923c; --dim: #a3a3a3; --line: #4a4a4a; --on: #5a2d14; } }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
+  h1 { font-size: 1.15rem; margin: 0 0 .4rem; }
+  p { margin: 0 0 .6rem; } .dim { color: var(--dim); font-size: .9rem; }
+  #text { font: 1.6rem/1.5 Georgia, serif; min-height: 9rem; margin: 1.6rem 0 1rem; }
+  #text b { color: var(--bar); font-weight: 700; padding: 0 .15em; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line);
+    border-radius: 6px; padding: .5rem .8rem; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: var(--bar); outline: none; }
+  #scale button { display: block; width: 100%; text-align: left; margin-bottom: .4rem; }
+  #scale button.on { background: var(--on); border-color: var(--bar); }
+  #scale strong { display: inline-block; width: 1.6rem; }
+  #foot, .row { display: flex; gap: .8rem; align-items: center; margin-top: 1rem; }
+  textarea { width: 100%; height: 7rem; box-sizing: border-box; font: .9rem/1.5 ui-monospace, monospace; }
+</style>
+<h1 id="question"></h1>
+<p class="dim" id="notes"></p>
+<main id="rate">
+  <div id="text"></div>
+  <div id="scale"></div>
+  <div id="foot"><button id="back">Back</button><button id="stop">Stop here</button><span class="dim" id="where"></span></div>
+</main>
+<section id="end" hidden>
+  <p><span id="tally"></span> Copy this and paste it into the chat:</p>
+  <textarea id="out" readonly></textarea>
+  <div class="row"><button id="copy">Copy</button><button id="again">Go on rating</button></div>
+</section>
+<script>
+const TOLD = /*TOLD*/{};
+const $ = id => document.getElementById(id), KEEP = 'word-worms-reading-2';
+let said = {...TOLD.given}, at = 0, stopped = false;  // 0 is an answer, "can't say", so ask for undefined
+try { Object.assign(said, JSON.parse(localStorage.getItem(KEEP))); } catch {}
+$('question').textContent = TOLD.question;
+$('notes').textContent = TOLD.notes + ' Keys 0 to 5 answer, and the left arrow goes back.';
+for (const n of [5, 4, 3, 2, 1, 0]) {
+  const b = document.createElement('button'), s = document.createElement('strong');
+  s.textContent = n;
+  b.append(s, TOLD.scale[n]);
+  b.dataset.n = n;
+  b.onclick = () => rate(n);
+  $('scale').append(b);
+}
+function show() {
+  const over = stopped || at >= TOLD.lines.length;
+  $('rate').hidden = over;
+  $('end').hidden = !over;
+  if (over) {
+    const done = TOLD.lines.filter(([id]) => said[id] !== undefined);
+    $('out').value = done.map(([id]) => `${id}:${said[id]}`).join(' ');
+    $('tally').textContent = `${done.length} of ${TOLD.lines.length} answered.`;
+    $('copy').textContent = 'Copy';
+    return;
+  }
+  const [id, left, right] = TOLD.lines[at], bar = document.createElement('b');
+  bar.textContent = '|';
+  $('text').replaceChildren(left + ' ', bar, ' ' + right);
+  for (const b of $('scale').children) b.classList.toggle('on', +b.dataset.n === said[id]);
+  $('where').textContent = `${at + 1} of ${TOLD.lines.length}`;
+  $('back').disabled = !at;
+}
+function rate(n) {
+  if (stopped || at >= TOLD.lines.length) return;
+  said[TOLD.lines[at][0]] = n;
+  try { localStorage.setItem(KEEP, JSON.stringify(said)); } catch {}
+  at++;
+  document.activeElement.blur();
+  show();
+}
+const back = () => {
+  if (stopped) stopped = false;
+  else if (at) at--;
+  show();
+};
+$('back').onclick = $('again').onclick = back;
+$('stop').onclick = () => { stopped = true; show(); };
+$('copy').onclick = async () => {
+  $('out').select();
+  try { await navigator.clipboard.writeText($('out').value); } catch { document.execCommand('copy'); }
+  $('copy').textContent = 'Copied';
+};
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (e.key >= '0' && e.key <= '5') rate(+e.key);
+  else if (e.key === 'ArrowLeft') back();
+});
+while (at < TOLD.lines.length && said[TOLD.lines[at][0]] !== undefined) at++;  // carry on where it was left
+show();
+</script>
+</html>

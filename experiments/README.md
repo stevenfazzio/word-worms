@@ -40,7 +40,8 @@ a starved worm's capital leaving at once, as that turnover was first kept;
 `steering/README.md` has what came of each. `smell/` is why worms' noses were poor guides, and
 the one that `?smell=kinds` gives them, which is not the default yet. `prompt/` is what an opening
 does to a tank, and which openings work. `language_model.md` is how joints are scored and
-which models were tried.
+which models were tried. `reading/` asks readers, Steven and Claude, whether the tank's joints
+and worms hang together, and how far the scores agree with them.
 
 The bond scale changed between steps, so numbers from different rows are not
 comparable with each other or with the current tank's.

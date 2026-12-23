@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which hangs together better?</title>
+<style>
+  :root { color-scheme: light dark; --bar: #c2410c; --dim: #6b6b6b; --line: #cfcfcf; --on: #fde3d3; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #fb923c; --dim: #a3a3a3; --line: #4a4a4a; --on: #5a2d14; } }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
+  h1 { font-size: 1.15rem; margin: 0 0 .4rem; }
+  p { margin: 0 0 .6rem; } .dim { color: var(--dim); font-size: .9rem; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; margin: .8rem 0; }
+  .card.on { border-color: var(--bar); background: var(--on); }
+  .card h2 { font-size: .9rem; margin: 0 0 .2rem; color: var(--dim); }
+  .text { font: 1.4rem/1.7 Georgia, serif; }
+  .text button { font: inherit; border: 0; padding: 0 .12em; border-radius: 4px; }
+  .marking .text button:not(:disabled):hover, .marking .text button:focus-visible { background: var(--line); outline: none; }
+  .text button:disabled { color: inherit; cursor: default; }
+  .text .wrong { background: var(--bar); color: Canvas; } .text .after { opacity: .35; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: .45rem .8rem; cursor: pointer; }
+  button:not(:disabled):hover, button:focus-visible { border-color: var(--bar); outline: none; }
+  button.on { background: var(--on); border-color: var(--bar); }
+  button:disabled { opacity: .45; cursor: default; } .text button:disabled { opacity: 1; } .text button.after:disabled { opacity: .35; }
+  .holds { margin-top: .5rem; } main:not(.marking) .holds { visibility: hidden; }
+  .row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: .8rem 0; }
+  textarea { width: 100%; height: 7rem; box-sizing: border-box; font: .9rem/1.5 ui-monospace, monospace; }
+  [hidden] { display: none !important; }
+</style>
+<h1 id="ask"></h1>
+<p class="dim" id="faults"></p>
+<main id="judge">
+  <div class="card" data-k="0"><h2>A</h2><div class="text"></div><button class="holds">Holds together</button></div>
+  <div class="card" data-k="1"><h2>B</h2><div class="text"></div><button class="holds">Holds together</button></div>
+  <div class="row" id="choose">
+    <button data-c="A">A is better</button><button data-c="B">B is better</button><button data-c="E">Equal</button>
+  </div>
+  <div class="row">
+    <button id="back">Back</button><button id="next">Next</button><button id="stop">Stop here</button><span class="dim" id="where"></span>
+  </div>
+</main>
+<section id="end" hidden>
+  <p><span id="tally"></span> Copy this and paste it into the chat:</p>
+  <textarea id="out" readonly></textarea>
+  <div class="row"><button id="copy">Copy</button><button id="again">Go on judging</button></div>
+</section>
+<script>
+const TOLD = /*TOLD*/{};
+const $ = id => document.getElementById(id), KEEP = 'word-worms-pairs-1';
+const cards = [...document.querySelectorAll('.card')], PAIRS = TOLD.pairs;
+// an answer is [A, B or E; first wrong word of A; of B], a word being numbered from 1, 0 if it holds, null if not said
+let said = {...TOLD.given}, at = 0, stopped = false;
+try { Object.assign(said, JSON.parse(localStorage.getItem(KEEP))); } catch {}
+const full = id => said[id] && said[id][1] !== null && said[id][2] !== null;
+$('faults').textContent = TOLD.faults;
+cards.forEach((card, k) => card.querySelector('.holds').onclick = () => mark(k, 0));
+for (const b of $('choose').children) b.onclick = () => choose(b.dataset.c);
+function show() {
+  const over = stopped || at >= PAIRS.length;
+  $('judge').hidden = over;
+  $('end').hidden = !over;
+  $('ask').textContent = TOLD.better;
+  if (over) {
+    const done = PAIRS.filter(([id]) => full(id));
+    $('out').value = done.map(([id]) => `${id}:${said[id].join('/')}`).join(' ');
+    $('tally').textContent = `${done.length} of ${PAIRS.length} answered.`;
+    $('copy').textContent = 'Copy';
+    return;
+  }
+  const [id, ...both] = PAIRS[at], now = said[id];
+  $('judge').classList.toggle('marking', !!now);
+  if (now) $('ask').textContent = TOLD.break + ' Click it, or say that the string holds together.';
+  cards.forEach((card, k) => {
+    const wrong = now ? now[k + 1] : null;
+    card.classList.toggle('on', !!now && now[0] === 'AB'[k]);
+    card.querySelector('.holds').classList.toggle('on', wrong === 0);
+    card.querySelector('.text').replaceChildren(...both[k].flatMap((w, i) => {
+      const b = document.createElement('button');
+      b.textContent = w;
+      b.disabled = !now;
+      b.className = wrong && i + 1 === wrong ? 'wrong' : wrong && i + 1 > wrong ? 'after' : '';
+      b.onclick = () => mark(k, i + 1);
+      return [b, ' '];
+    }));
+  });
+  for (const b of $('choose').children) b.classList.toggle('on', !!now && now[0] === b.dataset.c);
+  $('back').disabled = !at;
+  $('next').disabled = !full(id);
+  $('where').textContent = `${at + 1} of ${PAIRS.length}`;
+}
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(said)); } catch {} show(); };
+function choose(c) {
+  const id = PAIRS[at][0];
+  said[id] = [c, said[id]?.[1] ?? null, said[id]?.[2] ?? null];
+  keep();
+}
+function mark(k, n) {
+  const id = PAIRS[at][0];
+  if (!said[id]) return;
+  said[id][k + 1] = n;
+  keep();
+}
+const next = () => { if (full(PAIRS[at][0])) { at++; show(); scrollTo(0, 0); } };
+const back = () => { if (stopped) stopped = false; else if (at) at--; show(); };
+$('next').onclick = next;
+$('back').onclick = $('again').onclick = back;
+$('stop').onclick = () => { stopped = true; show(); };
+$('copy').onclick = async () => {
+  $('out').select();
+  try { await navigator.clipboard.writeText($('out').value); } catch { document.execCommand('copy'); }
+  $('copy').textContent = 'Copied';
+};
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || stopped || at >= PAIRS.length) return;
+  const c = { a: 'A', b: 'B', e: 'E' }[e.key.toLowerCase()];
+  if (c) choose(c);
+  else if (e.key === 'ArrowRight') next();
+  else if (e.key === 'ArrowLeft') back();
+});
+while (at < PAIRS.length && full(PAIRS[at][0])) at++;  // carry on where it was left
+show();
+</script>
+</html>

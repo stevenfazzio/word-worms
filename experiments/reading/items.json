@@ -1,0 +1,3680 @@
+[
+{
+"kind": "both strong",
+"L": [
+"The"
+],
+"R": [
+"cause",
+"of",
+"effusions"
+],
+"stands_for": 17.333333333333332,
+"id": 1,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"But",
+"I",
+"was",
+"so",
+"satisfied",
+"that",
+"I",
+"had"
+],
+"R": [
+"to",
+"rely",
+"on"
+],
+"stands_for": 3.1166666666666667,
+"id": 2,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"think",
+"it",
+"should",
+"have",
+"remained"
+],
+"R": [
+"a",
+"considerable"
+],
+"stands_for": 3.1166666666666667,
+"id": 3,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"Some",
+"hours",
+"passed",
+"thus;"
+],
+"R": [
+"grin",
+"was",
+"on"
+],
+"stands_for": 1,
+"id": 4,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"If",
+"I",
+"were",
+"engaged"
+],
+"R": [
+"in",
+"any",
+"high"
+],
+"stands_for": 1,
+"id": 5,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"This",
+"is",
+"a",
+"white",
+"house—"
+],
+"R": [
+"which",
+"stood",
+"upon"
+],
+"stands_for": 3.1166666666666667,
+"id": 6,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"But",
+"sleep",
+"did",
+"not",
+"afford",
+"me",
+"respite"
+],
+"R": [
+"from",
+"thought"
+],
+"stands_for": 1,
+"id": 7,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"I",
+"proceeded",
+"to"
+],
+"R": [
+"be",
+"confined",
+"to"
+],
+"stands_for": 6.542857142857143,
+"id": 8,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"Immense",
+"and",
+"rugged",
+"mountains",
+"of",
+"ice",
+"often"
+],
+"R": [
+"into",
+"an"
+],
+"stands_for": 1,
+"id": 9,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"I",
+"was",
+"bound",
+"by",
+"a",
+"solemn",
+"promise",
+"which",
+"I"
+],
+"R": [
+"directions",
+"among",
+"the"
+],
+"stands_for": 1,
+"id": 10,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"I",
+"resolved",
+"to",
+"fly",
+"far",
+"from",
+"the",
+"scene",
+"of",
+"my",
+"misfortunes;"
+],
+"R": [
+"in"
+],
+"stands_for": 1,
+"id": 11,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"It",
+"removes",
+"more",
+"than",
+"half",
+"my"
+],
+"R": [
+"misfortune,",
+"and",
+"I"
+],
+"stands_for": 1,
+"id": 12,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"We",
+"will",
+"collect",
+"a"
+],
+"R": [
+"grant",
+"to",
+"professors."
+],
+"stands_for": 3.1166666666666667,
+"id": 13,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I"
+],
+"R": [
+"read",
+"with"
+],
+"stands_for": 1,
+"id": 14,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I"
+],
+"R": [
+"trembled",
+"excessively;",
+"I"
+],
+"stands_for": 1,
+"id": 15,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Thus"
+],
+"R": [
+"far",
+"there",
+"will"
+],
+"stands_for": 17.333333333333332,
+"id": 16,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"On",
+"The"
+],
+"R": [
+"St.",
+"And",
+"when"
+],
+"stands_for": 3.1166666666666667,
+"id": 17,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"Sea.",
+"We",
+"look",
+"at",
+"history.",
+"The",
+"present"
+],
+"R": [
+"generation",
+"of"
+],
+"stands_for": 17.333333333333332,
+"id": 18,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"like",
+"my",
+"tears",
+"but"
+],
+"R": [
+"I",
+"do",
+"not"
+],
+"stands_for": 17.333333333333332,
+"id": 19,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"How",
+"to",
+"calm",
+"your"
+],
+"R": [
+"happiness,",
+"compassion;",
+"believing"
+],
+"stands_for": 3.1166666666666667,
+"id": 20,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"have",
+"yet",
+"yet",
+"to",
+"beat"
+],
+"R": [
+"me."
+],
+"stands_for": 6.542857142857143,
+"id": 21,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"Arthur's",
+"locks",
+"have",
+"yet",
+"to"
+],
+"R": [
+"pursue",
+"their",
+"passions"
+],
+"stands_for": 6.542857142857143,
+"id": 22,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"We",
+"visited"
+],
+"R": [
+"this",
+"cottage.",
+"This"
+],
+"stands_for": 17.333333333333332,
+"id": 23,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The"
+],
+"R": [
+"to",
+"assuage",
+"the"
+],
+"stands_for": 1,
+"id": 24,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Agrippa.",
+"Agrippa",
+"endeavoured",
+"to",
+"testify",
+"as",
+"witnesses,",
+"and"
+],
+"R": [
+"thus",
+"had"
+],
+"stands_for": 17.333333333333332,
+"id": 25,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"Clerval",
+"had",
+"counsellors"
+],
+"R": [
+"died",
+"of",
+"whither"
+],
+"stands_for": 6.542857142857143,
+"id": 26,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"Elizabeth",
+"Elizabeth.",
+"is",
+"an"
+],
+"R": [
+"endangered",
+"fishing",
+"spring"
+],
+"stands_for": 17.333333333333332,
+"id": 27,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"The"
+],
+"R": [
+"study",
+"of"
+],
+"stands_for": 17.333333333333332,
+"id": 28,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"had",
+"to",
+"do",
+"it",
+"for",
+"my",
+"old"
+],
+"R": [
+"youth",
+"but"
+],
+"stands_for": 6.542857142857143,
+"id": 29,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Even",
+"farther",
+"as",
+"you",
+"claim",
+"that",
+"the",
+"innocent,"
+],
+"R": [
+"fanciful",
+"black",
+"servant"
+],
+"stands_for": 3.1166666666666667,
+"id": 30,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Yet",
+"I",
+"had",
+"this",
+"pleasure"
+],
+"R": [
+"to",
+"eat.",
+"While"
+],
+"stands_for": 3.1166666666666667,
+"id": 31,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"Arabian,",
+"ravine,",
+"and",
+"west,",
+"merchantman",
+"and",
+"bride."
+],
+"R": [
+"They",
+"prepared",
+"and"
+],
+"stands_for": 3.1166666666666667,
+"id": 32,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"gather",
+"my",
+"projects",
+"and",
+"my",
+"eyes",
+"rested"
+],
+"R": [
+"with",
+"my",
+"heart-moving"
+],
+"stands_for": 6.542857142857143,
+"id": 33,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"I",
+"do",
+"not",
+"intend",
+"to",
+"hurt"
+],
+"R": [
+"of",
+"filial",
+"love."
+],
+"stands_for": 1,
+"id": 34,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Now",
+"I",
+"was",
+"led",
+"to",
+"examine",
+"the",
+"cause",
+"and",
+"progress",
+"of"
+],
+"R": [
+"this"
+],
+"stands_for": 1,
+"id": 35,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"And",
+"they",
+"had",
+"another",
+"very",
+"rough",
+"secret"
+],
+"R": [
+"among",
+"those",
+"that"
+],
+"stands_for": 3.1166666666666667,
+"id": 36,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"It",
+"is"
+],
+"R": [
+"very",
+"very",
+"short"
+],
+"stands_for": 6.542857142857143,
+"id": 37,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Paracelsus,",
+"a",
+"peasant",
+"who"
+],
+"R": [
+"is",
+"a",
+"man"
+],
+"stands_for": 3.1166666666666667,
+"id": 38,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Geneva",
+"and",
+"its",
+"cause"
+],
+"R": [
+"prevail",
+"since",
+"it"
+],
+"stands_for": 6.542857142857143,
+"id": 39,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"We"
+],
+"R": [
+"now",
+"feel",
+"that"
+],
+"stands_for": 17.333333333333332,
+"id": 40,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"had",
+"a",
+"little",
+"pleasure.",
+"I",
+"did",
+"it",
+"and"
+],
+"R": [
+"gave",
+"it",
+"my"
+],
+"stands_for": 17.333333333333332,
+"id": 41,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Neither",
+"yours",
+"nor",
+"any",
+"man's",
+"death",
+"is",
+"needed",
+"to"
+],
+"R": [
+"consummate",
+"the",
+"series"
+],
+"stands_for": 1,
+"id": 42,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"expect",
+"that",
+"this"
+],
+"R": [
+"victory",
+"season"
+],
+"stands_for": 3.1166666666666667,
+"id": 43,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"Fit",
+"habitation"
+],
+"R": [
+"had",
+"endowed",
+"her"
+],
+"stands_for": 1,
+"id": 44,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"It"
+],
+"R": [
+"was",
+"so",
+"mighty"
+],
+"stands_for": 6.542857142857143,
+"id": 45,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"stare",
+"at",
+"every",
+"place.",
+"I",
+"love",
+"it"
+],
+"R": [
+"all",
+"but"
+],
+"stands_for": 17.333333333333332,
+"id": 46,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"Why",
+"do"
+],
+"R": [
+"and"
+],
+"stands_for": 1,
+"id": 47,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"If",
+"any",
+"of",
+"the",
+"external",
+"powers"
+],
+"R": [
+"of",
+"wind",
+"will"
+],
+"stands_for": 6.542857142857143,
+"id": 48,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"intend",
+"to",
+"repose,"
+],
+"R": [
+"destroy"
+],
+"stands_for": 17.333333333333332,
+"id": 49,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"have",
+"no",
+"sympathy",
+"with",
+"my",
+"own.",
+"And",
+"I",
+"am",
+"surprised",
+"that",
+"I",
+"was",
+"enveloped",
+"in",
+"a",
+"dreadful",
+"dimming"
+],
+"R": [
+"vessel.",
+"I",
+"found"
+],
+"stands_for": 3.1166666666666667,
+"id": 50,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"can",
+"restrain",
+"my"
+],
+"R": [
+"precipitation."
+],
+"stands_for": 6.542857142857143,
+"id": 51,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"You",
+"will",
+"find",
+"a",
+"happy,"
+],
+"R": [
+"like",
+"a",
+"restless"
+],
+"stands_for": 1,
+"id": 52,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Cornelius",
+"M.",
+"Cornelius",
+"was",
+"a",
+"woman",
+"in",
+"prison",
+"with",
+"his",
+"body",
+"and",
+"face",
+"on",
+"the",
+"facts"
+],
+"R": [
+"of",
+"every"
+],
+"stands_for": 3.1166666666666667,
+"id": 53,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"am"
+],
+"R": [
+"ill",
+"alone",
+"and"
+],
+"stands_for": 3.1166666666666667,
+"id": 54,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"The",
+"cause",
+"of",
+"my"
+],
+"R": [
+"knowledge",
+"of"
+],
+"stands_for": 6.542857142857143,
+"id": 55,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Victor,",
+"Geneva;",
+"Yet"
+],
+"R": [
+"amidst",
+"his",
+"wonderful"
+],
+"stands_for": 3.1166666666666667,
+"id": 56,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"was",
+"sunk",
+"at",
+"a"
+],
+"R": [
+"distance,",
+"but",
+"I"
+],
+"stands_for": 17.333333333333332,
+"id": 57,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"studied",
+"life",
+"before",
+"and"
+],
+"R": [
+"occupation.",
+"I",
+"was"
+],
+"stands_for": 6.542857142857143,
+"id": 58,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Even"
+],
+"R": [
+"with",
+"a",
+"strong"
+],
+"stands_for": 17.333333333333332,
+"id": 59,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"feel",
+"again",
+"now,",
+"I",
+"felt",
+"my",
+"feelings",
+"and",
+"guiltless"
+],
+"R": [
+"endeavoured",
+"to",
+"give"
+],
+"stands_for": 3.1166666666666667,
+"id": 60,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"Our",
+"diligences",
+"and",
+"misfortunes",
+"preceded",
+"those",
+"of",
+"our",
+"departed.",
+"They",
+"still"
+],
+"R": [
+"hope,"
+],
+"stands_for": 3.1166666666666667,
+"id": 61,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"A",
+"serene",
+"sky",
+"and"
+],
+"R": [
+"pleasure",
+"to",
+"be"
+],
+"stands_for": 1,
+"id": 62,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Hampden",
+"and"
+],
+"R": [
+"others.",
+"they"
+],
+"stands_for": 17.333333333333332,
+"id": 63,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"You",
+"know",
+"that",
+"when"
+],
+"R": [
+"I",
+"quit",
+"after"
+],
+"stands_for": 17.333333333333332,
+"id": 64,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"While",
+"the",
+"treasures",
+"of",
+"the",
+"vessel",
+"protect",
+"its",
+"edge",
+"and",
+"mountains",
+"from",
+"the",
+"traveller's",
+"strange"
+],
+"R": [
+"hatred",
+"of",
+"the"
+],
+"stands_for": 3.1166666666666667,
+"id": 65,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"found,",
+"and",
+"felt",
+"excluded.",
+"Those",
+"are",
+"now",
+"inhabited,",
+"while",
+"their",
+"eternal"
+],
+"R": [
+"body",
+"are",
+"often"
+],
+"stands_for": 3.1166666666666667,
+"id": 66,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The",
+"light",
+"of"
+],
+"R": [
+"appertaining",
+"to",
+"natural"
+],
+"stands_for": 1,
+"id": 67,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"It",
+"moved",
+"every",
+"feeling",
+"of",
+"wonder",
+"and",
+"awe"
+],
+"R": [
+"that"
+],
+"stands_for": 1,
+"id": 68,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"see",
+"my",
+"happiness,",
+"compassion;",
+"believing"
+],
+"R": [
+"that",
+"your",
+"avowed"
+],
+"stands_for": 3.1166666666666667,
+"id": 69,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"looked",
+"at",
+"this"
+],
+"R": [
+"day.",
+"He"
+],
+"stands_for": 6.542857142857143,
+"id": 70,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"A",
+"fertile,",
+"predilection"
+],
+"R": [
+"of",
+"earth.",
+"The"
+],
+"stands_for": 6.542857142857143,
+"id": 71,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"have",
+"discovered",
+"I"
+],
+"R": [
+"have",
+"discovered",
+"I"
+],
+"stands_for": 17.333333333333332,
+"id": 72,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"M.",
+"Belrive",
+"is",
+"now",
+"gazing"
+],
+"R": [
+"at"
+],
+"stands_for": 17.333333333333332,
+"id": 73,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"have",
+"had",
+"conversations"
+],
+"R": [
+"since",
+"I",
+"was"
+],
+"stands_for": 3.1166666666666667,
+"id": 74,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Before",
+"you",
+"sign"
+],
+"R": [
+"my",
+"death-warrant,",
+"be"
+],
+"stands_for": 1,
+"id": 75,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I",
+"had",
+"not",
+"a",
+"moment",
+"to",
+"lose,",
+"but"
+],
+"R": [
+"seizing",
+"the",
+"hand"
+],
+"stands_for": 1,
+"id": 76,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"But",
+"the",
+"beauty",
+"and",
+"regularity"
+],
+"R": [
+"of",
+"the",
+"new"
+],
+"stands_for": 1,
+"id": 77,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"must"
+],
+"R": [
+"ask",
+"myself",
+"before"
+],
+"stands_for": 17.333333333333332,
+"id": 78,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Nothing,",
+"at",
+"this",
+"moment,"
+],
+"R": [
+"could",
+"have",
+"given"
+],
+"stands_for": 1,
+"id": 79,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The",
+"tale",
+"was",
+"quickly"
+],
+"R": [
+"my"
+],
+"stands_for": 1,
+"id": 80,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"The",
+"earliest",
+"years,",
+"when"
+],
+"R": [
+"the",
+"instant,",
+"was"
+],
+"stands_for": 3.1166666666666667,
+"id": 81,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"knew",
+"the",
+"awful",
+"destiny",
+"of",
+"the",
+"landscape."
+],
+"R": [
+"I",
+"understand",
+"the"
+],
+"stands_for": 3.1166666666666667,
+"id": 82,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"sank,",
+"my",
+"head",
+"beaten",
+"by"
+],
+"R": [
+"two",
+"wondrous",
+"quitted"
+],
+"stands_for": 6.542857142857143,
+"id": 83,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"He",
+"said",
+"little,",
+"but"
+],
+"R": [
+"when",
+"he",
+"spoke"
+],
+"stands_for": 1,
+"id": 84,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Sir"
+],
+"R": [
+"smiled",
+"at",
+"the"
+],
+"stands_for": 3.1166666666666667,
+"id": 85,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"In",
+"a"
+],
+"R": [
+"world",
+"wide",
+"diversity"
+],
+"stands_for": 6.542857142857143,
+"id": 86,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"see",
+"it",
+"on",
+"the"
+],
+"R": [
+"world,",
+"yet"
+],
+"stands_for": 6.542857142857143,
+"id": 87,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"France",
+"before",
+"it",
+"leaves",
+"its",
+"hand"
+],
+"R": [
+"in",
+"honour",
+"of"
+],
+"stands_for": 3.1166666666666667,
+"id": 88,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Soon"
+],
+"R": [
+"as",
+"last",
+"approached"
+],
+"stands_for": 17.333333333333332,
+"id": 89,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"had",
+"to",
+"recommence",
+"my",
+"health.",
+"I",
+"discovered",
+"that",
+"I"
+],
+"R": [
+"wished",
+"it",
+"more"
+],
+"stands_for": 3.1166666666666667,
+"id": 90,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Frankenstein",
+"is",
+"an",
+"old",
+"night",
+"creature",
+"and",
+"so",
+"on",
+"to",
+"become",
+"part",
+"of"
+],
+"R": [
+"their",
+"strange"
+],
+"stands_for": 6.542857142857143,
+"id": 91,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"While",
+"I",
+"have",
+"experienced",
+"a"
+],
+"R": [
+"familiar"
+],
+"stands_for": 6.542857142857143,
+"id": 92,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"visited",
+"several"
+],
+"R": [
+"days"
+],
+"stands_for": 17.333333333333332,
+"id": 93,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The",
+"picture",
+"I",
+"present",
+"to",
+"you",
+"is"
+],
+"R": [
+"sanguinary",
+"and",
+"merciless"
+],
+"stands_for": 1,
+"id": 94,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"While",
+"many",
+"of",
+"the",
+"united",
+"spirits",
+"came",
+"from"
+],
+"R": [
+"the",
+"ardour",
+"of"
+],
+"stands_for": 3.1166666666666667,
+"id": 95,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"became,",
+"greatly",
+"respect",
+"my"
+],
+"R": [
+"peace.",
+"I,",
+"as"
+],
+"stands_for": 3.1166666666666667,
+"id": 96,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"But",
+"now",
+"that",
+"virtue",
+"has",
+"become",
+"to",
+"me",
+"a",
+"shadow,",
+"and",
+"that",
+"happiness",
+"and",
+"affection"
+],
+"R": [
+"are",
+"turned",
+"into"
+],
+"stands_for": 1,
+"id": 97,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Ay,",
+"M.",
+"May",
+"Day",
+"Agatha",
+"was",
+"restored"
+],
+"R": [
+"before",
+"she",
+"remained"
+],
+"stands_for": 6.542857142857143,
+"id": 98,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"love",
+"this",
+"little",
+"friend",
+"but",
+"also,"
+],
+"R": [
+"if"
+],
+"stands_for": 17.333333333333332,
+"id": 99,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"He",
+"was",
+"respected",
+"by",
+"all",
+"who"
+],
+"R": [
+"cruel,",
+"miserable",
+"death"
+],
+"stands_for": 1,
+"id": 100,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"You",
+"have",
+"read"
+],
+"R": [
+"several",
+"of",
+"your"
+],
+"stands_for": 17.333333333333332,
+"id": 101,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"do",
+"my",
+"little",
+"little",
+"house.",
+"I",
+"am",
+"satisfied.",
+"I",
+"ate,",
+"and",
+"pursued",
+"and",
+"snatched",
+"her",
+"away,",
+"her",
+"icy"
+],
+"R": [
+"misery",
+"and",
+"misfortune"
+],
+"stands_for": 3.1166666666666667,
+"id": 102,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Arthur's",
+"union",
+"integrity",
+"is",
+"beside",
+"the"
+],
+"R": [
+"Strasburgh,",
+"which",
+"occupied"
+],
+"stands_for": 3.1166666666666667,
+"id": 103,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"think",
+"this",
+"should",
+"work"
+],
+"R": [
+"rather",
+"quietly",
+"and"
+],
+"stands_for": 3.1166666666666667,
+"id": 104,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"Yet",
+"even",
+"now",
+"every"
+],
+"R": [
+"day",
+"I"
+],
+"stands_for": 17.333333333333332,
+"id": 105,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"I",
+"threw"
+],
+"R": [
+"more",
+"refined",
+"and"
+],
+"stands_for": 1,
+"id": 106,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"A",
+"modern"
+],
+"R": [
+"American",
+"voice"
+],
+"stands_for": 17.333333333333332,
+"id": 107,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"I,",
+"my",
+"father.",
+"I",
+"see",
+"the",
+"remorse"
+],
+"R": [
+"that",
+"I",
+"felt"
+],
+"stands_for": 6.542857142857143,
+"id": 108,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"These",
+"visions",
+"faded"
+],
+"R": [
+"my"
+],
+"stands_for": 1,
+"id": 109,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"No",
+"incidents",
+"have",
+"hitherto"
+],
+"R": [
+"I",
+"suffered",
+"during"
+],
+"stands_for": 1,
+"id": 110,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I",
+"revolved",
+"these"
+],
+"R": [
+"circumstances",
+"in",
+"my"
+],
+"stands_for": 1,
+"id": 111,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"If"
+],
+"R": [
+"your",
+"avowed",
+"corpse"
+],
+"stands_for": 3.1166666666666667,
+"id": 112,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"I"
+],
+"R": [
+"talk",
+"with",
+"you"
+],
+"stands_for": 17.333333333333332,
+"id": 113,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"The",
+"volume",
+"of",
+"the",
+"crown",
+"of",
+"buildings,",
+"which"
+],
+"R": [
+"had",
+"their",
+"slightest"
+],
+"stands_for": 3.1166666666666667,
+"id": 114,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"wish",
+"my"
+],
+"R": [
+"warm.",
+"Why,",
+"when"
+],
+"stands_for": 3.1166666666666667,
+"id": 115,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Frankenstein",
+"is",
+"a",
+"wonder",
+"he",
+"will",
+"be",
+"annoyed"
+],
+"R": [
+"with",
+"him,"
+],
+"stands_for": 17.333333333333332,
+"id": 116,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"French,",
+"which",
+"marked",
+"the",
+"city"
+],
+"R": [
+"of"
+],
+"stands_for": 6.542857142857143,
+"id": 117,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"My",
+"goodness",
+"fell.",
+"I",
+"was",
+"alone",
+"and",
+"she",
+"rested"
+],
+"R": [
+"her,",
+"and",
+"I"
+],
+"stands_for": 3.1166666666666667,
+"id": 118,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"My",
+"first",
+"resolution",
+"was",
+"to",
+"quit",
+"Geneva",
+"for"
+],
+"R": [
+"voice",
+"struck",
+"me"
+],
+"stands_for": 1,
+"id": 119,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Victor,"
+],
+"R": [
+"when",
+"falsehood",
+"can"
+],
+"stands_for": 1,
+"id": 120,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"We",
+"accordingly",
+"lay",
+"to,",
+"hoping",
+"that"
+],
+"R": [
+"some",
+"change",
+"would"
+],
+"stands_for": 1,
+"id": 121,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I",
+"passed",
+"the",
+"bridge",
+"of"
+],
+"R": [
+"P"
+],
+"stands_for": 1,
+"id": 122,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The",
+"next",
+"morning,",
+"at",
+"daybreak,",
+"I",
+"summoned",
+"sufficient"
+],
+"R": [
+"to"
+],
+"stands_for": 1,
+"id": 123,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Yet",
+"again",
+"I"
+],
+"R": [
+"was",
+"barred",
+"from"
+],
+"stands_for": 3.1166666666666667,
+"id": 124,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"We",
+"saw",
+"him",
+"sooner,"
+],
+"R": [
+"then",
+"I",
+"would"
+],
+"stands_for": 3.1166666666666667,
+"id": 125,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"have",
+"fallen",
+"ears,",
+"and",
+"cried",
+"before"
+],
+"R": [
+"I",
+"was",
+"sunk"
+],
+"stands_for": 17.333333333333332,
+"id": 126,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"have",
+"not",
+"had",
+"time"
+],
+"R": [
+"to",
+"enjoy",
+"the"
+],
+"stands_for": 6.542857142857143,
+"id": 127,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"M.",
+"Belrive",
+"is",
+"a",
+"modern",
+"vessel.",
+"It"
+],
+"R": [
+"should"
+],
+"stands_for": 17.333333333333332,
+"id": 128,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"But",
+"these",
+"gave",
+"place",
+"to"
+],
+"R": [
+"a",
+"heavy",
+"swell;"
+],
+"stands_for": 1,
+"id": 129,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"The",
+"beauty,",
+"tremendous"
+],
+"R": [
+"and",
+"diffident",
+"concerning"
+],
+"stands_for": 3.1166666666666667,
+"id": 130,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"American",
+"pine",
+"ravine,",
+"whose",
+"harvest",
+"from"
+],
+"R": [
+"the"
+],
+"stands_for": 17.333333333333332,
+"id": 131,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I,",
+"my",
+"friends?",
+"The",
+"first",
+"novelties",
+"I",
+"have",
+"been",
+"confused",
+"with"
+],
+"R": [
+"my",
+"father's",
+"fate;"
+],
+"stands_for": 6.542857142857143,
+"id": 132,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Of",
+"my"
+],
+"R": [
+"creation"
+],
+"stands_for": 1,
+"id": 133,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"How",
+"to",
+"look",
+"yourself",
+"in",
+"a"
+],
+"R": [
+"serene;",
+"thou"
+],
+"stands_for": 3.1166666666666667,
+"id": 134,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"And",
+"You",
+"May",
+"Soon",
+"While",
+"I"
+],
+"R": [
+"was",
+"flung",
+"before"
+],
+"stands_for": 3.1166666666666667,
+"id": 135,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"Ruined",
+"castles",
+"hanging",
+"on",
+"the",
+"precipices",
+"of"
+],
+"R": [
+"piny",
+"mountains,",
+"the"
+],
+"stands_for": 1,
+"id": 136,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"American",
+"has",
+"not",
+"said",
+"before.",
+"But",
+"it",
+"still",
+"has"
+],
+"R": [
+"him",
+"sitting",
+"there."
+],
+"stands_for": 3.1166666666666667,
+"id": 137,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"have",
+"a",
+"strange",
+"companion.",
+"I",
+"have"
+],
+"R": [
+"consented",
+"to",
+"let"
+],
+"stands_for": 3.1166666666666667,
+"id": 138,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"He",
+"was",
+"rested",
+"and",
+"remained"
+],
+"R": [
+"on",
+"his"
+],
+"stands_for": 17.333333333333332,
+"id": 139,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I",
+"once",
+"had",
+"a"
+],
+"R": [
+"friend,"
+],
+"stands_for": 1,
+"id": 140,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"promise",
+"you,",
+"I",
+"have",
+"never",
+"attained",
+"my",
+"knowledge.",
+"I"
+],
+"R": [
+"am",
+"boundless"
+],
+"stands_for": 17.333333333333332,
+"id": 141,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"I",
+"do",
+"not",
+"wish",
+"to",
+"take"
+],
+"R": [
+"any"
+],
+"stands_for": 1,
+"id": 142,
+"sheet": true
+},
+{
+"kind": "book",
+"L": [
+"I",
+"will",
+"not"
+],
+"R": [
+"lead"
+],
+"stands_for": 1,
+"id": 143,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"feel",
+"like",
+"I",
+"was",
+"happy;",
+"I",
+"continue"
+],
+"R": [
+"to",
+"slow"
+],
+"stands_for": 6.542857142857143,
+"id": 144,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Indeed,",
+"who",
+"would",
+"credit",
+"that",
+"Justine",
+"Moritz,",
+"who"
+],
+"R": [
+"was",
+"so",
+"amiable,"
+],
+"stands_for": 1,
+"id": 145,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"had",
+"to",
+"pierce",
+"my"
+],
+"R": [
+"misery.",
+"I",
+"have"
+],
+"stands_for": 3.1166666666666667,
+"id": 146,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The",
+"crime",
+"had",
+"its",
+"source"
+],
+"R": [
+"at",
+"one",
+"another"
+],
+"stands_for": 1,
+"id": 147,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"The",
+"indefatigable",
+"man.",
+"They",
+"are",
+"often"
+],
+"R": [
+"required",
+"to",
+"collect"
+],
+"stands_for": 3.1166666666666667,
+"id": 148,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"listen",
+"and",
+"pay",
+"him,",
+"then",
+"he",
+"respects,",
+"and",
+"I"
+],
+"R": [
+"read",
+"the",
+"wonderful"
+],
+"stands_for": 3.1166666666666667,
+"id": 149,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Arabian,",
+"or"
+],
+"R": [
+"near",
+"the",
+"ship,"
+],
+"stands_for": 6.542857142857143,
+"id": 150,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"If",
+"you",
+"are",
+"standing"
+],
+"R": [
+"on",
+"board",
+"with"
+],
+"stands_for": 3.1166666666666667,
+"id": 151,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"At",
+"first",
+"I",
+"attempted",
+"to"
+],
+"R": [
+"I"
+],
+"stands_for": 1,
+"id": 152,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"had",
+"to"
+],
+"R": [
+"be",
+"placed",
+"in"
+],
+"stands_for": 17.333333333333332,
+"id": 153,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"The",
+"study",
+"of"
+],
+"R": [
+"various"
+],
+"stands_for": 17.333333333333332,
+"id": 154,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"The",
+"bed-chamber,",
+"I,"
+],
+"R": [
+"and"
+],
+"stands_for": 17.333333333333332,
+"id": 155,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"She",
+"invoked",
+"her",
+"heavenly",
+"mother,",
+"herself",
+"so",
+"ill",
+"and",
+"utterly",
+"unexplored",
+"in",
+"the",
+"barn"
+],
+"R": [
+"that",
+"lived",
+"in"
+],
+"stands_for": 3.1166666666666667,
+"id": 156,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"By",
+"leaning"
+],
+"R": [
+"in",
+"the",
+"world"
+],
+"stands_for": 3.1166666666666667,
+"id": 157,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Such",
+"a",
+"theory"
+],
+"R": [
+"and",
+"frame.",
+"By"
+],
+"stands_for": 6.542857142857143,
+"id": 158,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"learnt",
+"my",
+"temper,",
+"and",
+"I",
+"had"
+],
+"R": [
+"to",
+"tell.",
+"He"
+],
+"stands_for": 3.1166666666666667,
+"id": 159,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Elizabeth",
+"Isaac"
+],
+"R": [
+"seized",
+"the",
+"first"
+],
+"stands_for": 6.542857142857143,
+"id": 160,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"From",
+"this",
+"time",
+"a",
+"new",
+"spirit",
+"of",
+"life",
+"animated",
+"the"
+],
+"R": [
+"to",
+"your"
+],
+"stands_for": 1,
+"id": 161,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"I",
+"have",
+"refused",
+"a",
+"commit",
+"with",
+"me,",
+"and",
+"I",
+"moved"
+],
+"R": [
+"to",
+"northern",
+"town"
+],
+"stands_for": 6.542857142857143,
+"id": 162,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"She",
+"had",
+"to",
+"apply",
+"for"
+],
+"R": [
+"a",
+"double",
+"rendered,"
+],
+"stands_for": 3.1166666666666667,
+"id": 163,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"went",
+"to",
+"trial;",
+"I"
+],
+"R": [
+"have",
+"written",
+"a"
+],
+"stands_for": 17.333333333333332,
+"id": 164,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I",
+"had",
+"before"
+],
+"R": [
+"experienced",
+"sensations"
+],
+"stands_for": 1,
+"id": 165,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"In",
+"Young"
+],
+"R": [
+"East,",
+"more",
+"ordinary"
+],
+"stands_for": 17.333333333333332,
+"id": 166,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The"
+],
+"R": [
+"trials",
+"were",
+"reserved"
+],
+"stands_for": 1,
+"id": 167,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"Nothing",
+"more",
+"was,",
+"yet",
+"was",
+"it",
+"dangerous,",
+"and"
+],
+"R": [
+"his",
+"family",
+"took"
+],
+"stands_for": 3.1166666666666667,
+"id": 168,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"Our",
+"pleasure",
+"ever",
+"had",
+"ceased;",
+"perhaps",
+"partly",
+"until"
+],
+"R": [
+"now,",
+"now"
+],
+"stands_for": 17.333333333333332,
+"id": 169,
+"sheet": true
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"am",
+"now,",
+"I",
+"have",
+"sent",
+"my",
+"letter",
+"to",
+"the"
+],
+"R": [
+"me,",
+"which"
+],
+"stands_for": 3.1166666666666667,
+"id": 170,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"He",
+"had",
+"a",
+"fair",
+"window.",
+"His",
+"lovely",
+"youth",
+"came"
+],
+"R": [
+"with",
+"the",
+"texture"
+],
+"stands_for": 3.1166666666666667,
+"id": 171,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"I",
+"lost",
+"sight",
+"of",
+"her,",
+"and",
+"in",
+"about",
+"a",
+"quarter",
+"of",
+"an"
+],
+"R": [
+"and",
+"I",
+"hastened"
+],
+"stands_for": 1,
+"id": 172,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"Remember,",
+"I"
+],
+"R": [
+"am",
+"not",
+"recording"
+],
+"stands_for": 1,
+"id": 173,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"During",
+"my",
+"absence"
+],
+"R": [
+"morning",
+"on",
+"which"
+],
+"stands_for": 1,
+"id": 174,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"I",
+"remained",
+"in",
+"a",
+"recess",
+"of",
+"the",
+"rock,",
+"gazing",
+"on"
+],
+"R": [
+"this",
+"wonderful"
+],
+"stands_for": 1,
+"id": 175,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"Safie",
+"was",
+"a",
+"sister.",
+"He",
+"is",
+"a",
+"dear",
+"former",
+"beauty",
+"girl"
+],
+"R": [
+"and",
+"his",
+"cousin,"
+],
+"stands_for": 3.1166666666666667,
+"id": 176,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"have",
+"found",
+"that",
+"I",
+"see",
+"my",
+"hands",
+"and"
+],
+"R": [
+"their",
+"cries",
+"and"
+],
+"stands_for": 3.1166666666666667,
+"id": 177,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"If,",
+"therefore,"
+],
+"R": [
+"I",
+"could",
+"seize"
+],
+"stands_for": 1,
+"id": 178,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"stayed",
+"on",
+"the",
+"ground",
+"until",
+"I",
+"was",
+"close",
+"to",
+"the",
+"night",
+"of",
+"the"
+],
+"R": [
+"death."
+],
+"stands_for": 17.333333333333332,
+"id": 179,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"The",
+"pleasant",
+"showers",
+"and",
+"genial",
+"warmth"
+],
+"R": [
+"fair"
+],
+"stands_for": 1,
+"id": 180,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"I",
+"withdrew.",
+"My",
+"love",
+"for",
+"blood,",
+"my",
+"companionship",
+"and",
+"spirit"
+],
+"R": [
+"were",
+"wonderful",
+"and"
+],
+"stands_for": 6.542857142857143,
+"id": 181,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"Now"
+],
+"R": [
+"might",
+"meanwhile"
+],
+"stands_for": 1,
+"id": 182,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"A",
+"quiver,",
+"sitting"
+],
+"R": [
+"with",
+"him,",
+"but"
+],
+"stands_for": 3.1166666666666667,
+"id": 183,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"It",
+"was",
+"remarkably",
+"frightened"
+],
+"R": [
+"that",
+"I",
+"had"
+],
+"stands_for": 6.542857142857143,
+"id": 184,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"Madame",
+"Moritz,",
+"her",
+"mother,",
+"was",
+"a",
+"widow",
+"with"
+],
+"R": [
+"improvement",
+"of",
+"our"
+],
+"stands_for": 1,
+"id": 185,
+"sheet": false
+},
+{
+"kind": "book",
+"L": [
+"To",
+"be",
+"friendless",
+"is",
+"indeed",
+"to",
+"be",
+"unfortunate,",
+"but",
+"the",
+"hearts",
+"of"
+],
+"R": [
+"men,",
+"when",
+"unprejudiced"
+],
+"stands_for": 1,
+"id": 186,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"Victor,",
+"another;",
+"thus,",
+"he",
+"placed",
+"a",
+"distinctly",
+"unplastered,",
+"uncovered",
+"manner,",
+"which",
+"hung",
+"together",
+"by",
+"placing",
+"him"
+],
+"R": [
+"in",
+"one",
+"extremity,"
+],
+"stands_for": 6.542857142857143,
+"id": 187,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"found",
+"it.",
+"My",
+"doubts",
+"were",
+"that",
+"I",
+"am"
+],
+"R": [
+"still"
+],
+"stands_for": 17.333333333333332,
+"id": 188,
+"sheet": true
+},
+{
+"kind": "split",
+"L": [
+"And",
+"when",
+"those",
+"are"
+],
+"R": [
+"boundless",
+"and",
+"penniless,"
+],
+"stands_for": 6.542857142857143,
+"id": 189,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"His",
+"passion;",
+"revenge,",
+"revenge,",
+"and",
+"misfortune;"
+],
+"R": [
+"he",
+"conceived",
+"his"
+],
+"stands_for": 17.333333333333332,
+"id": 190,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"ate,",
+"preserved",
+"and",
+"sank",
+"in",
+"my",
+"old",
+"days"
+],
+"R": [
+"awake!",
+"I",
+"postponed"
+],
+"stands_for": 3.1166666666666667,
+"id": 191,
+"sheet": true
+},
+{
+"kind": "graft",
+"L": [
+"This",
+"imagination",
+"was"
+],
+"R": [
+"straw",
+"and"
+],
+"stands_for": 1,
+"id": 192,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"canst"
+],
+"R": [
+"no",
+"more"
+],
+"stands_for": 17.333333333333332,
+"id": 193,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"I",
+"inquired",
+"when",
+"I",
+"visited",
+"town,",
+"but",
+"I",
+"had"
+],
+"R": [
+"my",
+"hands."
+],
+"stands_for": 3.1166666666666667,
+"id": 194,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"Jura,",
+"Paracelsus,",
+"and",
+"Mannheim,",
+"were",
+"visited",
+"in",
+"four",
+"cottagers,",
+"were",
+"said",
+"to"
+],
+"R": [
+"be",
+"one",
+"of"
+],
+"stands_for": 17.333333333333332,
+"id": 195,
+"sheet": true
+},
+{
+"kind": "both strong",
+"L": [
+"Not",
+"longer,",
+"we",
+"have",
+"lost",
+"them.",
+"We"
+],
+"R": [
+"were",
+"very"
+],
+"stands_for": 17.333333333333332,
+"id": 196,
+"sheet": false
+},
+{
+"kind": "graft",
+"L": [
+"Being",
+"thus",
+"provided,",
+"I",
+"resolved",
+"to",
+"reside",
+"in",
+"this",
+"hovel",
+"until",
+"something",
+"should",
+"occur",
+"which"
+],
+"R": [
+"time",
+"shall",
+"have"
+],
+"stands_for": 1,
+"id": 197,
+"sheet": false
+},
+{
+"kind": "both strong",
+"L": [
+"I",
+"think",
+"that",
+"this",
+"is",
+"where",
+"I"
+],
+"R": [
+"see",
+"myself"
+],
+"stands_for": 17.333333333333332,
+"id": 198,
+"sheet": false
+},
+{
+"kind": "both weak",
+"L": [
+"But",
+"the",
+"loveliness",
+"of"
+],
+"R": [
+"natural",
+"power."
+],
+"stands_for": 3.1166666666666667,
+"id": 199,
+"sheet": false
+},
+{
+"kind": "split",
+"L": [
+"We",
+"were",
+"discovered,",
+"but",
+"they",
+"appeared",
+"as",
+"little",
+"distant",
+"sun",
+"than",
+"our",
+"own"
+],
+"R": [
+"creatures",
+"every",
+"night;"
+],
+"stands_for": 6.542857142857143,
+"id": 200,
+"sheet": true
+}
+]
