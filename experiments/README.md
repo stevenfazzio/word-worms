@@ -38,7 +38,8 @@ without the gold a chasing worm used to take on, with scent as it was, louder by
 length, or none, with words leaving the tank and others coming from the book, and with
 a starved worm's capital leaving at once, as that turnover was first kept;
 `steering/README.md` has what came of each. `smell/` is why worms' noses were poor guides, and
-the one that `?smell=kinds` gives them, which is not the default yet. `language_model.md` is how joints are scored and
+the one that `?smell=kinds` gives them, which is not the default yet. `prompt/` is what an opening
+does to a tank, and which openings work. `language_model.md` is how joints are scored and
 which models were tried.
 
 The bond scale changed between steps, so numbers from different rows are not

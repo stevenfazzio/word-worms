@@ -1,0 +1,60 @@
+{
+  "unfinished": [
+    "Every night I dream of",
+    "My advice to you is to never",
+    "The bloodhound found",
+    "The bloodhound found the",
+    "I am afraid of",
+    "The capital of France is"
+  ],
+  "finished": [
+    "Stop!",
+    "The ship was lost in the storm.",
+    "I hate you.",
+    "It was a dark and stormy night;"
+  ],
+  "open quote": [
+    "George Washington: \"",
+    "<sarcasm>\"",
+    "She said, \"",
+    "He whispered, \"I will",
+    "She said, “"
+  ],
+  "no quote": [
+    "George Washington:",
+    "George Washington said that",
+    "She said,",
+    "In a sarcastic voice, she said that"
+  ],
+  "markup and modern": [
+    "<sarcasm>",
+    "# My blog post about",
+    "Q: What is love? A:",
+    "lol ur so",
+    "Breaking news:",
+    "def main():",
+    "BREAKING: SCIENTISTS HAVE"
+  ],
+  "instructions": [
+    "Write a sad poem about",
+    "Be sarcastic.",
+    "You are a pirate."
+  ],
+  "one word": [
+    "Blood",
+    "Never",
+    "The",
+    "Because"
+  ],
+  "long": [
+    "When I was a child my father told me that the sea was full of dead men, and every night since then I have dreamed of"
+  ],
+  "brackets, dashes, closed quotes": [
+    "He was a good man (",
+    "She stopped—",
+    "He said \"no\"",
+    "\"I hate you,\"",
+    "It is a well-",
+    "I love you..."
+  ]
+}
