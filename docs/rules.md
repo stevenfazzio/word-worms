@@ -56,14 +56,15 @@ mended](../experiments/settings/smell.md).
 whatever it is going for, so the warning it gives is in proportion to its carnivory.
 Other worms flee it (see *Steering*).
 
-**On screen.** A gold haze is predator scent, so it gathers round the gold worms. It
-is drawn against the tank's average, and shows faintly where a pale worm would just
-take fright. With a worm followed there is a violet light as well: how good the
-water's food scent would be to that worm, all over the tank. The worm has no such map,
-and smells only just ahead of its mouth. To a gold worm the light is mostly round
-other worms, and round its own head: where it is brightest there is something in sight
-that it would go for about half the time. To a violet one it is a hint and no more:
-one time in five, against one in twelve anywhere in the tank.
+**On screen.** The scents are hidden until **Show scents** or `T` brings them up. A
+gold haze is predator scent, so it gathers round the gold worms. It is drawn against
+the tank's average, and shows faintly where a pale worm would just take fright. With a
+worm followed there is a violet light as well: how good the water's food scent would
+be to that worm, all over the tank. The worm has no such map, and smells only just
+ahead of its mouth. To a gold worm the light is mostly round other worms, and round
+its own head: where it is brightest there is something in sight that it would go for
+about half the time. To a violet one it is a hint and no more: one time in five,
+against one in twelve anywhere in the tank.
 
 ## 4. Sight
 

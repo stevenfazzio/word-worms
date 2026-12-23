@@ -30,7 +30,7 @@ be rerun from the one before it.
 
 `coherence/` came after the tank rather than before it: measurements of what
 makes its strings coherent and how long they last. It has its own README, and so
-do `settings/` (what each setting does), `intro/` (the opening film) and `gold/`
+do `settings/` (what each setting does), `intro/` (the film the page used to open on) and `gold/`
 (how gold replaced hunters and foragers). `old_tank/` is the tank as it was before
 gold, which the film and the settings study still run. `steering/trial.js` runs the
 tank with and without the hold that used to keep a worm on what it chased, with and

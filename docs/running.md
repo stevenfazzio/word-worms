@@ -39,18 +39,6 @@ Then open <http://127.0.0.1:8765>.
   measured on, listed as `PINNED` in `score.py`. Any other is fetched as it stands that
   day.
 
-## The opening film
-
-A first visit opens on a short film, about a minute long, laid over the tank
-while the model loads. It follows one worm, which finishes its sentence, turns
-hunter, makes a catch and goes back to foraging. **Skip intro** or
-`Esc` leaves it, the left and right arrows go from scene to scene, and **Replay
-intro**, under the title, brings it back. Once seen out or skipped it does not
-play again in that browser; `?intro=1` in the address asks for it and
-`?intro=0` goes without it. It ends on the whole tank, and that is how the tank
-is first seen, film or no film: from afar, where worms are strokes of colour,
-and with no worm picked. Words can be read from closer in.
-
 ## An opening, on trial
 
 The page asks how every worm should begin. What you type is read by the language model
@@ -66,6 +54,10 @@ words.
 `?opening=` to the usual one. `?tilt=` from 0 to 1 sets how far the opening decides which
 words turn up (0.5 as it comes). The rules are `open` and `headsAfter` in `tank_sim.js`.
 [What was tried](../experiments/prompt/README.md).
+
+A film used to come first, following one worm through a hunt. It was dropped when the page
+began to ask for an opening. It is still in `experiments/intro`, and `make_intro.js` there
+writes it out as a page of its own.
 
 ## Smell by kinds, on trial
 
@@ -150,21 +142,19 @@ can serve:
 uv run python tank.py --site site
 ```
 
-It is 126 files and 375 MB, nearly all of it the two models. Eighteen of the files,
+It is 127 files and 377 MB, nearly all of it the two models. Eighteen of the files,
 39 MB, are the words each text's tank does not open with, for each model.
 
-A visitor downloads the smaller model once, 61 MB, the opening film, 1.2 MB, and for
-each text they choose about 0.3 MB and then the rest of its words, from 0.3 MB for
-*Tender Buttons* to 4.4 MB for *Mrs Beeton* (not with `?turnover=0`, which is the tank
-without turnover). The models are cut into pieces of 4 MB. Choosing a book loads the
-page again, and a browser keeps only the pieces it has whole, so a visitor who does
-that while the
-model is still arriving loses one piece rather than all of it.
-A piece that fails, or sends nothing for 20 seconds, is asked for up to five times
-before the page gives up.
-Until the model arrives, eggs hatch and worms swim, but they want nothing and cannot
-taste. The page also loads ONNX Runtime Web, the library that runs the model, from
-the jsDelivr CDN.
+A visitor downloads the smaller model once, 61 MB, its list of tokens, about 1 MB, if
+they give an opening, and for each text they choose about 0.3 MB and then the rest of
+its words, from 0.3 MB for *Tender Buttons* to 4.4 MB for *Mrs Beeton* (not with
+`?turnover=0`, which is the tank without turnover). The models are cut into pieces of
+4 MB. Choosing a book loads the page again, and a browser keeps only the pieces it has
+whole, so a visitor who does that while the model is still arriving loses one piece
+rather than all of it. A piece that fails, or sends nothing for 20 seconds, is asked
+for up to five times before the page gives up. Until the model arrives, eggs hatch and
+worms swim, but they want nothing and cannot taste. The page also loads ONNX Runtime
+Web, the library that runs the model, from the jsDelivr CDN.
 
 The folder carries `LICENSE.txt` and, because it hands out copies of the two models,
 `MODELS.txt`, which holds their license. A site built with another `--model` or `--large`

@@ -14,14 +14,15 @@ time)
 ![A still from the tank](docs/tank_still.jpg)
 
 The subject is natural language and artificial life. The words have to come from
-somewhere, and the title at top left offers a choice of eight books, but the piece
-is not about any of them.
+somewhere, and the page offers a choice of eight books, but the piece is not about
+any of them.
 
 ## What you are looking at
 
-A first visit opens on a film of about a minute that follows one worm. Then you see the
-whole tank from afar. Go closer to read the worms, and click one to follow it. The numbers
-here are those of the [rules](#the-nine-rules).
+The page first says what this is, and asks for a book and for the start of a sentence,
+which every worm then goes on from. Without one, the tank is as described here. You see
+the whole tank from afar. Go closer to read the worms, and click one to follow it. The
+numbers here are those of the [rules](#the-nine-rules).
 
 | On screen | What it is |
 |---|---|
@@ -30,9 +31,9 @@ here are those of the [rules](#the-nine-rules).
 | a capital with a pulsing ring | an egg (1) |
 | grey words and strings | detritus: loose words and the dead (1) |
 | a bulge moving down a body | a meal on its way to the tail (6) |
-| a gold haze | predator scent (3) |
+| a gold haze, with scents shown | predator scent (3) |
 | **With a worm followed** | |
-| violet light | where the water smells good to it (3) |
+| violet light, with scents shown | where the water smells good to it (3) |
 | a dotted ring | how far it can see (4) |
 | words lit up inside the ring | what it would go for (5) |
 | ember-coloured joints | weak bonds, the likeliest to break (8) |
@@ -50,10 +51,11 @@ here are those of the [rules](#the-nine-rules).
 | `0` | whole tank |
 | space | pause |
 | `[` `]` | halve or double the speed |
-| `T` | hide the glows in the water, or show them again |
-| click a count at the bottom | go to the next hunter, or the next of the longest worms |
+| `T`, or **Show scents** at top right | show the scents in the water, or hide them again |
+| click a count at the bottom | go to the next worm, the next hunter, or the next of the longest worms |
+| `L`, or **List the worms** at top right | list every living worm, by fit (its bonds added up), length or carnivory; click one to go to it |
 | click the minimap | jump there |
-| click the book's name | choose another book, or another opening, and start again |
+| **New opening or book** at top left | choose either, or both, and start again |
 
 Choosing a book reloads the page with its name in the address, so
 `?text=moby_dick` links straight to that tank.
