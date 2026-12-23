@@ -52,7 +52,7 @@ numbers here are those of the [rules](#the-nine-rules).
 | space | pause |
 | `[` `]` | halve or double the speed |
 | `T`, or **Show scents** at top right | show the scents in the water, or hide them again |
-| click a count at the bottom | go to the next worm, the next hunter, or the next of the longest worms |
+| click a count at the bottom | go to the next worm, the next of the longest worms, or the next hunter |
 | `L`, or **List the worms** at top right | list every living worm, by fit (its bonds added up), length or carnivory; click one to go to it |
 | click the minimap | jump there |
 | **New opening or book** at top left | choose either, or both, and start again |
