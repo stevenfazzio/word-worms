@@ -1,12 +1,15 @@
 // The worm tank: a spatial artificial-life simulation whose matter is words.
 //
-// Every thing is a string of words, exactly as printed. A string that begins with
-// a capital letter is alive: a worm. Its head is its FIRST word, where its mouth
-// and nose are, and it swims head first. What it wants is whatever would come next
-// after its LAST words, so a meal goes in at the head and comes out on the tail.
+// Every thing is a string of words, exactly as printed. Some words are heads: they
+// were drawn from the words that begin the book's sentences. A string that begins with
+// a head is alive: a worm. Its mouth and nose are at that FIRST word, and it swims head
+// first. What it wants is whatever would come next after its LAST words, so a meal goes
+// in at the head and comes out on the tail. Being a head belongs to each word in the
+// tank and not to its kind: one "I" leads a worm, and another, from the middle of a
+// sentence, is a word like any other.
 //
 //   carnivory  a worm's carnivory is how likely the model thinks its next word is to be
-//           a capital, and capitals are alive: a finished sentence is nearly all
+//           a head, and heads are alive: a finished sentence is nearly all
 //           carnivorous, most worms hardly at all.
 //   smell   there are two scents, and both spread and fade. Food scent: every string
 //           leaks the scent of its first word into the water, living or dead, and the
@@ -42,18 +45,18 @@
 //           everything behind it is dragged, and the worm is slower.
 //   life    swimming costs energy, more for a longer body. A hungry worm is less
 //           picky. A starved worm goes limp. Joints give way, the weak ones first,
-//           slowly in the living and faster in the dead; a capital inside a body
-//           pulls at the joint before it. Any piece that begins with a capital is a
+//           slowly in the living and faster in the dead; a head inside a body
+//           pulls at the joint before it. Any piece that begins with a head is a
 //           worm (fragmentation), so a swallowed worm can come loose again. What is
 //           not alive is detritus: loose words and dead strings.
 //   turnover words leave the tank and others come. Detritus is lost by chance, after
 //           `looseLife` seconds on average: a loose word, or a dead string whole. A
-//           starved worm lies dead with its capital on, so a capital leaves only in a
+//           starved worm lies dead with its head on, so a head leaves only in a
 //           dead string that is lost. For each word lost another arrives somewhere in
 //           the tank, drawn from the whole book by how often the book prints it, so in
-//           time the tank holds words it did not open with. The tank is held to the
-//           book's share of capitals: the newcomer is a capital only while the tank is
-//           short of them, so in effect a capital takes the place of a capital and any
+//           time the tank holds words it did not open with. The tank is held to as many
+//           heads as the book has capitals: the newcomer is a head only while the tank is
+//           short of them, so in effect a head takes the place of a head and any
 //           other word of another. With `looseLife` 0 there is no turnover, and none
 //           either in a tank that was not given the book's words (`init.book`):
 //           nothing is ever lost.
@@ -92,7 +95,7 @@
     acceptSoft: 0.5,                                                  // accept
     meta0: 0.3, meta1: 0.03, eCap: 110,                               // gain
     decayT: 2.0,                                                      // decayNu: rate = nu * exp(-(bond - theta) / T) per second
-    stressT: 1.5, stressCap: 6,                                       // stressNu; a joint before a capital breaks stressCap times as readily
+    stressT: 1.5, stressCap: 6,                                       // stressNu; a joint before a head breaks stressCap times as readily
     fleeBoost: 1.5, predatorDecay: 0.3,                               // fearAvg
 
     // these barely matter, or not at all: halved or doubled, the tank is much the same
@@ -123,7 +126,7 @@
 
     // turnover
     looseLife: 660,                            // seconds a loose word or a dead string lasts, on average; 0: no turnover, nothing is ever lost and nothing comes
-    source: 1,                                 // where a new word is drawn from, and whose share of capitals the tank is held to: 1 the whole book, 0 the words the tank opened with
+    source: 1,                                 // where a new word is drawn from, and whose share of capitals its share of heads is held to: 1 the whole book, 0 the words the tank opened with
     craveKeep: 4e6,                            // cravings kept in case another worm ends the same way, as numbers: each is one for every word
 
     // leave these alone: the arithmetic rests on them
@@ -157,10 +160,26 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
 
+  // Which words lead worms, and which are the rest, in a tank with no opening. The heads are drawn
+  // from the words that begin the book's sentences, by how often each does (`starts`), and the rest
+  // from all its other words, so a name or an "I" from the middle of a sentence is a loose word.
+  // Sentences are 20 words long or so, and one head to each would be half the worms the tank was
+  // tuned with: so as many words lead as the book has capitals, as with an opening. `count`: how
+  // often the book has each word. What `open` returns, below.
+  function unopened(vocab, count, starts) {
+    const { all, share } = capitals(vocab, count), sum = starts.reduce((a, b) => a + b, 0), rest = all - sum;
+    return { heads: Array.from(starts, (v) => (v / sum) * share * all), words: Array.from(count, (c, w) => ((c - starts[w]) / rest) * (1 - share) * all) };
+  }
+  function capitals(vocab, count) {        // of the book's words: how many, and the share that are capitals
+    let all = 0, caps = 0;
+    vocab.forEach((w, i) => { all += count[i]; if (/^[A-Z]/.test(w)) caps += count[i]; });
+    return { all, share: caps / all };
+  }
+
   // An opening is some text the language model reads before every worm, as if each worm went on
   // from it. No worm holds it. It decides two things about the tank's words, here:
   //
-  //   heads   the words that can lead a worm, in place of the capitals: drawn by how likely the
+  //   heads   the words that can lead a worm, in place of those that begin sentences: drawn by how likely the
   //           model finds each to come straight after the opening (`next`, its log-probability).
   //           One word may lead half the worms, which costs little variety: by their third word
   //           they are as unlike as if none could (experiments/prompt/README.md).
@@ -194,9 +213,8 @@
   // `count`: how often the book has each word; `heads` from headsAfter. What a Tank takes as init.opening.
   function open(vocab, count, heads, lift, o) {
     o = Object.assign({}, OPENING, o);
-    let all = 0, caps = 0, sum = 0, rest = 0;
-    vocab.forEach((w, i) => { all += count[i]; if (/^[A-Z]/.test(w)) caps += count[i]; });
-    const share = caps / all, words = Float64Array.from(count, (c, w) => c * Math.exp(o.tilt * lift[w]));
+    let sum = 0, rest = 0;
+    const { all, share } = capitals(vocab, count), words = Float64Array.from(count, (c, w) => c * Math.exp(o.tilt * lift[w]));
     for (const v of words) sum += v;
     for (let w = 0; w < words.length; w++) { words[w] = Math.max(0, words[w] / sum - share * heads[w]); rest += words[w]; }   // those that lead are taken from the book's
     return { heads: Array.from(heads, (v) => v * share * all), words: Array.from(words, (v) => (v / rest) * (1 - share) * all) };
@@ -219,23 +237,30 @@
       // A tank that was not given the book's words has no turnover, unless told to draw on its own.
       this.turnover = p.looseLife > 0 && (p.source <= 0 || !!init.book);
       this.cnt = new Float32Array(this.V);
-      const opened = init.opening;             // the tank was given an opening (`open`, below): it says what the words are
-      if (opened) for (let w = 0; w < this.V; w++) this.cnt[w] = opened.heads[w] + opened.words[w];
-      else if (this.turnover && p.source > 0) this.cnt.set(init.book);
+      const book = this.turnover && p.source > 0;
+      if (book) this.cnt.set(init.book);
       else for (let i = 0; i < this.N; i++) this.cnt[this.type[i]]++;
-      // How much of that is words that can lead a worm: all of a capital and nothing else or, with
-      // an opening, some of each word that could follow it.
-      this.lead = opened ? Float32Array.from(opened.heads) : this.cnt.map((c, w) => c * this.cap[w]);
-      // For turnover: tables for drawing a word of one kind (0: any but a capital, 1: a capital) by how
-      // common it is at the source; the capitals the tank is held to, which is the source's share of
-      // its words; and the capitals it has. With an opening, for "capital" read "word that leads".
+      // Which words lead, and how common each is as a head and otherwise: as the opening has it, if the
+      // tank was given one (`open`, above), and as the book's sentences begin if not. A tank told
+      // neither has the rule of before 24 December 2026, by which every capital leads and nothing else.
+      let from = init.opening;
+      if (!from && init.starts) {
+        let starts = init.bookStarts;
+        if (!book) { starts = new Array(this.V).fill(0); for (const i of init.starts) starts[this.type[i]]++; }
+        from = unopened(this.vocab, this.cnt, starts);
+      }
+      if (from) for (let w = 0; w < this.V; w++) this.cnt[w] = from.heads[w] + from.words[w];
+      this.lead = from ? Float32Array.from(from.heads) : this.cnt.map((c, w) => c * this.cap[w]);   // how much of that is heads
+      // Tables for drawing a word of one kind (0: any but a head, 1: a head) by how common it is at
+      // the source; the heads the tank is held to, which is the source's share of its words; and the
+      // heads it has. Where the code says cap, read head.
       this.rand = mulberry32(opts.seed === undefined ? 1 : opts.seed);
-      const n = this.turnover || opened ? this.V : 0, all = [0, 0];
+      const n = this.turnover || from ? this.V : 0, all = [0, 0];
       this.cum = [new Float64Array(n), new Float64Array(n)];
       for (let w = 0; w < n; w++) { all[0] += this.cnt[w] - this.lead[w]; all[1] += this.lead[w]; this.cum[0][w] = all[0]; this.cum[1][w] = all[1]; }
       this.capsHeld = Math.round((this.N * all[1]) / (all[0] + all[1] || 1));
-      if (opened) for (let i = 0; i < this.N; i++) this.type[i] = this.draw(i < this.capsHeld ? 1 : 0);
-      this.leads = opened ? Uint8Array.from(this.type, (t, i) => (i < this.capsHeld ? 1 : 0)) : Uint8Array.from(this.type, (t) => this.cap[t]);   // each word in the tank: can it lead a worm
+      if (from) for (let i = 0; i < this.N; i++) this.type[i] = this.draw(i < this.capsHeld ? 1 : 0);
+      this.leads = from ? Uint8Array.from(this.type, (t, i) => (i < this.capsHeld ? 1 : 0)) : Uint8Array.from(this.type, (t) => this.cap[t]);   // each word in the tank: can it lead a worm
       this.caps = 0;
       for (let i = 0; i < this.N; i++) this.caps += this.leads[i];
       // what each word leaks from the front of a string: its scent channels, and (for
@@ -344,7 +369,7 @@
       return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
     }
 
-    isCap(i) { return this.leads[i] === 1; }   // a capital or, in a tank with an opening, a word that can lead a worm
+    isCap(i) { return this.leads[i] === 1; }   // is this word a head: can it lead a worm
 
     draw(kind) {  // a word of that kind, by how common each is at the source
       const cum = this.cum[kind], r = this.rand() * cum[this.V - 1];
@@ -402,7 +427,7 @@
       ch.trans = tr; ch.phi = sum / n; ch.blen = len + (n - 1) * this.p.gap;
     }
 
-    wake(ch, E, why) {  // 'hatch': a capital on its own; 'birth': a piece that begins with one
+    wake(ch, E, why) {  // 'hatch': a head on its own; 'birth': a piece that begins with one
       ch.th = ch.hd = this.heading(ch);
       ch.alive = true; ch.corpse = false; ch.E = E; ch.phase = this.rand() * TAU;
       ch.avoid = new Map(); ch.born = this.t; ch.fed = this.t; ch.hatchAt = undefined;
@@ -440,9 +465,8 @@
     }
 
     // The word at place i goes, from (x0, y0), and another comes in its place, somewhere else: a
-    // capital if the tank is short of capitals and otherwise not, drawn from the source's words of
-    // that kind by how common each is there. A capital that comes wakes, as any lone capital does.
-    // (In a tank with an opening, all of that goes for words that can lead a worm.)
+    // head if the tank is short of heads and otherwise not, drawn from the source's words of
+    // that kind by how common each is there. A head that comes wakes, as any lone head does.
     replace(i, why, x0, y0, id, ang) {
       const p = this.p, gone = this.type[i], pad = 60;
       this.caps -= this.leads[i];
@@ -500,7 +524,7 @@
       if (rq.t === 'crave') {
         const cr = { a: Float32Array.from(res.a), x: Float32Array.from(res.x), carnivory: 0 };
         if (p.kinds > 0) cr.a = this.noseFor(cr.x);
-        let all = 0;                      // its carnivory: how likely the next word is to be a capital
+        let all = 0;                      // its carnivory: how likely the next word is to be a head
         for (let w = 0; w < this.V; w++) {
           if (this.cnt[w] === 0) continue;
           const m = Math.exp(cr.x[w]);
@@ -994,7 +1018,7 @@
     }
 
     // The bond after word j gives way. `ch` keeps the words up to j; the rest is a new
-    // string, which is alive if it begins with a capital. why: snap, decay, tear or part.
+    // string, which is alive if it begins with a head. why: snap, decay, tear or part.
     split(ch, j, why) {
       const p = this.p;
       if (ch.alive && ch.gut.length) this.flush(ch);
@@ -1035,7 +1059,7 @@
             if (this.turnover && this.rand() < dt / p.looseLife) this.lose(ch);
             continue;
           }
-          // a capital on its own is an egg
+          // a head on its own is an egg
           if (ch.hatchAt === undefined) ch.hatchAt = this.t + lerp(p.hatchMin, p.hatchMax, this.rand());
           else if (this.t >= ch.hatchAt) this.wake(ch, p.e0, 'hatch');
           continue;

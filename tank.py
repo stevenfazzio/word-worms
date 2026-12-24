@@ -45,6 +45,7 @@ GET  /tokens_<model>.json   the model's own list of tokens, for a page given an 
 GET  /large_<text>.json, /large.json and so on   the same again for the larger model
 GET  /init        every word of the text the page opens on, the tank's own first, with
                   their scent vectors, scent families and how often the text prints each
+                  and begins a sentence with it
 POST /batch       {"crave": [[word, ...], ...], "taste": [[[L...], [R...]], ...]}
                -> {"crave": [{"a": [...], "x": [...]}, ...], "taste": [bond, ...]}
                with "pack": 1, each x comes as base64 of little-endian 16-bit tenths
@@ -58,6 +59,7 @@ import random
 import threading
 import time
 from collections import Counter
+from functools import cached_property
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -108,7 +110,7 @@ KEEP = ",.;:!?"
 # more of itself than that (`span` in tank_sim.js); a left side of up to this many words
 # is brought back to the scale on its own, and a longer one as this many are.
 SPAN = 16
-# family 0 is every capitalised word (the living); 1 is the largest lowercase family
+# family 0 is every capitalised word (the living, in the old tank); 1 is the largest lowercase family
 FAMILY_COLORS = ["#f4c653", "#8e9aa6", "#55c8d8", "#b596f7", "#f283b6", "#6fd38d"]
 
 
@@ -483,8 +485,10 @@ class Tank:
                     "vocab": self.vocab,
                     "scent": self.init["scent"]
                     + [[round(float(v), 4) for v in row] for row in z["basis"]],
+                    "starts": self.starts[0],
                     "fit": self.fit,
                     "book": [int(n) for n in z["count"]],  # times the text prints each
+                    "bookStarts": [self.starts[1][w] for w in self.vocab],
                 }
                 self.first_tok = self._first_tokens(self.vocab)
                 self.craved.clear()  # those answered for the tank's own words only
@@ -537,10 +541,12 @@ class Tank:
                     web_model.build(self.model_name, self.web_model)
                 # a piece is told apart by its model and by where the model was cut
                 version = f"{web_model.version(self.web_model)}-{PIECE}"
-                own = {k: v for k, v in self.init.items() if k not in ("fit", "book")}
+                rest = ("fit", "book", "bookStarts")
+                own = {k: v for k, v in self.init.items() if k not in rest}
                 page = own | {
                     "vocab": self.vocab[: self.fit],
                     "scent": self.init["scent"][: self.fit],
+                    "starts": self.starts[0],
                     "build": BUILD,
                     "text": self.text,
                     "texts": [
@@ -562,7 +568,8 @@ class Tank:
 
     def book_json(self) -> bytes:
         """The rest of the text's words, to be added to the tank's own: for a page whose
-        tank has turnover. `book` is how often the text prints each word, own and other."""
+        tank has turnover. `book` is how often the text prints each word, own and other,
+        and `bookStarts` how often it begins a sentence with it."""
         self.book()
         with self.lock:
             if self._book_json is None:
@@ -570,6 +577,7 @@ class Tank:
                     "vocab": self.vocab[self.fit :],
                     "scent": self.init["scent"][self.fit :],
                     "book": self.init["book"],
+                    "bookStarts": self.init["bookStarts"],
                     "passages": self.passages(),
                     "score": self._tables(slice(self.fit, None)),
                 }
@@ -608,14 +616,31 @@ class Tank:
 
     # ------------------------------------------------------------------ setup
 
-    def _sentences(self, text, n_words, seed):
+    @staticmethod
+    def _shuffled(text, seed):
         rng = random.Random(seed)
-        sents = [
-            [f for f, _ in printed(s)]
-            for s in text_sentences(text)
-            if len(s["words"]) >= 4
-        ]
+        sents = [s for s in text_sentences(text) if len(s["words"]) >= 4]
         rng.shuffle(sents)
+        return sents, rng
+
+    @cached_property
+    def starts(self) -> tuple[list[int], Counter]:
+        """The words that begin sentences, which are those that can lead a worm: where
+        they stand among the tank's own words (`inst`), and how often the whole text
+        begins a sentence with each."""
+        _, text, n_words, seed = self._rest
+        own, count, at = [], Counter(), 0
+        for s in self._shuffled(text, seed)[0]:
+            if s["starts"]:
+                count[printed(s)[0][0]] += 1
+                if at < n_words:  # as `_sentences` fills the pool
+                    own.append(at)
+            at += len(s["words"])
+        return own, count
+
+    def _sentences(self, text, n_words, seed):
+        sents, rng = self._shuffled(text, seed)
+        sents = [[f for f, _ in printed(s)] for s in sents]
         pool, used = [], 0
         for s in sents:
             if len(pool) >= n_words:
@@ -830,13 +855,14 @@ class Tank:
         freq = np.bincount(init["inst"], minlength=self.fit)
         print(
             f"{len(init['inst'])} words, {self.fit} distinct, "
-            f"{int(freq[fam == 0].sum())} capitalised (alive)"
+            f"{int(freq[fam == 0].sum())} capitalised"
         )
         book = np.array(init["book"])
         caps = np.array([w[0].isupper() for w in self.vocab])
         print(
             f"the whole text: {int(book.sum())} words, {len(book)} distinct, "
-            f"{book[caps].sum() / book.sum():.1%} capitalised"
+            f"{book[caps].sum() / book.sum():.1%} capitalised, "
+            f"{sum(init['bookStarts']) / book.sum():.1%} beginning a sentence"
         )
         print(f"meta {init['meta']}")
         print(

@@ -32,6 +32,7 @@ async function pump(sim) {
 
 (async () => {
   const init = await post(o.opening ? '/book' : '/init', o);
+  if (!o.opening) delete init.starts;      // every capital leads, as when these were run, or the words in init.heads
   if (o.opening) {
     const a = await post('/open', { front: o.opening, spaced: o.spaced }), heads = headsAfter(init.vocab, a.next, o.how);
     glued = a.glued;

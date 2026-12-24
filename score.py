@@ -59,6 +59,8 @@ PINNED = {
 
 WORD_RE = re.compile(r"[A-Za-z]+(?:['\-][A-Za-z]+)*")
 SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+# a full stop that ends no sentence, though a text is split there: a title's or an initial's
+SHORT_RE = re.compile(r"\b(?:Mr|Mrs|Messrs|Dr|St|No|[A-HJ-Z])\.$")
 
 
 # --------------------------------------------------------------------------- corpora
@@ -72,7 +74,9 @@ def book_sentences(
     clean: tuple[tuple[str, str], ...] = (),
 ) -> list[dict]:
     """A Project Gutenberg text's sentences of ordinary length, headings left out.
-    `clean` is regex replacements to make first: (pattern, replacement)."""
+    `clean` is regex replacements to make first: (pattern, replacement). `starts` says
+    whether one begins where a sentence does, and not after "Mr." or in the middle of
+    "Oh! my friend"."""
     text = path.read_text(encoding="utf-8")
     end = text.find("*** END OF")
     text = text[: end if end > 0 else None]
@@ -86,7 +90,8 @@ def book_sentences(
     out = []
     for para in re.split(r"\n\s*\n", text):
         para = " ".join(para.split())
-        for sent in sentence_re.split(para):
+        pieces = sentence_re.split(para)
+        for before, sent in zip(["", *pieces], pieces):
             matches = list(word_re.finditer(sent))
             words = [m.group() for m in matches]
             if not MIN_WORDS <= len(words) <= MAX_WORDS:
@@ -96,7 +101,16 @@ def book_sentences(
             gaps = [
                 sent[a.end() : b.start()].strip() for a, b in zip(matches, matches[1:])
             ]
-            out.append({"text": sent, "words": words, "gaps": gaps, "depth": None})
+            starts = words[0][0].isupper() and not SHORT_RE.search(before)
+            out.append(
+                {
+                    "text": sent,
+                    "words": words,
+                    "gaps": gaps,
+                    "depth": None,
+                    "starts": starts,
+                }
+            )
     return out
 
 

@@ -78,14 +78,15 @@ function unpack(c) {
   const dt = sim.p.dt, perMin = Math.round(60 / dt), perSec = Math.round(1 / dt);
   const FIT = init.fit || init.vocab.length;   // the words the tank opens with come first; any after them it can only be sent
 
-  // a worm's carnivory, how likely its next word is to be a capital, worked out here so that every tank is read alike
+  // a worm's carnivory, how likely its next word is to be a head, worked out here so that every tank is
+  // read alike. A tank from before `lead` has capitals for heads.
   const memo = new Map();
   const carnivory = (ch) => {
     const cr = ch.crave; if (!cr) return 0;
     let g = memo.get(cr);
     if (g === undefined) {
       let c = 0, a = 0;
-      for (let w = 0; w < sim.V; w++) { const m = sim.cnt[w] * Math.exp(cr.x[w]); a += m; if (sim.cap[w]) c += m; }
+      for (let w = 0; w < sim.V; w++) { const m = sim.cnt[w] * Math.exp(cr.x[w]); a += m; c += sim.lead ? sim.lead[w] * Math.exp(cr.x[w]) : sim.cap[w] * m; }
       memo.set(cr, g = c / a);
     }
     return g;
