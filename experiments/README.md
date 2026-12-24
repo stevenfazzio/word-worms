@@ -37,11 +37,15 @@ tank with and without the hold that used to keep a worm on what it chased, with 
 without the gold a chasing worm used to take on, with scent as it was, louder by
 length, or none, with words leaving the tank and others coming from the book, and with
 a starved worm's capital leaving at once, as that turnover was first kept;
-`steering/README.md` has what came of each. `smell/` is why worms' noses were poor guides, and
-the one that `?smell=kinds` gives them, which is not the default yet. `prompt/` is what an opening
-does to a tank, and which openings work. `language_model.md` is how joints are scored and
-which models were tried. `reading/` asks readers, Steven and Claude, whether the tank's joints
-and worms hang together, and how far the scores agree with them.
+`steering/README.md` has what came of each. `smell/` is why worms' noses were poor
+guides, the one they have now, and why worms are pickier and food richer than they were.
+What is in the other folders was measured before that, on the tank that `?tank=before`
+opens or on earlier ones. Scripts there that load `tank_sim.js` run the tank as it is
+now unless given `BEFORE`'s settings, so they will not give the old figures again by
+themselves. `prompt/` is what an opening does to a tank, and which openings work.
+`language_model.md` is how joints are scored and which models were tried. `reading/`
+asks readers, Steven and Claude, whether the tank's joints and worms hang together, and
+how far the scores agree with them.
 
 The bond scale changed between steps, so numbers from different rows are not
 comparable with each other or with the current tank's.

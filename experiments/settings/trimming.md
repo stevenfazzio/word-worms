@@ -3,7 +3,7 @@
 Proposed on 20 December 2026 from the runs in `results.html`, and made the same day. The
 block below is how the top of `tank_sim.js` looked then. Later that day the nose was repaired
 and the `bite` dials went up half a step, which changed five of these values and added one
-setting: see `smell.md`.
+setting: see `smell.md`. They have moved again since, `gain` with them: see `../smell`.
 
 ## In short
 

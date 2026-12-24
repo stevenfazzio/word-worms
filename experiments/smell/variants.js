@@ -1,8 +1,8 @@
 // Two tanks that were tried and are not in tank_sim.js, laid over it in memory. Load it before a
 // script that runs the tank:
 //
-//   VARIANT=perfect node -r ./experiments/smell/variants.js experiments/steering/trial.js perfect now 51
-//   VARIANT=floppy node -r ./experiments/smell/variants.js experiments/steering/trial.js floppy now 51 30 '{"speed": 84}'
+//   VARIANT=perfect node -r ./experiments/smell/variants.js experiments/steering/trial.js perfect before 51
+//   VARIANT=floppy node -r ./experiments/smell/variants.js experiments/steering/trial.js floppy before 51 30 '{"speed": 84}'
 //
 // perfect: worms steer by a nose that cannot be built, which smells only what the worm wants, each
 //          string exactly as the model judges it. The most that smell could do at that sight.

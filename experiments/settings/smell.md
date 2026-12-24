@@ -5,6 +5,9 @@ with it. Smell is there for finding things, so this is what was wrong with it, w
 and what the change did. Unless it says otherwise, everything was measured on *Frankenstein* with
 Pythia.
 
+This nose was replaced on 23 December, and the `bite` dials went up another half step: see
+[`../smell`](../smell/README.md).
+
 ## What was wrong
 
 A searching worm steers toward whichever side smells better. Its nose pointed at the nearest

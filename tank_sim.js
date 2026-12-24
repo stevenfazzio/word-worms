@@ -11,9 +11,10 @@
 //   smell   there are two scents, and both spread and fade. Food scent: every string
 //           leaks the scent of its first word into the water, living or dead, and the
 //           longer it is the louder: one measure for each word, so a loose word is the
-//           faintest thing there is. What counts is how a scent stands out from the
-//           average word. Predator scent: while a worm searches it leaks as much as it
-//           is carnivorous, whatever it is going for.
+//           faintest thing there is. Every word belongs to one of 16 kinds and smells
+//           only of its kind, and a worm smells only the kinds it likes. Predator
+//           scent: while a worm searches it leaks as much as it is carnivorous,
+//           whatever it is going for.
 //   sight   within sight of its mouth a worm can tell things apart, each first word
 //           as the model judges it for its next.
 //   steering  it goes for the best first word in sight, if that is good enough for how
@@ -68,12 +69,13 @@
   // Dials: one for each thing that shapes the tank. The notes are what turning one up did to
   // a tank that usually has 163 worms of 7 words and 24 kills a minute (experiments/settings).
   // That was before the nose was repaired and the bite dials raised (experiments/settings/smell.md),
-  // and before carnivory, then called gold, replaced hunters and foragers (experiments/gold/README.md).
+  // before carnivory, then called gold, replaced hunters and foragers (experiments/gold/README.md), and
+  // before smell by kinds, for which the bite dials and `gain` went up again (experiments/smell/README.md).
   const DIALS = {
     sight: 150,                            // food a worm meets, px it can see: doubled, longer worms, +35% kills, better word order
-    biteStarve: -0.5, biteSated: 1.5,      // what it goes for, hungry and full: both +0.5, better word order again, -7% worms, -13% kills
+    biteStarve: 0, biteSated: 2,           // what it goes for, hungry and full: both +0.5, word order hardly better, 13% shorter, -17% kills, +26% starved
     acceptStarve: 0.05, acceptSated: 2.35, // what it agrees to swallow, hungry and full: both +0.7, +66% spits, -18% kills
-    gain: 14,                              // energy in a word: doubled, +10% worms, -40% starved
+    gain: 21,                              // energy in a word: doubled, +10% worms, -40% starved; at 14, -8% worms, +24% starved
     decayNu: 0.05,                         // how fast dead strings break: doubled, +11% worms, -33% words in dead strings
     stressNu: 0.005,                       // how fast living worms break: doubled, +10% worms, 7% shorter, +34% kills
     fearAvg: 2,                            // water with how many times the tank's average predator scent a worm flees: at 2.33, +15% kills, -5% worms
@@ -108,13 +110,13 @@
     // smell, set together so that worms find things by it (experiments/settings/smell.md)
     diffusion: 8800, decay: 0.09,                                     // food scent carries sqrt(diffusion / decay) = 313 px, twice sight
     scent: 0.08,                                                      // what a string leaks for each of its words; at 0 the water smells of nothing and worms go by sight alone
-    noseOff: 45, noseAngle: 0.6, vane: 10.5, cEps: 0.02,
+    noseOff: 45, noseAngle: 0.6,
+    vane: 20,                                                         // how hard it turns to the side that smells stronger: at 42, more worms crowd round the same smells and flee
+    cEps: 0.0002,                                                     // next to nothing, so that it answers to how much stronger, however faint both sides are
     tumbleUp: 0.077, tumbleDown: 0.077,                               // turns about a second, smell falling and rising: alike, as fleeing a fading smell lost ground
-    relScent: 1,                                                      // 1: scent counts against the average word; 0: as it comes, and nearly all of it smells bad
-
-    // smell by kinds: a trial, off at 0 (KINDS, below, has the settings that go with it)
-    kinds: 0,                                  // how many kinds of scent words are sorted into; 0: the scent above, where a word can smell of less than nothing
-    kindsBar: 1.2,                             // the bond above which a word is wanted, to the nose; a little under what a full worm goes for
+    kinds: 16,                                                        // how many kinds of scent words are sorted into; 0: the nose before (BEFORE, below), where what a worm did not want cancelled what it did
+    kindsBar: 1.2,                                                    // the bond above which a word is wanted, to the nose: raised with the bite dials, it made no difference
+    relScent: 1,                                                      // only with `kinds` 0. 1: scent counts against the average word; 0: as it comes, and nearly all of it smells bad
 
     // carnivory (experiments/gold/README.md, where it is called gold)
     fearOwn: 0.08,                             // a worm's own predator scent reads about 0.035 x its carnivory at its mouth: this keeps it from fleeing itself
@@ -131,14 +133,11 @@
   };
   const DEFAULTS = Object.assign({}, DIALS, FIXED);
 
-  // The trial of a nose that smells only what it wants. Every word belongs to one of 16 kinds and
-  // smells of that kind, so scents in the water only add up: what a worm does not want has no smell
-  // to it, where in the tank above it cancels what the worm does want. A worm turns by how much
-  // stronger one side smells than the other, however faint both are (`cEps` next to nothing): with
-  // `cEps` as above, worms that are hardly carnivorous smell so little that their noses barely
-  // turned them. Two sides differ less when scents only add up, which `vane` makes up for, and
-  // sight is shorter, so that smell has more to do.
-  const KINDS = { kinds: 16, sight: 100, vane: 42, cEps: 0.0002 };
+  // The tank as it was until 23 December 2026, for comparing with: its nose added up every scent in
+  // the water, wanted and not, its worms were half a step less picky about what they went for, and
+  // food was two thirds as rich. What was measured before then was measured on this
+  // (experiments/smell/README.md).
+  const BEFORE = { kinds: 0, vane: 10.5, cEps: 0.02, biteStarve: -0.5, biteSated: 1.5, gain: 14 };
 
   // What a worm's mouth and gut are doing. Going for something is not among them: while it searches
   // it swims at the best thing in sight (ch.target), if there is one, and that is chosen at every look.
@@ -1067,5 +1066,5 @@
     }
   }
 
-  return { Tank, headsAfter, beginnings, open, OPENING, DEFAULTS, KINDS, STATE_NAMES, DIGEST, SEARCH, TASTE, SWALLOW };
+  return { Tank, headsAfter, beginnings, open, OPENING, DEFAULTS, BEFORE, STATE_NAMES, DIGEST, SEARCH, TASTE, SWALLOW };
 });

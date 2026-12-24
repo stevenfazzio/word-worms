@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../..'), BASE = process.env.TANK || 'http://127.0.0.1:8765';
 const DIR = path.resolve(process.env.RUNS || ROOT + '/cache/smell');
-const { Tank, SEARCH } = require(ROOT + '/tank_sim.js');
+const { Tank, BEFORE, SEARCH } = require(ROOT + '/tank_sim.js');
 
 // a craving comes packed, one number for every word in the book: tenths, 16 bits each
 function unpack(c) {
@@ -17,10 +17,12 @@ async function pump(sim) {
   crave.forEach((r, i) => sim.deliver(r.id, unpack(res.crave[i]))); taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
 }
 
+// The tank here is the one these scripts were written about, as it was until 23 December 2026, with
+// whatever `params` changes laid over that.
 async function open(seed, params) {
   const init = await (await fetch(BASE + '/init')).json(), page = require(ROOT + '/experiments/settings/widths.json');
   const widths = init.vocab.map((w) => page[w]);   // the page's own, where known (Frankenstein)
-  return { init, sim: new Tank(init, { seed, params, widths: widths.every((w) => w > 0) ? widths : undefined }) };
+  return { init, sim: new Tank(init, { seed, params: { ...BEFORE, ...params }, widths: widths.every((w) => w > 0) ? widths : undefined }) };
 }
 
 const save = (name, o) => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(`${DIR}/${name}.json`, JSON.stringify(o)); };

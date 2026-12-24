@@ -89,7 +89,9 @@ Mac. That is nothing at normal speed and shows at 4× (see *Speed* in
 
 All of that was measured before worms were made half a step fussier about what they go
 for, on 20 December 2026 (the `bite` settings). That raised the figure for order on
-Pythia from 2.66 to 2.79, for 7% fewer worms. [The trial](settings/smell.md).
+Pythia from 2.66 to 2.79, for 7% fewer worms. [The trial](settings/smell.md). Another half
+step on 23 December, with a new nose and richer food, added 0.19 over the eight books and
+cost no worms. [That trial](smell/README.md).
 
 The intro film is a recording made with three words, and plays that way, with the less
 fussy worms and the weaker nose of its day, and with hunters and foragers: it runs the

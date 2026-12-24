@@ -459,8 +459,9 @@
   // last three words only, as the tank first did (`span` in tank_sim.js); any other number is
   // that many words.
   const span = address.get('span');
-  // ?smell=kinds is a trial: worms smell only what they want, by 16 kinds of scent, and see less far (KINDS in tank_sim.js)
-  const params = { ...(address.get('smell') === 'kinds' ? TankSim.KINDS : {}), ...(span === null ? {} : { span: Math.max(0, Math.floor(+span) || 0) }), ...(turnover === null ? {} : { looseLife: turnover }) };
+  // ?tank=before is the tank as it was until 23 December 2026: another nose, worms a little less picky
+  // and food less rich (BEFORE in tank_sim.js).
+  const params = { ...(address.get('tank') === 'before' ? TankSim.BEFORE : {}), ...(span === null ? {} : { span: Math.max(0, Math.floor(+span) || 0) }), ...(turnover === null ? {} : { looseLife: turnover }) };
   const sim = new Tank(init, { seed: (Math.random() * 1e9) | 0, widths, params });
   const P = sim.p, MID = (sim.theta + sim.real) / 2;
   const strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
@@ -671,8 +672,8 @@
   // the number it steers by while it looks for something (smellAt, in tank_sim.js), worked out for
   // every place in the tank. The worm has no such map. It smells at two places just ahead of its
   // mouth, to left and right (noseOff), and turns to the stronger side: so it climbs the light it is
-  // in, and the light elsewhere shows where that would lead. Where the number is above nothing, the
-  // water smells more of what the worm wants than the average word would: to a carnivorous worm that is
+  // in, and the light elsewhere shows where that would lead. The number is how much there is of the
+  // kinds of scent the worm likes, each by how well it likes it: to a carnivorous worm that is most
   // round other worms' heads, their own among them, which is how they close on one from afar. If much
   // of the tank smells good to it, the light runs from its middling water (lo) to its best (hi). To
   // a violet one it lights round whatever comes nearest to its taste, worm, dead string or loose word,
@@ -684,8 +685,8 @@
   const smellCv = document.createElement('canvas');
   smellCv.width = sim.gw; smellCv.height = sim.gh;
   const sctx = smellCv.getContext('2d'), simg = sctx.createImageData(sim.gw, sim.gh);
-  // `least` keeps water that hardly smells of anything dark. With smell by kinds the numbers are far smaller, most of all to
-  // violet worms, and at 0.005 worms of every colour are lit about as they are without it.
+  // `least` keeps water that hardly smells of anything dark. The numbers are far smaller than in the tank as it was before
+  // (?tank=before), most of all to violet worms, and at 0.005 worms of every colour are lit about as they were in that.
   const SMELL = { lo: 0.6, hi: 0.992, least: P.kinds > 0 ? 0.005 : 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the violet of worms, lighter
   const smell = { key: '', lo: 0, hi: 1, at: -1e9, some: new Float32Array(Math.ceil(sim.gw / SMELL.step) * Math.ceil(sim.gh / SMELL.step)) };
   function paintSmell() {

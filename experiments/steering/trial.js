@@ -2,7 +2,7 @@
 // what it did from minute 9 on. The server (tank.py) must be running; a run's book and model
 // are the server's.
 //
-//   node experiments/steering/trial.js <name> <lock|free|own|shed|now> <seed> [minutes] ['{"param": value}']
+//   node experiments/steering/trial.js <name> <lock|free|own|shed|before|now> <seed> [minutes] ['{"param": value}']
 //
 // (Gold, here and in those three tanks' own code, is what is now called carnivory.)
 // lock is the tank as gold left it, with a worm held to what it chased (tank_sim.js at commit
@@ -18,6 +18,9 @@
 // average (`looseLife`), and replaces each word from the whole book, holding the tank to the
 // book's share of capitals; with '{"source": 0}', from the words the tank opened with. With
 // '{"looseLife": 0}' it is the tank without turnover, which all the steps before this one were.
+// before is that same file with the settings it had until 23 December 2026 (BEFORE in tank_sim.js):
+// another nose, worms a little less picky and food less rich. Every run called now that was made
+// up to then was of that tank, so to make one again, or to stand beside one, ask for before.
 // shed is turnover as it was first kept (483a51b, also read out of git): a starved worm's
 // capital was gone at once and what it led was left, and a dead string was never lost.
 // FROM=60 in the environment measures from minute 60 instead of 9, and every run's file has a
@@ -36,8 +39,8 @@
 // (RUNS=cache/steering).
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [,, name, which, seed, minutes = 30, ps] = process.argv;
-const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', own: '00f8e5c', shed: '483a51b', now: '' }, GAP = 1, FROM = +(process.env.FROM || 9);
-if (!(which in AT) || !(+seed >= 0)) { console.error('usage: trial.js <name> <lock|free|own|shed|now> <seed> [minutes] [settings as JSON]'); process.exit(1); }
+const ROOT = path.join(__dirname, '../..'), AT = { lock: '0044d2d', free: '57d559e', own: '00f8e5c', shed: '483a51b', before: '', now: '' }, GAP = 1, FROM = +(process.env.FROM || 9);
+if (!(which in AT) || !(+seed >= 0)) { console.error('usage: trial.js <name> <lock|free|own|shed|before|now> <seed> [minutes] [settings as JSON]'); process.exit(1); }
 const BASE = process.env.TANK || 'http://127.0.0.1:8765', DIR = path.resolve(process.env.RUNS || ROOT + '/cache/steering');
 fs.mkdirSync(DIR, { recursive: true });
 
@@ -71,7 +74,7 @@ function unpack(c) {
 (async () => {
   const init = await (await fetch(BASE + '/init')).json(), page = require(ROOT + '/experiments/settings/widths.json');
   const widths = init.vocab.map(w => page[w]);   // the page's own, where known (Frankenstein)
-  const sim = new Tank(init, { seed: +seed, params: JSON.parse(ps || '{}'), widths: widths.every(w => w > 0) ? widths : undefined });
+  const sim = new Tank(init, { seed: +seed, params: { ...(which === 'before' ? M.BEFORE : {}), ...JSON.parse(ps || '{}') }, widths: widths.every(w => w > 0) ? widths : undefined });
   const dt = sim.p.dt, perMin = Math.round(60 / dt), perSec = Math.round(1 / dt);
   const FIT = init.fit || init.vocab.length;   // the words the tank opens with come first; any after them it can only be sent
 

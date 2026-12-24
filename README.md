@@ -72,9 +72,10 @@ Choosing a book reloads the page with its name in the address, so
 2. **Carnivory.** The chance, as the model sees it, that a worm's next word begins with a
    capital, as every worm does. It is a scale, not a kind of worm; after a full stop it is
    near the top. The page counts a worm over half carnivorous as a hunter.
-3. **Smell.** Two scents spread through the water and fade. Every string gives off the food
-   scent of its first word, louder the longer it is. A searching worm gives off predator
-   scent, as much as it is carnivorous.
+3. **Smell.** Two scents spread through the water and fade. Every string gives off food scent,
+   louder the longer it is. There are 16 kinds of it, by what sort of word comes first, and a
+   worm smells only the kinds it likes. A searching worm gives off predator scent, as much as
+   it is carnivorous.
 4. **Sight.** Near its mouth a worm can tell one word from another. Beyond that it has only
    smell, and nothing knows where anything is.
 5. **Steering.** Ten times a second a searching worm looks at the first word of every string

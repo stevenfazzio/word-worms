@@ -59,15 +59,13 @@ A film used to come first, following one worm through a hunt. It was dropped whe
 began to ask for an opening. It is still in `experiments/intro`, and `make_intro.js` there
 writes it out as a page of its own.
 
-## Smell by kinds, on trial
+## The tank as it was before
 
-`?smell=kinds` in the address opens the tank with another nose, to be watched beside the
-usual one. Words are sorted into 16 kinds, and each smells only of its kind, so what a worm
-does not want no longer cancels what it does. A worm turns toward whichever side smells more
-of what it wants, however faint. Its sight is shorter, 100 px in place of 150, so that smell
-has more to do. The settings are `KINDS` in `tank_sim.js`; without drawing they are
-`'{"kinds": 16, "sight": 100, "vane": 42, "cEps": 0.0002}'`.
-[What it changes, and what is left to try before it is the default](../experiments/smell/README.md).
+`?tank=before` in the address opens the tank as it was until 23 December 2026, to be watched
+beside this one. Its worms had another nose, in which what a worm did not want cancelled
+what it did, they were a little less picky, and food was two thirds as rich: more chases and
+kills, and worse word order. The settings are `BEFORE` in `tank_sim.js`.
+[What changed, and what was tried](../experiments/smell/README.md).
 
 ## Run it without drawing
 
@@ -95,22 +93,21 @@ From a 30-minute run on *Frankenstein* (seed 4), minutes 9 to 30:
 
 | | Pythia | SmolLM2 |
 |---|---|---|
-| Worms alive | 133–156 | 115–142 |
-| Hunters (more than half carnivorous) at any moment | 9–22 | 7–19 |
-| Chases of living worms per minute | about 62 | about 24 |
-| Kills per minute | 15–35, about 26 on average | 1–14, about 9 on average |
-| Worms splitting off alive per minute | 20–43 | 6–23 |
-| Starved per minute | 5–18 | 13–27 |
+| Worms alive | 132–158 | 130–150 |
+| Hunters (more than half carnivorous) at any moment | 7–19 | 8–21 |
+| Chases of living worms per minute | about 54 | about 21 |
+| Kills per minute | 17–38, about 27 on average | 5–21, about 10 on average |
+| Worms splitting off alive per minute | 15–41 | 5–18 |
+| Starved per minute | 4–17 | 12–25 |
 
-One run is a rough guide: over twelve runs Pythia's tank averages about 146 worms and 26
-kills a minute. These are of the tank without turnover; with it, two tanks of an hour
-average 149 worms and 27 kills a minute.
+One run is a rough guide: two tanks of an hour on Pythia average 149 worms, 50 chases, 25
+kills and 10 starved a minute.
 
-From 484 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
-going for the same living worm, through gaps of up to a second: the prey fled in 68%,
-which is 85% when the chaser was a hunter and 52% when it was not; the
-median chase lasted 2.1 s for the first and 1.0 s for the second; 45% ended in a kill,
-31% in an escape and 24% in a spit; 8 tails were torn off for every hundred chases. Just
+From 344 chases of living worms on Pythia (seed 3, minutes 3–9), a chase being a worm
+going for the same living worm, through gaps of up to a second: the prey fled in 67%,
+which is 83% when the chaser was a hunter and 54% when it was not; the
+median chase lasted 1.8 s for the first and 1.0 s for the second; 51% ended in a kill,
+28% in an escape and 21% in a spit; 7 tails were torn off for every hundred chases. Just
 over half the chases were by worms that were not hunters.
 
 ## Speed

@@ -45,12 +45,14 @@ There are two scents. Both are fields on a grid that spread and fade, and a worm
 only what reaches its nose. Nothing knows where anything is.
 
 **Food scent.** Every string leaks the scent of its first word, living or dead, in
-proportion to its length (`scent`). It counts against the tank's average word, so that
-water smells good only of what stands out. Smell is a weak guide even so: a searching
-worm's nose points at the nearest thing it wants a little more often than not, 60% of
-the time for a living head, 56% for a dead string and 51% for a loose word. It used to
-do no better than a coin toss. [How that was found and
-mended](../experiments/settings/smell.md).
+proportion to its length (`scent`). Words are sorted into 16 kinds (`kinds`), which come
+out nearly as parts of speech, and each smells only of its kind. A worm smells the kinds
+it likes, each by how well it likes that kind's words on the whole, and what it does not
+want has no smell to it. So smell tells it what sort of thing is about, not which word.
+It is a weak guide even so: a searching worm's nose points at the nearest thing it wants
+64% of the time for a living head, 63% for a dead string and 55% for a loose word, where
+a coin toss would be 50%. Most of what it smells is of a kind it likes and a word it
+would not take. [How the nose came to be as it is](../experiments/smell/README.md).
 
 **Predator scent.** While a worm searches it leaks as much as it is carnivorous,
 whatever it is going for, so the warning it gives is in proportion to its carnivory.
@@ -63,8 +65,8 @@ worm followed there is a violet light as well: how good the water's food scent w
 be to that worm, all over the tank. The worm has no such map, and smells only just
 ahead of its mouth. To a gold worm the light is mostly round other worms, and round
 its own head: where it is brightest there is something in sight that it would go for
-about half the time. To a violet one it is a hint and no more: one time in five,
-against one in twelve anywhere in the tank.
+just over half the time, against one time in eight anywhere in the tank. To a violet one
+it is a hint and no more: one time in six, against one in twenty.
 
 ## 4. Sight
 
@@ -82,8 +84,9 @@ stays in sight, unlit.
 
 A searching worm looks ten times a second and swims at the best first word in sight,
 if that is good enough for how hungry it is. With nothing in sight it climbs the food
-scent, read through its own craving: it smells just ahead of its mouth, to left and
-right, and turns to the stronger side (chemotaxis). Either way it flees predator
+scent of the kinds it likes: it smells just ahead of its mouth, to left and right, and
+turns to the stronger side (chemotaxis), by how much stronger it is and not by how strong
+(`vane`, `cEps`). Either way it flees predator
 scent: water with twice the tank's average (`fearAvg`), and a carnivorous worm only
 water that smells more of predators still (`fearOwn`), so that it is not frightened of
 itself and the more carnivorous it is, the bolder. Measured against the average, fear

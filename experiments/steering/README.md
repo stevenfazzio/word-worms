@@ -45,7 +45,8 @@ water smells good only of what stands out. Smell is a weak guide even so: a sear
 worm's nose points at the nearest thing it wants a little more often than not, 60% of
 the time for a living head, 56% for a dead string and 51% for a loose word. It used to
 do no better than a coin toss. [How that was found and
-mended](../settings/smell.md).
+mended](../settings/smell.md). (All of this is about the tank until 23 December 2026, when
+it was given [another nose](../smell/README.md).)
 
 What smell is worth was measured by running the tank with none (`scent` at 0), so
 that worms go by sight alone. Over twelve half-hour runs of *Frankenstein* each way
