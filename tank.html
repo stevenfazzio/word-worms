@@ -438,6 +438,12 @@
   const widths = new Float32Array(V);
   for (let w = 0; w < V; w++) widths[w] = mctx.measureText(init.vocab[w]).width;
   const SS = 3, SH = Math.ceil(BASE * 1.5), sprites = new Map();
+  // Close up there are hundreds of words in view, and a picture each is slow to draw: most of the work is in
+  // going from one picture to the next. So they are gathered on a few sheets. A sheet that has been drawn
+  // from is slow to add to as well, so a new word is drawn from a canvas of its own until there are
+  // enough of them to go on together.
+  const SHEET = 1024, BATCH = 16, fresh = [];
+  let sheet = null, penX = 0, penY = 0;    // the sheet being filled, and where the next word goes on it
   function sprite(type, kind) {  // kind 0: loose; 1: pale, on a living body or wanted; 2: dim, on a dead one; 3: gold
     const key = type * 4 + kind;
     let s = sprites.get(key);
@@ -450,10 +456,38 @@
     c.font = `${BASE}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = kind === 0 ? LOOSE : kind === 1 ? PALE : kind === 2 ? DIM : GILT;
     c.fillText(text, w / 2, SH / 2 + 1);
-    s = { cv, w, h: SH };
+    s = { cv, x: 0, y: 0, w, h: SH };
     sprites.set(key, s);
+    if (cv.width <= SHEET) fresh.push(s);
     return s;
   }
+  function gather() {                      // the new words, on to a sheet
+    if (fresh.length < BATCH) return;
+    for (const s of fresh) {
+      const w = s.w * SS, h = s.h * SS;
+      if (penX + w > SHEET) { penX = 0; penY += h + 2; }
+      if (!sheet || penY + h > SHEET) {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = SHEET;
+        sheet = cv.getContext('2d'); penX = penY = 0;
+      }
+      sheet.drawImage(s.cv, penX, penY);
+      s.cv = sheet.canvas; s.x = penX; s.y = penY;
+      penX += w + 2;
+    }
+    fresh.length = 0;
+  }
+  // As the camera goes in, all the loose words in view begin to show at one zoom, and all the words on bodies
+  // at another. To make them all in that frame holds it up, so from a little further out they are made
+  // a few to a frame: those that would be in view at the zoom where they show.
+  const BODY_SHOWS = 0.34, LOOSE_SHOWS = 0.5, SOON = 0.72, AHEAD = 8;   // SOON: how much further out that starts
+  let spare = 0;                           // how many more may be made ahead in this frame
+  function ahead(type, kind, x, y, shows) {
+    if (spare <= 0 || cam.z < shows * SOON || sprites.has(type * 4 + kind)) return;
+    if (Math.abs(x - cam.x) * shows > VW / 2 + 20 || Math.abs(y - cam.y) * shows > VH / 2 + 20) return;
+    sprite(type, kind); spare--;
+  }
+  const stamp = (s) => ctx.drawImage(s.cv, s.x, s.y, s.w * SS, s.h * SS, -s.w / 2, -s.h / 2, s.w, s.h);
 
   // Each worm wants and tastes by the whole of itself. ?span=0 in the address has it go by its
   // last three words only, as the tank first did (`span` in tank_sim.js); any other number is
@@ -730,6 +764,7 @@
 
   function draw(alpha) {
     hover = underMouse();
+    gather(); spare = AHEAD;
     const z = cam.z, ox = VW / 2 - cam.x * z, oy = VH / 2 - cam.y * z;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
@@ -776,7 +811,7 @@
       ctx.fillRect(s[0] * z + ox, s[1] * z + oy, 1.2, 1.2);
     }
 
-    const textFree = smooth(0.5, 0.8, z), textBody = smooth(0.34, 0.58, z);
+    const textFree = smooth(LOOSE_SHOWS, 0.8, z), textBody = smooth(BODY_SHOWS, 0.58, z);
     const tubeW = Math.max(2.4, BASE * 1.22 * z), fol = followed();
     const live = [], chain = (ch, edge) => drawChain(ch, alpha, z, ox, oy, vx0, vx1, vy0, vy1, textBody, tubeW, ch.alive, fol, edge);
     // detritus first, and eggs: loose words, dead strings
@@ -797,12 +832,13 @@
           const r = Math.max(egg ? 2.2 : 1.4, 3.4 * want);
           ctx.fillRect(sx - r / 2, sy - r / 2, r, r);
         }
-        if (textFree > 0) {
+        if (textFree <= 0) ahead(t, 0, x, y, LOOSE_SHOWS);
+        else {
           const sp = sprite(t, want > 0.3 || ch.heldBy ? 1 : 0), c = Math.cos(ch.ang) * z * dpr, s = Math.sin(ch.ang) * z * dpr;
           if (want > 0) glow(sx, sy, ch.ang, widths[t], z, textFree * want);
           ctx.setTransform(c, s, -s, c, sx * dpr, sy * dpr);
           ctx.globalAlpha = come * textFree * (egg || ch.heldBy || ch === hover ? 0.95 : refused(ch) ? lerp(0.6, 0.74, wish.on) : lerp(lerp(0.6, 0.32, wish.on), 1, want));
-          ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+          stamp(sp);
           if (egg && !ch.heldBy) {         // a capital on its own is an egg, about to hatch
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.globalAlpha = come * textFree * (0.25 + 0.2 * Math.sin(now * 3 + ch.id));
@@ -826,7 +862,7 @@
           const sp = sprite(f.word, 0), c = Math.cos(f.ang) * z * dpr, s = Math.sin(f.ang) * z * dpr;
           ctx.setTransform(c, s, -s, c, (f.x * z + ox) * dpr, (f.y * z + oy) * dpr);
           ctx.globalAlpha = textFree * 0.6 * (1 - f.t / f.life);
-          ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+          stamp(sp);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
         continue;
@@ -958,7 +994,14 @@
         ctx.beginPath(); ctx.arc(mx, my, pr * z, 0, TAU); ctx.stroke();
       }
     }
-    if (textBody <= 0) return;
+    if (textBody <= 0) {
+      for (let k = 0; k < n; k++) {
+        const type = sim.type[ch.words[k]], g = alive ? gilt(ch, k, n) : 0;
+        if (g < 1) ahead(type, alive ? 1 : 2, X[k], Y[k], BODY_SHOWS);
+        if (g > 0) ahead(type, 3, X[k], Y[k], BODY_SHOWS);
+      }
+      return;
+    }
     const ta = textBody * (alive ? 1 : lit ? 0.95 : 0.62);
     for (let k = 0; k < n; k++) {
       const type = sim.type[ch.words[k]], g = alive ? gilt(ch, k, n) : 0, a = k === 0 ? lerp(ta, textBody, want) : ta;
@@ -968,12 +1011,12 @@
       if (g < 1) {
         const sp = sprite(type, alive || (k === 0 && want > 0.3) ? 1 : 2);
         ctx.globalAlpha = a * (1 - g);
-        ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+        stamp(sp);
       }
       if (g > 0) {                         // the letters turn gold with the body
         const sp = sprite(type, 3);
         ctx.globalAlpha = a * g;
-        ctx.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+        stamp(sp);
       }
     }
   }
