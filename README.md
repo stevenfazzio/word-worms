@@ -2,10 +2,11 @@
 
 An artificial-life tank whose creatures are strings of words. A worm eats whatever could
 come next after its own words, as judged by a small language model, and each meal is added
-to its tail. Often that is a loose word drifting by. But every worm begins with a capital
-letter, so the likelier a capital is to come next, the more a worm hunts other worms. After
-"and" it could go either way; after a full stop it wants little else. Worms also flee,
-starve and break apart, and a piece that begins with a capital swims off as a new worm.
+to its tail. Often that is a loose word drifting by. But every worm begins with a word that
+began a sentence in the book, so the likelier a new sentence is to come next, the more a worm
+hunts other worms. After "and" it seldom does; after a full stop it wants little else. Worms
+also flee, starve and break apart, and a piece that begins with such a word swims off as a
+new worm.
 Nobody writes the sentences; they're what's left of who ate whom.
 
 **Watch it: <https://stevenfazzio.com/word-worms/>** (a 61 MB download the first
@@ -28,7 +29,7 @@ numbers here are those of the [rules](#the-nine-rules).
 |---|---|
 | a stroke of colour, from afar | a worm; from closer it is words, with its head at the first, so one swimming to the right reads upside down |
 | blue-violet through to gold | how carnivorous it is (2) |
-| a capital with a pulsing ring | an egg (1) |
+| a word with a pulsing ring | an egg (1) |
 | grey words and strings | detritus: loose words and the dead (1) |
 | a bulge moving down a body | a meal on its way to the tail (6) |
 | a gold haze, with scents shown | predator scent (3) |
@@ -66,11 +67,12 @@ Choosing a book reloads the page with its name in the address, so
 
 1. **Matter.** Everything is a string of words, exactly as printed. Each joint between words
    has a **bond**: how much more a language model expects the words after it, given the words
-   before, than it would in general. Every living worm begins with a capital. A lone capital
-   is an egg, and hatches within seconds. Everything else is detritus: loose words, and dead
-   strings, starved worms among them.
-2. **Carnivory.** The chance, as the model sees it, that a worm's next word begins with a
-   capital, as every worm does. It is a scale, not a kind of worm; after a full stop it is
+   before, than it would in general. Every living worm begins with a **head**, a word drawn
+   from those that begin the book's sentences. A lone head is an egg, and hatches within
+   seconds. Everything else is detritus: loose words, names and "I"s from the middle of
+   sentences among them, and dead strings, such as starved worms.
+2. **Carnivory.** The chance, as the model sees it, that a worm's next word is a head, as
+   every worm's first is. It is a scale, not a kind of worm; after a full stop it is
    near the top. The page counts a worm over half carnivorous as a hunter.
 3. **Smell.** Two scents spread through the water and fade. Every string gives off food scent,
    louder the longer it is. There are 16 kinds of it, by what sort of word comes first, and a
@@ -87,16 +89,16 @@ Choosing a book reloads the page with its name in the address, so
    bond, then swallows or spits. Hungry worms are less picky. Prey caught by the body tears
    at its weakest joint and leaves its tail behind (autotomy), or stumbles.
 7. **Life.** Words give energy, and living costs energy in proportion to length. Any piece
-   that begins with a capital is a new worm (fragmentation).
+   that begins with a head is a new worm (fragmentation).
 8. **Decay.** Joints snap, the weakest bonds soonest, slowly in the living and faster in the
    dead. A worm with no energy left starves and lies where it stopped. Detritus is lost
    after 11 minutes on average.
 9. **Resource generation.** For each word lost another arrives somewhere, drawn from the
-   whole book. The tank is held to the book's share of capitals.
+   whole book. The tank is held to as many heads as the book has capitals.
 
 A few things go beyond the rules. Steering has a little memory: a worm leaves alone for 25
 seconds what it has just spat out (taste aversion), and a frightened one runs for a second or
-two. Fear is measured against the tank's average, the share of capitals is held rather than
+two. Fear is measured against the tank's average, the number of heads is held rather than
 left to chance, and living prey goes down more easily than dead.
 [The rules in full](docs/rules.md), and [the trials behind them](experiments/steering/README.md).
 
@@ -179,8 +181,8 @@ published, which is not always the edition the file holds:
 
 To add another, put its file in `data/` and name it in `MORE`, `TITLES` and
 `CREDITS` in `bonds.py`. The tank needs 3,000 words from sentences of 10 to 35 words, and plenty
-to spare. Worms begin with capitals, so how often a text uses them sets how crowded
-its tank is.
+to spare. As many words can lead worms as the text has capitals, so how often it uses them
+sets how crowded its tank is.
 
 Calibration uses *Moby-Dick*, *Pride and Prejudice*, *Leaves of Grass* and the Penn
 Treebank sample distributed with NLTK. The models are EleutherAI's Pythia-31m and

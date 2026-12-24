@@ -43,8 +43,8 @@ function line(sim, ch) {
   const perMin = Math.round(60 / sim.p.dt), t0 = Date.now(), pad = (v, n) => String(v).padStart(n);
   let last = Object.assign({}, sim.count), asked = 0;
   const fit = init.fit || sim.V;         // the words the tank opens with come first
-  const tally = () => { const o = { caps: 0, fresh: 0, kinds: new Set(sim.type).size }; for (const t of sim.type) { o.caps += sim.cap[t]; if (t >= fit) o.fresh++; } return o; };
-  console.log(`${sim.N} words, ${tally().caps} capitals, theta ${sim.theta}, real ${sim.real}, tank ${sim.p.W}x${sim.p.H}, params ${JSON.stringify(params)}`);
+  const tally = () => { const o = { fresh: 0, kinds: new Set(sim.type).size }; for (const t of sim.type) if (t >= fit) o.fresh++; return o; };
+  console.log(`${sim.N} words, ${sim.caps} heads, theta ${sim.theta}, real ${sim.real}, tank ${sim.p.W}x${sim.p.H}, params ${JSON.stringify(params)}`);
   console.log(' min worms hunt  len  max  bond weak%    E | frags free eggs | hatch birth  eat | hunts flee grab tear kill part spit | snap decay death | asked');
   for (let s = 1; s <= minutes * perMin; s++) {
     sim.step();
@@ -63,8 +63,8 @@ function line(sim, ch) {
         `  going for a living worm ${((c.huntTime - last.huntTime) / Math.max(1, c.hunt - last.hunt)).toFixed(1)}s at a time`);
       if (sim.turnover) {
         const now = tally();
-        console.log(`       turnover: lost ${c.lostLoose - last.lostLoose} loose words and ${c.lostStrings - last.lostStrings} dead strings of ${c.lostDead - last.lostDead} words; ${c.arrive - last.arrive} words came, ${c.arriveCap - last.arriveCap} of them capitals.` +
-          `  The tank has ${now.caps} capitals, ${now.kinds} different words, and ${now.fresh} words it did not open with`);
+        console.log(`       turnover: lost ${c.lostLoose - last.lostLoose} loose words and ${c.lostStrings - last.lostStrings} dead strings of ${c.lostDead - last.lostDead} words; ${c.arrive - last.arrive} words came, ${c.arriveCap - last.arriveCap} of them heads.` +
+          `  The tank has ${sim.caps} heads, ${now.kinds} different words, and ${now.fresh} words it did not open with`);
       }
       sim.stateTime.fill(0);
       last = Object.assign({}, c); asked = 0;

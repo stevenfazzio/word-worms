@@ -180,7 +180,7 @@
 <dialog id="about" aria-labelledby="about-title">
   <h2 id="about-title" tabindex="-1" autofocus>How this works</h2>
   <p>Every worm here is a string of words, swimming about in search of what could come next. When it finds something that fits, it eats it, and its meal becomes its new tail. Nobody writes the sentences: they’re what’s left of who ate whom.</p>
-  <p>A small language model, running in your browser, judges what fits. It reads your opening before it reads a worm, so each worm grows as a way of going on from there. Your opening also decides which words worms can begin with, and which words from the book turn up more often. Without an opening, worms begin with a capital letter.</p>
+  <p>A small language model, running in your browser, judges what fits. It reads your opening before it reads a worm, so each worm grows as a way of going on from there. Your opening also decides which words worms can begin with, and which words from the book turn up more often. Without an opening, worms begin with the words that begin the book’s sentences.</p>
   <p>Worms eat each other, too. The likelier it is that what comes next is the beginning of another worm, the more a worm hunts. They also flee, starve and break apart, and a piece that begins with the right kind of word swims off as a new worm.</p>
   <h3>What you’re looking at</h3>
   <dl>
@@ -268,7 +268,7 @@
   }
   // Words leave the tank and others come from the whole book: a loose word, or a dead string
   // whole, after 11 minutes on average (`looseLife` in tank_sim.js), and the tank keeps the
-  // book's share of capitals. ?turnover=180 in the address makes that 180 seconds; ?turnover=0
+  // same share of heads. ?turnover=180 in the address makes that 180 seconds; ?turnover=0
   // is the tank without turnover, where no word is ever lost.
   // The rest of the book's words are in a file of their own, not asked for without turnover;
   // they go after the tank's own, which the scent channels were fitted on. If the file does not
@@ -280,7 +280,7 @@
       const got = await fetch(`${names[0].replace(/\.json$/, '.book.json')}?v=${BUILD}`);
       if (!got.ok) throw new Error(`${got.status}`);
       const rest = await got.json();
-      init.fit = init.vocab.length; init.book = rest.book; init.passages = rest.passages;
+      init.fit = init.vocab.length; init.book = rest.book; init.bookStarts = rest.bookStarts; init.passages = rest.passages;
       init.vocab = init.vocab.concat(rest.vocab); init.scent = init.scent.concat(rest.scent);
       for (const k of ['toks', 'first', 'usual']) init.score[k] = init.score[k].concat(rest.score[k]);
     } catch (e) { console.warn('the rest of the book did not come: this tank has no turnover', e); }
@@ -291,7 +291,7 @@
   // went on from it (`open` in tank_sim.js). It decides which words can lead a worm and which words
   // the tank is given, so it has to be known before the tank can be made: the page asks for it,
   // unless the address has it (?opening=Every+night+I+dream+of), or has it empty, which is the
-  // usual tank, whose worms begin with capitals.
+  // usual tank, whose worms begin as the book's sentences do.
   const tidy = (t) => t.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 160);
   const IDEAS = ['Every night I dream of', 'My advice to you is to never', 'She opened the door and', 'I am afraid of', 'Dear mother, I am sorry that', 'When I am old I will'];
   let opening = address.has('opening') ? tidy(address.get('opening')) : null;
@@ -419,7 +419,7 @@
   const { Tank, DIGEST, SEARCH, TASTE, SWALLOW } = TankSim;
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
   const V = init.vocab.length;
-  // Gold is the only colour, and shows one thing: a worm's carnivory, how much it wants a capital,
+  // Gold is the only colour, and shows one thing: a worm's carnivory, how much it wants a head,
   // which is to say a living worm (ch.carnivory, in tank_sim.js). All gold, body and letters, is a
   // finished sentence; none is a blue-violet, with pale letters; most worms are nearly that. A worm
   // more than half carnivorous is counted as a hunter. Weak joints show in red on a worm being read.
@@ -499,7 +499,7 @@
   const sim = new Tank(init, { seed: (Math.random() * 1e9) | 0, widths, params });
   const P = sim.p, MID = (sim.theta + sim.real) / 2;
   const strength = (b) => 1 / (1 + Math.exp(-(b - MID) / 1.5));
-  const isCap = (i) => sim.isCap(i);         // a capital or, with an opening, a word that can lead a worm
+  const isCap = (i) => sim.isCap(i);         // a head: a word that can lead a worm
 
   // ---------------------------------------------------------------- camera
   let W = 0, H = 0, dpr = 1;
@@ -669,7 +669,7 @@
   }
 
   // The water made visible, when it is asked for (T, or the button at top right): predator scent, a gold haze where worms have been wanting
-  // capitals, which is what worms less carnivorous than it flee.
+  // heads, which is what worms less carnivorous than it flee.
   const dyeCv = document.createElement('canvas');
   dyeCv.width = sim.gw; dyeCv.height = sim.gh;
   const dctx = dyeCv.getContext('2d'), dimg = dctx.createImageData(sim.gw, sim.gh);
@@ -834,7 +834,7 @@
           ctx.setTransform(c, s, -s, c, sx * dpr, sy * dpr);
           ctx.globalAlpha = come * textFree * (egg || ch.heldBy || ch === hover ? 0.95 : refused(ch) ? lerp(0.6, 0.74, wish.on) : lerp(lerp(0.6, 0.32, wish.on), 1, want));
           stamp(sp);
-          if (egg && !ch.heldBy) {         // a capital on its own is an egg, about to hatch
+          if (egg && !ch.heldBy) {         // a head on its own is an egg, about to hatch
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.globalAlpha = come * textFree * (0.25 + 0.2 * Math.sin(now * 3 + ch.id));
             ctx.strokeStyle = PALE; ctx.lineWidth = 1;

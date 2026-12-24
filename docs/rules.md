@@ -4,18 +4,33 @@ As they are built, with the names of the settings in `tank_sim.js`, and how the 
 each. The
 [README](../README.md) has the short version, and
 [the trials](../experiments/steering/README.md) have what was measured on the way to them.
-The figures under rules 1 to 7 are from the tank without turnover, which is rules 8 and 9 together.
+The figures under rules 1 to 7 are from the tank without turnover, which is rules 8 and 9 together,
+and from before 24 December 2026, when every capital could lead a worm and not only the words
+that begin sentences. They have not been measured again since, but that change was: see *Matter*.
 
 ## 1. Matter
 
 Everything is a string of words, exactly as printed. Each joint between words has a
 bond: how much more the model expects the words after it, given the words before, than
 it would in general ([how it is scored](../experiments/language_model.md)). Every
-living worm begins with a capital, and its first word is its head. A single word is a
-string of one: a lone capital is an egg, and hatches into a worm of one word within a
+living worm begins with a head, a word that can lead one. A single word is a
+string of one: a lone head is an egg, and hatches into a worm of one word within a
 few seconds; any other is a loose word. Everything that is not alive is detritus:
-loose words, and dead strings of more than one, which may begin with a capital too: a
-worm that starves lies dead with its capital on.
+loose words, and dead strings of more than one, which may begin with a head too: a
+worm that starves lies dead with its head on.
+
+Heads are drawn from the words that begin the text's sentences, by how often each does. A
+title's full stop, as in "Mr. Bennet", ends no sentence. Being a head belongs to each word
+in the tank and not to its kind: one "I" leads a worm, and another, which the text has in
+the middle of a sentence, is loose. So are nearly all names. There are as many heads as the
+text has capitals, which in most books is about twice as many as it has sentences, so that
+the tank is as full of worms as when every capital could lead one (`unopened` in
+`tank_sim.js`).
+
+What that changed, on *Frankenstein* with Pythia, two 12-minute tanks each way, counted from
+minute 6: "I" leads 17% of worms and not 43%; there are 168 worms to 157, as long as before;
+and there is about half the hunting, with 12 kills a minute to 24, and 8 hunters to 13. Many
+of the "I"s and names a worm wants next are now loose words.
 
 **On screen.** Each word keeps its capitals and any `, . ; : ! ?` or dash that
 followed it; quotation marks are dropped. The mouth and nose are at the first word, so
@@ -25,11 +40,10 @@ grey.
 ## 2. Carnivory
 
 A worm's carnivory is the share of what the model expects next, over the text's words,
-that falls on capitals: about the chance that its next word begins with one, and every
-living head does. So it is how much a worm wants another worm. Seven worms in ten are
+that falls on heads: about the chance that its next word is one, as the first word of
+every living worm is. So it is how much a worm wants another worm. Seven worms in ten are
 under 10% and one in twenty over 90%, nearly all of those a finished sentence; the
-rest lie between, often ending on a word like "and" or "but", after which a name or
-"I" could come. It is a scale, not a kind of worm ([who
+rest lie between. It is a scale, not a kind of worm ([who
 hunts](../experiments/steering/README.md#who-hunts)). The page counts a worm more than
 half carnivorous as a hunter.
 
@@ -115,7 +129,7 @@ first, and the other is caught.
 
 Living prey can tear. Bitten at the head, it pulls as it goes down: if its weakest
 joint is weaker than the pull it parts there, the front is swallowed and the rest is
-left, alive if it begins with a capital. Grabbed by the body, it tears at its weakest
+left, alive if it begins with a head. Grabbed by the body, it tears at its weakest
 joint ahead of the grip, leaves its tail in the chaser's mouth and swims on, which is
 autotomy; if nothing gives, it stumbles.
 
@@ -125,15 +139,15 @@ swallowed head first.
 ## 7. Life
 
 Eating a word gives energy, and living costs energy in proportion to length. Any piece
-that begins with a capital is a worm, and a capital inside a living body pulls loose
+that begins with a head is a worm, and a head inside a living body pulls loose
 six times as readily as another joint would, which is how a swallowed worm swims off
 again. That is fragmentation: with eggs, it is how worms come to be.
 
 ## 8. Decay
 
 Joints snap at a rate that rises as the bond falls, slowly in the living and faster in
-the dead. A worm that runs out of energy starves and lies dead, capital and all; if its
-capital comes free of the rest, that is an egg again. Detritus is lost by chance, a
+the dead. A worm that runs out of energy starves and lies dead, head and all; if its
+head comes free of the rest, that is an egg again. Detritus is lost by chance, a
 loose word or a dead string whole, lasting 11 minutes on average (`looseLife` in
 `tank_sim.js`, 660 seconds).
 
@@ -146,15 +160,14 @@ string all at once.
 ## 9. Resource generation
 
 For each word lost another arrives somewhere in the tank, drawn from the whole text by
-how often the text prints it. A capital arrives as an egg. The tank holds as many words
-as ever, but no longer the same ones: *Frankenstein*'s tank opens with 1,315 different
+how often the text prints it. A head arrives as an egg. The tank holds as many words
+as ever, but no longer the same ones: *Frankenstein*'s tank opens with about 1,230 different
 words out of the 8,512 the book prints.
 
-The tank is held to its text's share of capitals. The newcomer is a capital only while
-the tank is short of them, so once it is there a capital takes the place of a capital
-and any other word the place of another. *Frankenstein* is 9.1% capitals, which is 274
-of the tank's 3,018 words; it opens with 290 and is down to 274 by about the tenth
-minute, since a capital leaves only in a dead string that is lost.
+The tank is held to as many heads as its text has capitals. The newcomer is a head only
+while the tank is short of them, so a head takes the place of a head and any other word the
+place of another. *Frankenstein* is 9.1% capitals, which is 274 of the tank's 3,018 words,
+and it has that many heads from the start. A head leaves only in a dead string that is lost.
 
 **On screen.** A word that arrives fades in.
 
@@ -169,11 +182,11 @@ beyond them:
 - **Fear is measured against the tank.** A worm does not flee whatever smells more of
   predators than it does. The bar is twice the tank's average predator scent, and its
   own carnivory only raises it (rule 5).
-- **The share of capitals is held.** Rule 9 alone would draw every newcomer by how
-  often the text prints it. Left to that, the tank's capitals settle wherever losses
-  and arrivals happen to balance, which need not be near the text's share (see
-  *Turnover* in the trials).
-- **Living prey goes down more easily than dead** (`acceptLive`), and a capital inside
+- **The number of heads is held.** Rule 9 alone would draw every newcomer by how
+  often the text prints it. Left to that, the heads settle wherever losses
+  and arrivals happen to balance, which need not be near that number (see
+  *Turnover* in the trials, where heads were capitals).
+- **Living prey goes down more easily than dead** (`acceptLive`), and a head inside
   a living body pulls loose six times as readily as another joint (`stressCap`).
 - **Bodies.** A chasing worm swims 1.6 times as fast and a fleeing one 1.5. A weak
   joint is floppy and slows the worm behind it. A meal takes time to go down, and the
