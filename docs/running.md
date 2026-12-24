@@ -65,6 +65,8 @@ writes it out as a page of its own.
 beside this one. Its worms had another nose, in which what a worm did not want cancelled
 what it did, they were a little less picky, and food was two thirds as rich: more chases and
 kills, and worse word order. The settings are `BEFORE` in `tank_sim.js`.
+Only settings go back: a rule changed since then holds in both tanks, such as which of two
+worms going for each other bites first (rule 6).
 [What changed, and what was tried](../experiments/smell/README.md).
 
 ## Run it without drawing
