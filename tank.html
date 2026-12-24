@@ -189,7 +189,7 @@
     <dt>Grey words</dt><dd>loose words and dead worms. Both are food.</dd>
     <dt>A dotted ring</dt><dd>how far the worm you’re following can see. The words it would go for light up.</dd>
     <dt><span class="weak">Red</span> joints</dt><dd>where the worm you’re following is likeliest to break</dd>
-    <dt>Scents</dt><dd>hidden until you ask for them. Gold is the trail of hungry hunters, which others flee. Violet is water that smells good to the worm you’re following.</dd>
+    <dt>Scents</dt><dd>hidden until you ask for them. Gold is the trail of hungry hunters, which others flee. Violet is where the water smells better to the worm you’re following.</dd>
   </dl>
   <h3>Finding your way</h3>
   <dl>
@@ -674,8 +674,8 @@
   // mouth, to left and right (noseOff), and turns to the stronger side: so it climbs the light it is
   // in, and the light elsewhere shows where that would lead. The number is how much there is of the
   // kinds of scent the worm likes, each by how well it likes it: to a carnivorous worm that is most
-  // round other worms' heads, their own among them, which is how they close on one from afar. If much
-  // of the tank smells good to it, the light runs from its middling water (lo) to its best (hi). To
+  // round other worms' heads, their own among them, which is how they close on one from afar. The
+  // light runs from the worm's middling water (lo) to its best (hi). To
   // a violet one it lights round whatever comes nearest to its taste, worm, dead string or loose word,
   // which is more often than not still nothing it would take. Everything leaves the scent of its first
   // word, louder the longer it is, so a loose word leaves the least.
@@ -685,9 +685,11 @@
   const smellCv = document.createElement('canvas');
   smellCv.width = sim.gw; smellCv.height = sim.gh;
   const sctx = smellCv.getContext('2d'), simg = sctx.createImageData(sim.gw, sim.gh);
-  // `least` keeps water that hardly smells of anything dark. The numbers are far smaller than in the tank as it was before
-  // (?tank=before), most of all to violet worms, and at 0.005 worms of every colour are lit about as they were in that.
-  const SMELL = { lo: 0.6, hi: 0.992, least: P.kinds > 0 ? 0.005 : 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the violet of worms, lighter
+  // So the light says where the water smells better to this worm, and not how strongly: its nose goes by how much stronger one
+  // side is than the other, and climbs faint scent about as well as strong. `least` is the faintest difference that is lit in
+  // full, and is where its nose gives out too (cEps), so that a worm which likes no kind of scent has dark water. In the tank
+  // as it was before (?tank=before), where noses made less of faint scent, it is as it was.
+  const SMELL = { lo: 0.6, hi: 0.992, least: P.kinds > 0 ? P.cEps : 0.15, top: 0.6, rgb: [163, 140, 255], step: 3 };   // lo, hi: shares of the tank's water; rgb: the violet of worms, lighter
   const smell = { key: '', lo: 0, hi: 1, at: -1e9, some: new Float32Array(Math.ceil(sim.gw / SMELL.step) * Math.ceil(sim.gh / SMELL.step)) };
   function paintSmell() {
     const cr = wish.ch && wish.ch.crave;

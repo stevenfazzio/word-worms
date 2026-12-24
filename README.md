@@ -33,7 +33,7 @@ numbers here are those of the [rules](#the-nine-rules).
 | a bulge moving down a body | a meal on its way to the tail (6) |
 | a gold haze, with scents shown | predator scent (3) |
 | **With a worm followed** | |
-| violet light, with scents shown | where the water smells good to it (3) |
+| violet light, with scents shown | where the water smells better to it (3) |
 | a dotted ring | how far it can see (4) |
 | words lit up inside the ring | what it would go for (5) |
 | ember-coloured joints | weak bonds, the likeliest to break (8) |
