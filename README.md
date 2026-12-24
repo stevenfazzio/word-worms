@@ -45,7 +45,7 @@ numbers here are those of the [rules](#the-nine-rules).
 | scroll, pinch, `+` `-` | zoom |
 | drag, arrow keys | look around |
 | hover over a worm | read it, above the words of any worm being followed |
-| click or tap a worm | follow it: it is outlined, its words stay at the bottom, and from afar the camera goes in to where it can be read |
+| click or tap a worm | follow it: it is outlined, its words stay at the bottom, and the camera keeps it in the middle at whatever zoom you have |
 | click or tap anywhere else | stop following |
 | `Esc` | stop following |
 | `0` | whole tank |

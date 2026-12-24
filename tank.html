@@ -506,8 +506,8 @@
   let VW = 0, VH = 0, listed = false;      // the part of the window the list leaves to the tank, from the top left: the camera looks at its middle
   const LISTED = 354, small = window.matchMedia('(max-width: 760px)');   // small: the list is below the tank and not beside it
   const cam = { x: 0, y: 0, z: 1 };
-  let zmin = 0.1, zoomTo = 0;              // zoomTo: where the zoom is easing to, when it has been sent somewhere
-  const ZMAX = 2.4, ZREAD = 0.7;           // ZREAD: close enough to read a worm
+  let zmin = 0.1;
+  const ZMAX = 2.4;
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
@@ -524,7 +524,6 @@
   const toWorld = (sx, sy) => [cam.x + (sx - VW / 2) / cam.z, cam.y + (sy - VH / 2) / cam.z];
   function zoomAt(sx, sy, f) {  // about a point on the screen, or about the worm the camera is with
     const [wx, wy] = toWorld(sx, sy);
-    zoomTo = 0;
     cam.z = clamp(cam.z * f, zmin, ZMAX);
     if (follow.id) return;
     cam.x = wx - (sx - VW / 2) / cam.z; cam.y = wy - (sy - VH / 2) / cam.z;
@@ -535,10 +534,6 @@
   function followChain(ch) {
     follow.id = ch ? ch.id : 0;
     follow.inst = ch ? ch.words[0] : -1;
-  }
-  function goWith(ch) {  // and from afar the camera goes in, to where the worm can be read
-    followChain(ch);
-    if (ch && cam.z < ZREAD) zoomTo = ZREAD;
   }
   function followed() {
     if (!follow.id) return null;
@@ -1108,10 +1103,20 @@
   const down = new Map();                  // pointer id -> where it is now
   const pinch = () => { const [a, b] = down.values(); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
   const slop = (e) => (e.pointerType === 'touch' ? 12 : 4);
+  // Two fingers seldom land or lift together, and the one that is alone for a moment is not dragging the
+  // tank away from the worm the camera is with. So a pinch does not let go of the worm, nor does the finger it
+  // leaves behind; and if the first finger had just let go of it when the second landed, it is taken up again.
+  const TOGETHER = 300;                    // ms: a second finger this soon after the first was meant as a pinch
+  const press = { t: 0, pinched: false, had: null };   // since the first finger went down; had: the worm it let go of
   canvas.addEventListener('pointerdown', (e) => {
     if (down.size === 2) return;
     down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    moved = down.size === 1 ? 0 : Infinity;    // two fingers are never a click
+    if (down.size === 1) { moved = 0; press.t = e.timeStamp; press.pinched = false; press.had = null; }
+    else {
+      moved = Infinity; press.pinched = true;  // two fingers are never a click
+      if (press.had && e.timeStamp - press.t < TOGETHER) Object.assign(follow, press.had);
+      press.had = null;
+    }
     canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -1128,14 +1133,17 @@
       return;
     }
     moved += Math.abs(dx) + Math.abs(dy);
-    if (moved > slop(e)) { followChain(null); cam.x -= dx / cam.z; cam.y -= dy / cam.z; }
+    if (moved > slop(e) && !(press.pinched && follow.id)) {
+      if (follow.id) press.had = { ...follow };
+      followChain(null); cam.x -= dx / cam.z; cam.y -= dy / cam.z;
+    }
   });
   function lift(e) {
     if (!down.delete(e.pointerId) || down.size) return;
     canvas.classList.remove('drag');
     if (e.type === 'pointerup' && moved <= slop(e)) {
       turn.of = '';                        // picked by hand: a count goes on from this one
-      goWith(pick(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH_TOUCH : REACH, false));
+      followChain(pick(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH_TOUCH : REACH, false));
       hideHint();
     }
   }
@@ -1150,7 +1158,7 @@
     const step = 140 / cam.z;
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
     else if (e.key === 'Escape') followChain(null);
-    else if (e.key === '0') { followChain(null); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; zoomTo = 0; }
+    else if (e.key === '0') { followChain(null); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; }
     else if (e.key === '=' || e.key === '+') zoomAt(VW / 2, VH / 2, 1.25);
     else if (e.key === '-' || e.key === '_') zoomAt(VW / 2, VH / 2, 0.8);
     else if (e.key === 't' || e.key === 'T') scents(!showWater);
@@ -1178,7 +1186,7 @@
     let ch = list.find((c) => c.id > from) || list[0];
     if (!from) for (const c of list) if (Math.hypot(c.xs[0] - cam.x, c.ys[0] - cam.y) < Math.hypot(ch.xs[0] - cam.x, ch.ys[0] - cam.y)) ch = c;
     turn.of = of; turn.id = ch.id;
-    goWith(ch);
+    followChain(ch);
     hideHint();
   }
   const living = (test) => [...sim.chains.values()].filter((ch) => ch.alive && test(ch));
@@ -1207,7 +1215,7 @@
     if (on !== listed) {                   // what is on the screen stays where it is as the view gets narrower or wider
       const w = VW, h = VH, z = cam.z;
       listed = on; resize();
-      if (!zoomTo && cam.z === z) { cam.x += (VW - w) / 2 / z; cam.y += (VH - h) / 2 / z; }
+      if (cam.z === z) { cam.x += (VW - w) / 2 / z; cam.y += (VH - h) / 2 / z; }
     }
     document.body.classList.toggle('listing', on);
     const b = $('lister').firstElementChild;
@@ -1284,7 +1292,7 @@
     if (!ch || !ch.alive || ch.eaten) return;
     b.blur();
     turn.of = '';                          // as when one is picked in the tank
-    goWith(ch); hideHint();
+    followChain(ch); hideHint();
     listing(performance.now() + 200);
   });
 
@@ -1340,16 +1348,9 @@
       for (const f of fx) f.t += real * speed * pace;
       for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].life) fx.splice(i, 1);
     }
-    const ch = followed(), was = cam.z;
-    if (zoomTo) {
-      cam.z += (zoomTo - cam.z) * (1 - Math.exp(-real * 3));
-      if (Math.abs(zoomTo - cam.z) < 0.004) zoomTo = 0;
-    }
-    // The worm the camera is with comes to the middle of the screen. As the camera goes in as well,
-    // it is the distance on the screen that shrinks, so that the worm comes steadily across and is
-    // not first carried out of sight.
-    if (ch && ch.words.length) {
-      const k = (Math.exp(-real * 2.2) * was) / cam.z;
+    const ch = followed();
+    if (ch && ch.words.length) {           // the worm the camera is with comes to the middle of the screen
+      const k = Math.exp(-real * 2.2);
       cam.x = ch.xs[0] - (ch.xs[0] - cam.x) * k; cam.y = ch.ys[0] - (ch.ys[0] - cam.y) * k;
     }
     wishing(real);
