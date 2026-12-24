@@ -703,8 +703,10 @@
         const P = ch.target ? this.chains.get(ch.target) : null;
         if (P && !P.heldBy && !P.eaten) {         // something in sight that it wants: swim at it
           const dx = P.hx - mx, dy = P.hy - my, d = Math.hypot(dx, dy);
-          if (d < p.biteR) this.latch(ch, P);
-          else {
+          if (d < p.biteR) {
+            if (this.beaten(ch, P)) { this.latch(P, ch); return; }
+            this.latch(ch, P);
+          } else {
             if (P.alive) this.count.huntTime += dt;
             if (P.alive && P.words.length > 1 && ch.grabCool < this.t) this.tryGrab(ch, P, mx, my);
             const tm = p.turnMax * (d < 60 ? 2.6 : 1.3) * dt;
@@ -843,6 +845,13 @@
       H.hold = { prey: P.id, token: ++this.tok, t0: this.t, v: null };
       this.askTaste(H);
       this.events.push({ type: 'bite', x: H.hx, y: H.hy, id: H.id, a: this.type[H.words[0]], b: this.type[P.words[0]], live: P.alive });
+    }
+
+    // Two worms going for each other come within reach in the same step, so without a rule the one that
+    // happens to be stepped first would always win. The one that wants the other more bites first.
+    beaten(H, P) {
+      if (!P.alive || P.state !== SEARCH || P.target !== H.id || !P.crave || P.heldBy || P.stun > this.t || P.flee > this.t) return false;
+      return P.crave.x[this.type[H.words[0]]] > H.crave.x[this.type[P.words[0]]];
     }
 
     pin(H, F) {  // what is in the mouth sits in front of it, its first word against the lips

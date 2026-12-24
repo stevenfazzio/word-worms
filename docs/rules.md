@@ -110,6 +110,9 @@ swallows or spits. A hungry worm is less picky, both in what it goes for and in 
 it swallows, and living prey goes down more easily than dead (`acceptLive`). A meal
 goes down a word at a time and is added at the tail.
 
+When two worms go for each other, the one that wants the other's first word more bites
+first, and the other is caught.
+
 Living prey can tear. Bitten at the head, it pulls as it goes down: if its weakest
 joint is weaker than the pull it parts there, the front is swallowed and the rest is
 left, alive if it begins with a capital. Grabbed by the body, it tears at its weakest
