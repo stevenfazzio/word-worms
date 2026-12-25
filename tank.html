@@ -5,6 +5,15 @@
 <title>Word worms</title>
 <!-- MIT license: LICENSE.txt. The language models are other people's, under Apache 2.0, and changed: MODELS.txt -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A tank of living sentences. Each worm is a string of words, swimming about in search of something that could come next.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Word worms">
+<meta property="og:description" content="A tank of living sentences. Each worm is a string of words, swimming about in search of something that could come next.">
+<meta property="og:image" content="https://stevenfazzio.com/word-worms/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Worms made of words, swimming among loose words">
+<meta name="twitter:card" content="summary_large_image">
 <!-- Privacy-friendly analytics by Plausible: the one site that covers all of stevenfazzio.com -->
 <script async src="https://plausible.io/js/pa-dvmKWiL1gpqH63wOvMp-g.js"></script>
 <script>
@@ -77,6 +86,26 @@
   #start .go [type=submit]:hover, #start .go [type=submit]:focus-visible { background: #f4c653; outline: none; }
   #start .go [type=submit]:disabled { background: #2a3640; color: #7f8c96; cursor: default; }
   #start .state { min-height: 20px; margin: 18px 0 0; font-size: 12px; }
+  /* The wait for the model, in place of the questions: what was asked for, how a worm grows, and how far it has got. */
+  #start .front { margin: 0 0 30px; color: #8794a0; font-size: 16px; }
+  #start .front .words { color: #f6f2e8; font: italic 21px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  #grow { height: 150px; }
+  #grow .worm, #grow .loose { display: flex; align-items: center; font: 21px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  #grow .worm { min-height: 34px; color: #f6f2e8; }
+  #grow .worm span { padding: .16em .34em .24em; border-radius: 1em; background: rgba(128,112,194,.4); }
+  #grow .worm span + span { margin-left: 3px; animation: eaten .7s ease-out; }
+  #grow .worm span:first-child::before { content: ""; display: inline-block; width: .3em; height: .3em; margin-right: .25em; border-radius: 50%; background: #fff; vertical-align: .16em; }
+  #grow .loose { gap: 26px; min-height: 34px; margin-top: 12px; padding-left: .6em; color: #66727c; }
+  #grow .loose span { transition: color .4s; }
+  #grow .loose .fits { color: #f6f2e8; }
+  #grow p { margin: 14px 0 0; }
+  @keyframes eaten { from { transform: translateY(46px); background: rgba(128,112,194,0); } }
+  @media (prefers-reduced-motion: reduce) { #grow .worm span + span { animation: none; } }
+  #start progress { display: block; width: 100%; height: 3px; margin-top: 26px; border: 0; appearance: none; -webkit-appearance: none; background: #22303c; }
+  #start progress::-webkit-progress-bar { background: #22303c; }
+  #start progress::-webkit-progress-value { background: #f4c653; transition: width .3s; }
+  #start progress::-moz-progress-bar { background: #f4c653; }
+  #start .wait .state { margin-top: 12px; font-size: 13px; }
   #hint { margin-top: 10px; max-width: 420px; transition: opacity 1.5s; color: #66727c; }
   #stats { bottom: 14px; left: 18px; }
   .gold { color: #f7b529; }
@@ -130,7 +159,6 @@
   #capbox .weak { color: #ff8460; }
   #capbox .gut { color: #7f8c96; font-style: italic; }
   #capbox .sub { margin-top: 5px; letter-spacing: .14em; text-transform: uppercase; color: #8794a0; min-height: 15px; }
-  #capbox .who { color: #f6f2e8; }
   /* what this is and how to look at it, over the start screen or the tank */
   #about { box-sizing: border-box; width: min(660px, 92vw); max-height: min(780px, 88vh); padding: 26px 30px 24px; overflow: auto; border: 1px solid #22303c; border-radius: 4px;
     background: #0a1119; color: #a9b6c0; color-scheme: dark; font-size: 14px; line-height: 1.55; }
@@ -162,21 +190,30 @@
   <div id="from"></div>
   <button class="plain" id="anew" type="button">New opening or book</button>
   <button class="plain how" type="button">How this works</button>
-  <div id="hint">scroll to zoom · drag to look around · click a worm to follow it, anywhere else to let it go</div>
+  <div id="hint">click a worm to read it · double-click to go closer · drag to look around</div>
 </div>
 <div id="start" hidden><form autocomplete="off">
   <div class="what">
     <h1 aria-label="Word worms"><span>Word</span><i></i><span>worms</span></h1>
     <p>A tank of living sentences. Each worm is a string of words, swimming about in search of something that could come next: a loose word, or another worm. When it finds one that fits, it eats it and grows. <button type="button" class="plain how">How this works</button></p>
   </div>
+  <div class="ask">
   <label for="opening">How should every worm begin?</label>
-  <p>Leave the sentence unfinished. Every worm goes on from there.</p>
+  <p>Leave the sentence unfinished, and every worm goes on from there. Or leave this empty, and worms begin as the book’s sentences do.</p>
   <input id="opening" type="text" maxlength="160" placeholder="Type a beginning, or pick one" spellcheck="false">
   <div id="ideas"></div>
-  <div class="book"><span id="book-label">with words from</span><select id="book" aria-labelledby="book-label"></select></div>
-  <div class="go"><button type="submit" disabled>Start the tank</button><button type="button" class="plain" id="without">Start without an opening</button><button type="button" class="plain" id="back" hidden>Back to the tank</button></div>
+  <div class="book"><span id="book-label">with words from</span><select id="book" aria-labelledby="book-label" disabled><option value="">…</option></select></div>
+  <div class="go"><button type="submit">Start the tank</button><button type="button" class="plain" id="back" hidden>Back to the tank</button></div>
   <p class="state" role="status"></p>
+  </div>
+  <div class="wait" hidden>
+    <p class="front"></p>
+    <div id="grow"><div class="worm"></div><div class="loose"></div><p></p></div>
+    <progress max="1" value="0" aria-label="Loading the language model"></progress>
+    <p class="state"></p>
+  </div>
 </form></div>
+<script>document.getElementById('start').hidden = false;   // now, and not once the words are here: the tank would show first</script>
 <dialog id="about" aria-labelledby="about-title">
   <h2 id="about-title" tabindex="-1" autofocus>How this works</h2>
   <p>Every worm here is a string of words, swimming about in search of what could come next. When it finds something that fits, it eats it, and its meal becomes its new tail. Nobody writes the sentences: they’re what’s left of who ate whom.</p>
@@ -194,6 +231,7 @@
   <h3>Finding your way</h3>
   <dl>
     <dt>Scroll or pinch</dt><dd>zoom</dd>
+    <dt>Double-click</dt><dd>go closer to a spot, or to a worm and follow it</dd>
     <dt>Drag</dt><dd>look around</dd>
     <dt>Click a worm</dt><dd>follow it. Click anywhere else, or press Esc, to let it go.</dd>
     <dt>Click a count</dt><dd>go through the worms, the longest or the hunters, one at a time</dd>
@@ -202,7 +240,7 @@
   </dl>
   <div class="end"><a href="https://github.com/stevenfazzio/word-worms" target="_blank" rel="noopener">The full rules, and the code</a><button type="button" id="about-close">Close</button></div>
 </dialog>
-<div class="hud" id="msg">waking the tank…</div>
+<div class="hud" id="msg"></div>
 <div id="capbox"><div id="near"></div><div id="cap"></div><div id="sub" class="sub"></div></div>
 <div class="hud" id="stats"><button id="go-worms" type="button"><span id="st-worms"></span></button> · <button id="go-longest" type="button"><span id="st-longest"></span></button> · <button id="go-hunters" class="gold" type="button"><span id="st-hunters"></span></button> · <span id="st-time"></span></div>
 <div class="hud" id="ctl"></div>
@@ -255,7 +293,102 @@
       return true;
     } catch { return false; }
   };
-  let init, names = files();
+  // ---------------------------------------------------------------- the opening
+  // Some text of the viewer's own, which the language model reads before every worm, as if each
+  // went on from it (`open` in tank_sim.js). It decides which words can lead a worm and which words
+  // the tank is given, so it has to be known before the tank can be made: the page asks for it,
+  // unless the address has it (?opening=Every+night+I+dream+of), or has it empty, which is the
+  // usual tank, whose worms begin as the book's sentences do. It asks at once, while the words and
+  // the model are still on their way.
+  const tidy = (t) => t.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 160);
+  const IDEAS = ['Every night I dream of', 'My advice to you is to never', 'She opened the door and', 'I am afraid of', 'Dear mother, I am sorry that', 'When I am old I will'];
+  let opening = address.has('opening') ? tidy(address.get('opening')) : null, init = null;
+  // The book is chosen on the same screen, and nothing starts until both are. The screen comes back
+  // over a running tank to change either. Another book, or a tank after the first, is the page over
+  // again with both in its address.
+  const box = $('opening'), book = $('book'), start = $('start'), questions = start.querySelector('.ask'), wait = start.querySelector('.wait');
+  let took = null, hiding = 0;             // took: what the first tank is waiting for
+  for (const t of IDEAS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = `${t} …`;
+    b.addEventListener('click', () => { box.value = t; box.focus(); });
+    $('ideas').append(b);
+  }
+  const other = () => !!init && book.value !== init.text;   // another book than the one that is here (no choice until its list has come)
+  const there = (text) => {                // the address of the tank with that opening and the book that is chosen
+    const to = new URL(location.href);
+    if (other() || to.searchParams.has('text')) to.searchParams.set('text', book.value || wanted);
+    to.searchParams.set('opening', text);
+    return to;
+  };
+  function begin(text) {
+    if (!took || other()) { location.href = there(text); return; }
+    history.replaceState(null, '', there(text));   // so that the address is this tank's, to share or to load again
+    took(text); took = null;
+  }
+  start.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); if (wait.hidden) begin(tidy(box.value)); });
+  function leave() {
+    start.style.opacity = 0; start.style.pointerEvents = 'none';
+    clearTimeout(hiding);
+    hiding = setTimeout(() => { start.hidden = true; }, 800);
+  }
+  function reopen() {                      // over the tank, with what it has now filled in
+    clearTimeout(hiding);
+    questions.hidden = false; wait.hidden = true;
+    box.value = opening; book.value = init.text;
+    start.querySelector('.ask .state').textContent = '';
+    start.classList.add('over'); start.style.opacity = 1; start.style.pointerEvents = '';
+    start.hidden = $('back').hidden = false;
+    box.focus();
+  }
+  $('back').addEventListener('click', leave);
+  // Until the tank can start the screen stays, for someone who came by a link too, and shows how a worm
+  // grows: an example, and not this tank.
+  const GROWTH = [
+    ['my', null, 'A worm begins as a single word.'],
+    ['cottage', ['of', 'cottage'], '“Cottage” could come after “my”, so the worm eats it.'],
+    ['living', ['living', 'the'], 'What it wants next depends on all the words it has.'],
+    ['in', ['had', 'in'], 'A word that doesn’t fit is left alone, or spat out.'],
+    ['town,', ['town,', 'did'], 'Some two hundred worms do this at once, and eat each other too.'],
+  ];
+  let growing = 0;
+  function grow(i = 0) {
+    const [worm, loose, line] = $('grow').children, [word, offered, what] = GROWTH[i], span = (w) => Object.assign(document.createElement('span'), { textContent: w });
+    const next = (fn, ms) => { growing = setTimeout(fn, ms); };
+    if (!i) worm.replaceChildren();
+    line.textContent = what;
+    if (!offered) { loose.replaceChildren(); worm.append(span(word)); next(() => grow(i + 1), 2600); return; }
+    loose.replaceChildren(...offered.map(span));
+    next(() => { for (const el of loose.children) el.classList.toggle('fits', el.textContent === word); }, 900);
+    growing = setTimeout(() => {
+      for (const el of [...loose.children]) if (el.textContent === word) el.style.visibility = 'hidden';
+      worm.append(span(word));
+      next(() => grow((i + 1) % GROWTH.length), i === GROWTH.length - 1 ? 4500 : 2200);
+    }, 1900);
+  }
+  function waiting() {
+    const front = wait.querySelector('.front'), words = Object.assign(document.createElement('span'), { className: 'words', textContent: `“${opening} …”` });
+    front.replaceChildren(...(opening ? ['Every worm goes on from ', words] : []));
+    front.hidden = !opening;
+    questions.hidden = true; wait.hidden = false;
+    start.scrollTop = 0;
+    grow();
+  }
+  const chosen = opening !== null ? null : new Promise((done) => { took = done; box.focus(); });
+  if (chosen) chosen.then((text) => { opening = text; waiting(); }); else waiting();
+
+  let modelMsg = '';
+  function say(what = modelMsg, share) {   // where it can be read: on the screen that asks, on the one that waits, or over the tank
+    modelMsg = what;
+    const first = !start.hidden && !start.classList.contains('over');
+    $('msg').textContent = first ? '' : modelMsg;
+    for (const el of start.querySelectorAll('.state')) el.textContent = first ? modelMsg : '';
+    if (share !== undefined) wait.querySelector('progress').value = share;
+  }
+  say('fetching the words…');
+
+  // ---------------------------------------------------------------- the words
+  let names = files();
   for (;;) {
     try {
       const res = await fetch(`${names[0]}?v=${BUILD}`);
@@ -264,8 +397,11 @@
       if (outdated(init.build)) { location.reload(); return; }
       if (large && !fits(init.model)) { large = false; names = files(); continue; }
       break;
-    } catch (e) { $('msg').textContent = 'waiting for the words…'; await new Promise((r) => setTimeout(r, 1500)); }
+    } catch (e) { say('waiting for the words…'); await new Promise((r) => setTimeout(r, 1500)); }
   }
+  book.replaceChildren();
+  for (const t of init.texts) book.append(new Option(`${t.title} · ${t.credit}`, t.id));
+  book.value = init.text; book.disabled = false;
   // Words leave the tank and others come from the whole book: a loose word, or a dead string
   // whole, after 11 minutes on average (`looseLife` in tank_sim.js), and the tank keeps the
   // same share of heads. ?turnover=180 in the address makes that 180 seconds; ?turnover=0
@@ -285,84 +421,20 @@
       for (const k of ['toks', 'first', 'usual']) init.score[k] = init.score[k].concat(rest.score[k]);
     } catch (e) { console.warn('the rest of the book did not come: this tank has no turnover', e); }
   }
-  $('msg').textContent = '';
-  // ---------------------------------------------------------------- the opening
-  // Some text of the viewer's own, which the language model reads before every worm, as if each
-  // went on from it (`open` in tank_sim.js). It decides which words can lead a worm and which words
-  // the tank is given, so it has to be known before the tank can be made: the page asks for it,
-  // unless the address has it (?opening=Every+night+I+dream+of), or has it empty, which is the
-  // usual tank, whose worms begin as the book's sentences do.
-  const tidy = (t) => t.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 160);
-  const IDEAS = ['Every night I dream of', 'My advice to you is to never', 'She opened the door and', 'I am afraid of', 'Dear mother, I am sorry that', 'When I am old I will'];
-  let opening = address.has('opening') ? tidy(address.get('opening')) : null;
-  const asking = opening === null;
-  // The book is chosen on the same screen, and nothing starts until both are. The screen comes back
-  // over a running tank to change either. Another book, or a tank after the first, is the page over
-  // again with both in its address.
-  const box = $('opening'), book = $('book'), start = $('start'), go = start.querySelector('[type=submit]');
-  let took = null, hiding = 0;             // took: what the first tank is waiting for
-  const typed = () => { go.disabled = !tidy(box.value); };
-  for (const t of IDEAS) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = `${t} …`;
-    b.addEventListener('click', () => { box.value = t; typed(); box.focus(); });
-    $('ideas').append(b);
-  }
-  for (const t of init.texts) book.append(new Option(`${t.title} · ${t.credit}`, t.id));
-  book.value = init.text;
-  box.addEventListener('input', typed);
-  const there = (text) => {                // the address of the tank with that opening and the book that is chosen
-    const to = new URL(location.href);
-    if (book.value !== init.text || to.searchParams.has('text')) to.searchParams.set('text', book.value);
-    to.searchParams.set('opening', text);
-    return to;
-  };
-  function begin(text) {
-    if (!took || book.value !== init.text) { location.href = there(text); return; }
-    history.replaceState(null, '', there(text));   // so that the address is this tank's, to share or to load again
-    for (const e of start.querySelectorAll('input, select, button')) e.disabled = true;
-    took(text); took = null;
-  }
-  start.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); if (tidy(box.value)) begin(tidy(box.value)); });
-  $('without').addEventListener('click', () => begin(''));
-  function leave() {
-    start.style.opacity = 0; start.style.pointerEvents = 'none';
-    clearTimeout(hiding);
-    hiding = setTimeout(() => { start.hidden = true; }, 800);
-  }
-  function reopen() {                      // over the tank, with what it has now filled in
-    clearTimeout(hiding);
-    for (const e of start.querySelectorAll('input, select, button')) e.disabled = false;
-    box.value = opening; book.value = init.text; typed();
-    start.querySelector('.state').textContent = '';
-    start.classList.add('over'); start.style.opacity = 1; start.style.pointerEvents = '';
-    start.hidden = $('back').hidden = false;
-    box.focus();
-  }
-  $('back').addEventListener('click', leave);
-  const chosen = !asking ? null : new Promise((done) => {
-    took = done;
-    start.hidden = false;
-    typed();                               // a browser may have kept what was in it
-    box.focus();
-  });
-
   // ---------------------------------------------------------------- the language model
-  // It runs in a worker (tank_worker.js). Until it has loaded, eggs hatch and worms
-  // swim, but they want nothing and taste nothing; what they would ask waits in line.
-  // A tank with an opening waits for it, as its words are the model's to choose.
+  // It runs in a worker (tank_worker.js). The tank waits for it: without it eggs hatch and worms
+  // swim, but they want nothing and taste nothing, which is what is left if it does not load.
   const model = new Worker(`tank_worker.js?v=${BUILD}`, { type: 'module' }), asked = new Map();
-  let modelReady = false, modelMsg = 'waking the language model…', askId = 0, onModel = [];
-  const say = () => { const to = start.hidden || start.classList.contains('over') ? $('msg') : start.querySelector('.state'); to.textContent = modelMsg; };
+  let modelReady = false, askId = 0, onModel = [];
+  say('waking the language model…');
   const settled = new Promise((done) => { onModel.push(done); });   // the model is ready, or is not going to be
   model.onmessage = ({ data: m }) => {
     if (m.id) { asked.get(m.id)(m); asked.delete(m.id); }
-    else if (m.ready) { modelReady = true; modelMsg = ''; for (const fn of onModel) fn(true); }
+    else if (m.ready) { modelReady = true; say('', 1); for (const fn of onModel) fn(true); }
     else if (m.unfit) modelUnfit(m.unfit);
     else if (m.failed) modelFailed(m.failed);
-    else if (m.loaded < m.total) modelMsg = `loading the language model · ${Math.floor((100 * m.loaded) / m.total)}% of ${Math.round(m.total / 1e6)} MB`;
-    else modelMsg = 'waking the language model…';
-    say();
+    else if (m.loaded < m.total) say(`loading the language model · ${Math.floor((100 * m.loaded) / m.total)}% of ${Math.round(m.total / 1e6)} MB`, m.loaded / m.total);
+    else say('waking the language model…', 1);
   };
   model.onerror = (e) => modelFailed(e.message);
   function modelUnfit(why) {              // start again with the smaller model
@@ -382,18 +454,19 @@
   model.postMessage({ model: init.model, score: init.score, scent: init.scent, vocab: init.vocab, fit: init.fit });
   const ask = (m) => new Promise((done) => { m.id = ++askId; asked.set(m.id, done); model.postMessage(m); });
 
-  if (asking) opening = await chosen;
+  if (chosen) await chosen;
+  await settled;
   let glued = false;                       // the opening ends in a quote or the like, and worms follow it with no space
   let noOpening = '';                      // why there is none, if one was asked for
   if (opening) {
     const { headsAfter, beginnings, open } = TankSim;
     try {
-      if (!(await settled)) throw new Error('the language model did not load');
+      if (!modelReady) throw new Error('the language model did not load');
       const answer = async (m) => { const a = await ask(m); if (a.failed) throw new Error(a.failed); return a; };
-      modelMsg = 'finding words that could come next…'; say();
+      say('finding words that could come next…');
       const a = await answer({ front: opening }), heads = headsAfter(init.vocab, a.next);
       glued = a.glued;
-      modelMsg = 'choosing the tank’s words…'; say();
+      say('choosing the tank’s words…');
       const count = init.book || init.inst.reduce((c, w) => { c[w]++; return c; }, new Array(init.vocab.length).fill(0));
       const starts = init.passages ? beginnings(init.vocab, heads, init.passages, 48) : [...heads.keys()].filter((w) => heads[w] > 0).slice(0, 48).map((w) => [init.vocab[w]]);
       const { lift } = await answer({ lift: starts });
@@ -407,7 +480,8 @@
     }
     say();
   }
-  if (!start.hidden) leave();
+  clearTimeout(growing);
+  leave();
   {
     const words = document.createElement('span');
     words.className = 'words'; words.textContent = opening ? `“${opening}${glued ? '' : ' '}…”` : '';
@@ -529,11 +603,34 @@
     cam.x = wx - (sx - VW / 2) / cam.z; cam.y = wy - (sy - VH / 2) / cam.z;
   }
 
+  // The camera going closer by itself, about a point on the screen or, with one followed, about the worm: to 0 is not at all.
+  const READ = 0.9;                        // where the words of a worm are easy to read
+  const glide = { to: 0, x: 0, y: 0 };
+  const closer = (x, y, to) => { if (to > cam.z) Object.assign(glide, { to, x, y }); };
+  function gliding(real) {
+    if (!glide.to) return;
+    zoomAt(glide.x, glide.y, Math.pow(glide.to / cam.z, 1 - Math.exp(-real * 5)));
+    if (cam.z > glide.to * 0.995) glide.to = 0;
+  }
+  // From where the tank is first seen no word shows. So the first worm a visitor picks is gone in on, until it
+  // can be read; after that, or once they have been that close by themselves, picking leaves the zoom
+  // alone, for comparing worms over the whole tank. Kept in the browser, where it can be.
+  const BEEN = 'word-worms: been close';
+  let been = false;
+  try { been = !!localStorage.getItem(BEEN); } catch { /* nowhere to keep it */ }
+  function close() {                       // once a frame
+    if (been || cam.z < READ * 0.98) return;
+    been = true;
+    try { localStorage.setItem(BEEN, '1'); } catch { /* as above */ }
+  }
+
   // who the camera is with: a worm the viewer picked, or none
   const follow = { id: 0, inst: -1 };
   function followChain(ch) {
     follow.id = ch ? ch.id : 0;
     follow.inst = ch ? ch.words[0] : -1;
+    if (ch && !been) closer(VW / 2, VH / 2, READ);
+    if (ch) hideHint();
   }
   function followed() {
     if (!follow.id) return null;
@@ -1054,7 +1151,7 @@
     const fol = followed(), ch = fol || hover, near = fol && hover !== fol ? hover : null;
     const ok = ch && ch.words.length;
     put('cap', ok ? sentence(ch) : '');
-    put('sub', ok ? (ch === fol ? '<span class="who">following</span> · ' : '') + describe(ch) : '');
+    put('sub', ok ? describe(ch) : '');
     put('near', near && near.words.length ? `<div class="words">${sentence(near)}</div><div class="sub">${describe(near)}</div>` : '');
   }
 
@@ -1089,15 +1186,12 @@
 
   // ---------------------------------------------------------------- controls
   let paused = false, speed = 1, moved = 0;
-  if (window.matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'pinch to zoom · drag to look around · tap a worm to follow it, anywhere else to let it go';
-  const hideHint = () => { $('hint').style.opacity = 0; setTimeout(() => { $('hint').hidden = true; }, 1600); };   // out of the layout once faded
-  let hintTimer = 0;
-  const armHint = () => { clearTimeout(hintTimer); hintTimer = setTimeout(hideHint, 16000); };   // from when it can be read
-  armHint();
+  if (window.matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'tap a worm to read it · double-tap to go closer · drag to look around';
+  function hideHint() { $('hint').style.opacity = 0; setTimeout(() => { $('hint').hidden = true; }, 1600); }   // once a worm has been picked; out of the layout once faded
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    glide.to = 0;
     zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0016)));
-    hideHint();
   }, { passive: false });
   // one pointer drags, two pinch; a press that hardly moves is a click on what is under it
   const down = new Map();                  // pointer id -> where it is now
@@ -1128,23 +1222,29 @@
     if (was) {                             // the water under the fingers stays under them
       const is = pinch();
       if (!follow.id) { cam.x -= (is.x - was.x) / cam.z; cam.y -= (is.y - was.y) / cam.z; }
+      glide.to = 0;
       zoomAt(is.x, is.y, is.d / was.d);
-      hideHint();
       return;
     }
     moved += Math.abs(dx) + Math.abs(dy);
     if (moved > slop(e) && !(press.pinched && follow.id)) {
       if (follow.id) press.had = { ...follow };
-      followChain(null); cam.x -= dx / cam.z; cam.y -= dy / cam.z;
+      glide.to = 0; followChain(null); cam.x -= dx / cam.z; cam.y -= dy / cam.z;
     }
   });
+  const click = { t: -1e9, x: 0, y: 0, id: 0 };   // the last one, and the worm it picked
   function lift(e) {
     if (!down.delete(e.pointerId) || down.size) return;
     canvas.classList.remove('drag');
     if (e.type === 'pointerup' && moved <= slop(e)) {
       turn.of = '';                        // picked by hand: a count goes on from this one
-      followChain(pick(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH_TOUCH : REACH, false));
-      hideHint();
+      // The first press of a double-click does what any click does, at once. The second goes closer: to the worm the
+      // first one picked, which may have moved on by now, or to one under the second, or else to the spot.
+      const twice = e.timeStamp - click.t < 350 && Math.hypot(e.clientX - click.x, e.clientY - click.y) < 2 * slop(e) + 8;
+      const ch = (twice && click.id && followed()) || pick(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH_TOUCH : REACH, false);
+      followChain(ch);
+      if (twice) closer(e.clientX, e.clientY, Math.min(ZMAX, Math.max(READ, cam.z * 1.8)));
+      Object.assign(click, { t: twice ? -1e9 : e.timeStamp, x: e.clientX, y: e.clientY, id: ch ? ch.id : 0 });
     }
   }
   canvas.addEventListener('pointerup', lift);
@@ -1156,6 +1256,7 @@
     if (!start.hidden && start.style.opacity !== '0') { if (e.key === 'Escape') leave(); return; }   // the screen has its own keys
     if (list.el.contains(e.target) && e.key !== 'Escape') return;   // so has the list, when it has been tabbed into
     const step = 140 / cam.z;
+    if ('0=+-_'.includes(e.key)) glide.to = 0;
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
     else if (e.key === 'Escape') followChain(null);
     else if (e.key === '0') { followChain(null); cam.x = P.W / 2; cam.y = P.H / 2; cam.z = zmin; }
@@ -1171,7 +1272,6 @@
       cam.y += (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0);
       e.preventDefault();
     }
-    hideHint();
   });
   $('ctl').addEventListener('click', () => setSpeed(speed >= 4 ? 0.5 : speed * 2));
   // The counts at the bottom lead to what they count: the nearest one first, then, click by click,
@@ -1187,7 +1287,6 @@
     if (!from) for (const c of list) if (Math.hypot(c.xs[0] - cam.x, c.ys[0] - cam.y) < Math.hypot(ch.xs[0] - cam.x, ch.ys[0] - cam.y)) ch = c;
     turn.of = of; turn.id = ch.id;
     followChain(ch);
-    hideHint();
   }
   const living = (test) => [...sim.chains.values()].filter((ch) => ch.alive && test(ch));
   for (const [of, test] of [['worms', () => true], ['hunters', (ch) => ch.carnivory > 0.5], ['longest', (ch, most) => ch.words.length === most]]) {
@@ -1292,7 +1391,7 @@
     if (!ch || !ch.alive || ch.eaten) return;
     b.blur();
     turn.of = '';                          // as when one is picked in the tank
-    followChain(ch); hideHint();
+    followChain(ch);
     listing(performance.now() + 200);
   });
 
@@ -1353,6 +1452,7 @@
       const k = Math.exp(-real * 2.2);
       cam.x = ch.xs[0] - (ch.xs[0] - cam.x) * k; cam.y = ch.ys[0] - (ch.ys[0] - cam.y) * k;
     }
+    gliding(real); close();
     wishing(real);
     const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z;
     cam.x = clamp(cam.x, Math.min(hw, P.W / 2) - 80, Math.max(P.W - hw, P.W / 2) + 80);

@@ -41,7 +41,7 @@ Then open <http://127.0.0.1:8765>.
 
 ## An opening, on trial
 
-The page asks how every worm should begin. What you type is read by the language model
+The page asks how every worm should begin; left empty, the tank is the usual one. What you type is read by the language model
 before each worm's own words, though no worm holds it, and it decides two things about the
 tank. The words likeliest to come straight after it can lead worms, in place of those that
 begin the book's sentences. And the words it makes likelier turn up more often. An unfinished sentence works
@@ -50,8 +50,9 @@ before it, as it would be printed. The book is chosen on the same screen, which 
 over the tank to change either. The caption shows the opening, dimmed, before a worm's own
 words.
 
-`?opening=Every+night+I+dream+of` in the address goes straight to that tank, and an empty
-`?opening=` to the usual one. `?tilt=` from 0 to 1 sets how far the opening decides which
+`?opening=Every+night+I+dream+of` in the address goes to that tank without asking, and an empty
+`?opening=` to the usual one. While the model loads, the page says what this is and shows how a
+worm grows, so that a link explains itself. `?tilt=` from 0 to 1 sets how far the opening decides which
 words turn up (0.5 as it comes). The rules are `open` and `headsAfter` in `tank_sim.js`.
 [What was tried](../experiments/prompt/README.md).
 
@@ -141,7 +142,7 @@ can serve:
 uv run python tank.py --site site
 ```
 
-It is 127 files and 377 MB, nearly all of it the two models. Eighteen of the files,
+It is 128 files and 377 MB, nearly all of it the two models. Eighteen of the files,
 39 MB, are the words each text's tank does not open with, for each model.
 
 A visitor downloads the smaller model once, 61 MB, its list of tokens, about 1 MB, if
@@ -151,12 +152,14 @@ its words, from 0.3 MB for *Tender Buttons* to 4.4 MB for *Mrs Beeton* (not with
 4 MB. Choosing a book loads the page again, and a browser keeps only the pieces it has
 whole, so a visitor who does that while the model is still arriving loses one piece
 rather than all of it. A piece that fails, or sends nothing for 20 seconds, is asked
-for up to five times before the page gives up. Until the model arrives, eggs hatch and
-worms swim, but they want nothing and cannot taste. The page also loads ONNX Runtime
+for up to five times before the page gives up. The tank starts when the model has arrived. If it
+does not, the tank starts without it: eggs hatch and worms swim, but they want nothing and
+cannot taste. The page also loads ONNX Runtime
 Web, the library that runs the model, from the jsDelivr CDN.
 
 The folder carries `LICENSE.txt` and, because it hands out copies of the two models,
-`MODELS.txt`, which holds their license. A site built with another `--model` or `--large`
+`MODELS.txt`, which holds their license. `card.jpg` is the picture a link to the page is shown
+with; its address, in the head of `tank.html`, is that of the public tank. A site built with another `--model` or `--large`
 needs that file rewritten to suit.
 
 A host may let browsers reuse a file for some minutes (GitHub Pages says ten), so after an

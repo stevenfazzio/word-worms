@@ -84,11 +84,13 @@ PAGE = {  # the name each file is served under
     "tank_sim.js": "tank_sim.js",
     "tank_worker.js": "tank_worker.js",
     "LICENSE.txt": "LICENSE",
+    "card.jpg": "docs/card.jpg",  # what a link to the page is shown with
     "MODELS.txt": "MODELS.txt",  # the models' own license, which asks to go with them
 }
 STAMPED = ("index.html",)  # the pages that are told which build they are
 TYPES = {
     ".html": "text/html; charset=utf-8",
+    ".jpg": "image/jpeg",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json",
     ".onnx": "application/octet-stream",

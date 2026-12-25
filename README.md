@@ -22,7 +22,8 @@ any of them.
 
 The page first says what this is, and asks for a book and for the start of a sentence,
 which every worm then goes on from. Without one, the tank is as described here. You see
-the whole tank from afar. Go closer to read the worms, and click one to follow it. The
+the whole tank from afar. Click a worm to follow it: the first time, the camera goes in until
+you can read it. The
 numbers here are those of the [rules](#the-nine-rules).
 
 | On screen | What it is |
@@ -44,9 +45,10 @@ numbers here are those of the [rules](#the-nine-rules).
 | | |
 |---|---|
 | scroll, pinch, `+` `-` | zoom |
+| double-click or double-tap | go closer to that spot, or to a worm, which it also follows |
 | drag, arrow keys | look around |
 | hover over a worm | read it, above the words of any worm being followed |
-| click or tap a worm | follow it: it is outlined, its words stay at the bottom, and the camera keeps it in the middle at whatever zoom you have |
+| click or tap a worm | follow it: it is outlined, its words stay at the bottom, and the camera keeps it in the middle at whatever zoom you have. If you have never been close enough to read, it goes closer first |
 | click or tap anywhere else | stop following |
 | `Esc` | stop following |
 | `0` | whole tank |
