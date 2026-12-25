@@ -67,6 +67,9 @@ Choosing a book reloads the page with its name in the address, so
 
 ### The nine rules
 
+Times here are the tank's own. On the page it runs twice as fast as that at 1×, so 11 minutes
+pass in five and a half.
+
 1. **Matter.** Everything is a string of words, exactly as printed. Each joint between words
    has a **bond**: how much more a language model expects the words after it, given the words
    before, than it would in general. Every living worm begins with a **head**, a word drawn
@@ -106,9 +109,9 @@ left to chance, and living prey goes down more easily than dead.
 
 ### Under the hood
 
-Everything runs in the browser. `tank_sim.js` runs the simulation, 30 steps a second, and
-`tank_worker.js` runs the language model on a thread of its own. If the model falls behind,
-the tank slows down until it catches up.
+Everything runs in the browser. `tank_sim.js` runs the simulation, 30 steps to a second of the
+tank's time, and `tank_worker.js` runs the language model on a thread of its own. If the
+model falls behind, the tank slows down until it catches up.
 
 The default model is Pythia-31m, a 61 MB download that runs on one CPU thread.
 `?model=large` in the address runs SmolLM2-135M, which judges better, is a 269 MB download
@@ -139,7 +142,7 @@ tank](docs/running.md).
 
 ## Rough edges
 
-- **Speed.** Both models keep up at 2× on an Apple Silicon Mac. At 4× Pythia has little to
+- **Speed.** Both models keep up at 1× on an Apple Silicon Mac. At 2× Pythia has little to
   spare. Phones have not been timed.
 - **Browsers.** SmolLM2 has been run only in Chromium, on one Mac. Pythia was checked
   in Chromium and in WebKit, the engine Safari uses. Firefox ran Pythia about 20 times

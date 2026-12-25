@@ -115,16 +115,20 @@ over half the chases were by worms that were not hunters.
 
 ## Speed
 
-On an Apple Silicon Mac both models keep up at normal speed and at 2×.
-At 4× SmolLM2 still does, typically answering in about 50 ms. Pythia does not: it is
+The speeds here are those the page shows. At 1× the tank runs at twice its own clock, which is the
+one the rules, the settings and the figures above are in; until 25 December 2026 that speed was
+called 2×. The clock at the bottom of the page runs with yours at 1×.
+
+On an Apple Silicon Mac both models keep up at 1×.
+At 2× SmolLM2 still does, typically answering in about 50 ms. Pythia does not: it is
 busy nearly all the time there, questions wait in line, worms hold meals in their
 mouths for longer, and old joints are measured again later. With three words
 (`?span=0`) it just kept up. A slower machine will show the same at lower speeds.
 If answers come later still, the tank slows itself, and says so beside its speed:
 worms spend energy while they wait, and with a model held back to a reply every 3 s, a
-tank at 4× that did not slow down starved half its worms in two minutes of its time.
+tank at 2× that did not slow down starved half its worms in two minutes of its time.
 On 22 December 2026 two *Frankenstein* tanks, each alone in headless Chromium on that Mac,
-held 4× for nine minutes of their time with the model busy 68 to 98% of it.
+held 2× for nine minutes of the tank's time with the model busy 68 to 98% of it.
 Pythia has been opened on one phone, a Pixel 8, but not timed there.
 With turnover the page carries every word of the book, not only those the tank opens
 with. Stepped as fast as it would go for three minutes of tank, it took between 1%

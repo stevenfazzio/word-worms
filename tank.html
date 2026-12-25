@@ -1185,7 +1185,10 @@
   }
 
   // ---------------------------------------------------------------- controls
-  let paused = false, speed = 1, moved = 0;
+  // The speeds shown count from NORMAL: at 1× the tank runs at twice its own clock, which the times in
+  // tank_sim.js and the rules are in. The clock at the bottom keeps to the speeds shown.
+  const NORMAL = 2;
+  let paused = false, speed = NORMAL, moved = 0;
   if (window.matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'tap a worm to read it · double-tap to go closer · drag to look around';
   function hideHint() { $('hint').style.opacity = 0; setTimeout(() => { $('hint').hidden = true; }, 1600); }   // once a worm has been picked; out of the layout once faded
   canvas.addEventListener('wheel', (e) => {
@@ -1424,14 +1427,14 @@
   }
 
   function hud() {
-    const st = sim.stats(), m = Math.floor(sim.t / 60), s = Math.floor(sim.t % 60);
+    const st = sim.stats(), clock = sim.t / NORMAL, m = Math.floor(clock / 60), s = Math.floor(clock % 60);
     $('st-worms').textContent = `${st.worms} worm${st.worms === 1 ? '' : 's'}`;
     $('st-hunters').textContent = `${st.hunters} hunter${st.hunters === 1 ? '' : 's'}`;
     $('st-longest').textContent = `longest ${st.longest}`;
     $('st-time').textContent = `${m}:${String(s).padStart(2, '0')}`;
-    const now = (speed * pace).toFixed(1);   // what a model that is behind holds it to
+    const now = (speed / NORMAL * pace).toFixed(1);   // what a model that is behind holds it to
     const held = pace >= 0.9 ? '' : now === '0.0' ? ' · waiting for the language model' : ` · held to ${now}×`;
-    $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed}× speed${held}`;
+    $('ctl').textContent = `${paused ? 'paused · ' : ''}${speed / NORMAL}× speed${held}`;
     $('msg').textContent = modelMsg;
   }
 
