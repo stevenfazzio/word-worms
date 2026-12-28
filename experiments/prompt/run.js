@@ -37,7 +37,7 @@ async function pump(sim) {
     const a = await post('/open', { front: o.opening, spaced: o.spaced }), heads = headsAfter(init.vocab, a.next, o.how);
     glued = a.glued;
     const { lift } = await post('/open', { front: o.opening, glued, lift: beginnings(init.vocab, heads, init.passages, 48) });
-    init.opening = open(init.vocab, init.book, heads, lift, o.how);
+    init.opening = open(init.book, heads, lift, o.how);
     const top = [...heads.keys()].filter((w) => heads[w] > 0).sort((a, b) => heads[b] - heads[a]);
     console.log(`${name}: ${top.length} heads${glued ? ', no space before' : ''}: ` + top.slice(0, 24).map((w) => `${init.vocab[w]} ${(100 * heads[w]).toFixed(0)}`).join(' '));
     if (+minutes === 0) return;

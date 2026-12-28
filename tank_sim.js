@@ -54,8 +54,8 @@
 //           starved worm lies dead with its head on, so a head leaves only in a
 //           dead string that is lost. For each word lost another arrives somewhere in
 //           the tank, drawn from the whole book by how often the book prints it, so in
-//           time the tank holds words it did not open with. The tank is held to as many
-//           heads as the book has capitals: the newcomer is a head only while the tank is
+//           time the tank holds words it did not open with. The share of heads is
+//           held, at one word in ten: the newcomer is a head only while the tank is
 //           short of them, so in effect a head takes the place of a head and any
 //           other word of another. With `looseLife` 0 there is no turnover, and none
 //           either in a tank that was not given the book's words (`init.book`):
@@ -126,7 +126,7 @@
 
     // turnover
     looseLife: 660,                            // seconds a loose word or a dead string lasts, on average; 0: no turnover, nothing is ever lost and nothing comes
-    source: 1,                                 // where a new word is drawn from, and whose share of capitals its share of heads is held to: 1 the whole book, 0 the words the tank opened with
+    source: 1,                                 // where a new word is drawn from, 1 the whole book, 0 the words the tank opened with
     craveKeep: 4e6,                            // cravings kept in case another worm ends the same way, as numbers: each is one for every word
 
     // leave these alone: the arithmetic rests on them
@@ -163,18 +163,14 @@
   // Which words lead worms, and which are the rest, in a tank with no opening. The heads are drawn
   // from the words that begin the book's sentences, by how often each does (`starts`), and the rest
   // from all its other words, so a name or an "I" from the middle of a sentence is a loose word.
-  // Sentences are 20 words long or so, and one head to each would be half the worms the tank was
-  // tuned with: so as many words lead as the book has capitals, as with an opening. `count`: how
-  // often the book has each word. What `open` returns, below.
-  function unopened(vocab, count, starts) {
-    const { all, share } = capitals(vocab, count), sum = starts.reduce((a, b) => a + b, 0), rest = all - sum;
-    return { heads: Array.from(starts, (v) => (v / sum) * share * all), words: Array.from(count, (c, w) => ((c - starts[w]) / rest) * (1 - share) * all) };
+  // `count`: how often the book has each word. What `open` returns, below.
+  function unopened(count, starts) {
+    const all = total(count), sum = total(starts);
+    return { heads: Array.from(starts, (v) => (v / sum) * LEAD * all), words: Array.from(count, (c, w) => ((c - starts[w]) / (all - sum)) * (1 - LEAD) * all) };
   }
-  function capitals(vocab, count) {        // of the book's words: how many, and the share that are capitals
-    let all = 0, caps = 0;
-    vocab.forEach((w, i) => { all += count[i]; if (/^[A-Z]/.test(w)) caps += count[i]; });
-    return { all, share: caps / all };
-  }
+  // One word in ten leads, whatever the book and with an opening or without: about two to a sentence.
+  const LEAD = 0.1;
+  const total = (a) => a.reduce((x, y) => x + y, 0);
 
   // An opening is some text the language model reads before every worm, as if each worm went on
   // from it. No worm holds it. It decides two things about the tank's words, here:
@@ -188,9 +184,9 @@
   //           how much of that counts: with all of it there is a third less hunting or worse, with
   //           none the tank soon runs short of what its worms want (experiments/prompt/README.md).
   //
-  // As many of the tank's words lead as the book has capitals, so there are as many worms. Being
-  // able to lead belongs to each word in the tank and not to its kind: one "the" leads a worm, and
-  // the others are words like any other.
+  // As many of the tank's words lead as without an opening (LEAD, above). Being able to lead
+  // belongs to each word in the tank and not to its kind: one "the" leads a worm, and the others
+  // are words like any other.
   const OPENING = { kept: 0.9, tilt: 0.5 };
 
   function headsAfter(vocab, next, o) {
@@ -211,13 +207,12 @@
   }
 
   // `count`: how often the book has each word; `heads` from headsAfter. What a Tank takes as init.opening.
-  function open(vocab, count, heads, lift, o) {
+  function open(count, heads, lift, o) {
     o = Object.assign({}, OPENING, o);
-    let sum = 0, rest = 0;
-    const { all, share } = capitals(vocab, count), words = Float64Array.from(count, (c, w) => c * Math.exp(o.tilt * lift[w]));
-    for (const v of words) sum += v;
-    for (let w = 0; w < words.length; w++) { words[w] = Math.max(0, words[w] / sum - share * heads[w]); rest += words[w]; }   // those that lead are taken from the book's
-    return { heads: Array.from(heads, (v) => v * share * all), words: Array.from(words, (v) => (v / rest) * (1 - share) * all) };
+    const all = total(count), words = Float64Array.from(count, (c, w) => c * Math.exp(o.tilt * lift[w])), sum = total(words);
+    for (let w = 0; w < words.length; w++) words[w] = Math.max(0, words[w] / sum - LEAD * heads[w]);   // those that lead are taken from the book's
+    const rest = total(words);
+    return { heads: Array.from(heads, (v) => v * LEAD * all), words: Array.from(words, (v) => (v / rest) * (1 - LEAD) * all) };
   }
 
   class Tank {
@@ -247,7 +242,7 @@
       if (!from && init.starts) {
         let starts = init.bookStarts;
         if (!book) { starts = new Array(this.V).fill(0); for (const i of init.starts) starts[this.type[i]]++; }
-        from = unopened(this.vocab, this.cnt, starts);
+        from = unopened(this.cnt, starts);
       }
       if (from) for (let w = 0; w < this.V; w++) this.cnt[w] = from.heads[w] + from.words[w];
       this.lead = from ? Float32Array.from(from.heads) : this.cnt.map((c, w) => c * this.cap[w]);   // how much of that is heads

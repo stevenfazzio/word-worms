@@ -3,6 +3,15 @@
 What is kept here is what a claim or a decision rests on, written up beside it. For anything
 else, `tank_headless.js` and `tank_chases.js` can be asked afresh ([how](../docs/running.md)).
 
+## Which texts to test on
+
+*Frankenstein*, *Leaves of Grass* and *Tender Buttons*, two half-hour tanks each, with no
+opening. The first is ordinary prose and the one to set others beside. The second is verse, with the
+lowest word order of the texts tried. The third has the smallest vocabulary, the
+shortest worms and the most hunting. What holds for all three should hold for most books.
+Their figures as of 28 December 2026 are at the end of `sources/README.md`. Tanks run before one word
+in ten led (27 December 2026) are not comparable with them.
+
 ## Earlier steps
 
 The scripts that led to the tank, in the order they were written. They are
@@ -45,7 +54,8 @@ now unless given `BEFORE`'s settings, so they will not give the old figures agai
 themselves. `prompt/` is what an opening does to a tank, and which openings work.
 `language_model.md` is how joints are scored and which models were tried. `reading/`
 asks readers, Steven and Claude, whether the tank's joints and worms hang together, and
-how far the scores agree with them.
+how far the scores agree with them. `sources/` is what the text and the opening do to a
+tank, why one word in ten leads whatever the text, and three texts that were tried.
 
 The bond scale changed between steps, so numbers from different rows are not
 comparable with each other or with the current tank's.

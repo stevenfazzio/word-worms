@@ -15,8 +15,8 @@
 // the trial and is not kept: scent * (words - 1), at 0.19.)
 //
 // now has turnover: by chance it loses loose words and whole dead strings, which last 660 s on
-// average (`looseLife`), and replaces each word from the whole book, holding the tank to the
-// book's share of capitals; with '{"source": 0}', from the words the tank opened with. With
+// average (`looseLife`), and replaces each word from the whole book, holding the tank to its
+// share of heads; with '{"source": 0}', from the words the tank opened with. With
 // '{"looseLife": 0}' it is the tank without turnover, which all the steps before this one were.
 // before is that same file with the settings it had until 23 December 2026 (BEFORE in tank_sim.js):
 // another nose, worms a little less picky and food less rich. Every run called now that was made
@@ -27,6 +27,10 @@
 // `series` of how the tank stood at each fifth minute. (As first built, a newcomer was a capital
 // or not as the draw fell, and the capitals drained or piled up with how long a loose word
 // lasted. That tank is not kept; its runs were book660, book1320 and own660.)
+//
+// OPENING="Every night I dream of" in the environment gives the tank that opening, as the page would,
+// and OPENING= (empty) none; with none, HEADS=0.09 has that share of the tank's words lead worms, in
+// place of the usual one in ten. (Before 27 December 2026 it was the book's share of capitals.) Either way the server is then experiments/prompt/serve.py, and not tank.py.
 //
 // No tank is asked what state a worm is in, since only the first has a state for chasing.
 // Chases are read from outside, the same way for both: a worm is going for whatever it is
@@ -58,10 +62,28 @@ const M = require(simFile()), { Tank, TASTE, SWALLOW } = M;
 const SEARCH = M.SEARCH === undefined ? M.HUNT : M.SEARCH;   // the searching state, which the tanks before the renaming call HUNT
 const GOING = M.CHASE === undefined ? SEARCH : M.CHASE;   // the state in which a worm swims at something
 
+const OPENING = process.env.OPENING;       // undefined: tank.py is asked, which knows of no opening
+let glued = false;                         // worms follow the opening with no space between, as after a quote
+const post = async (at, body) => (await fetch(BASE + at, { method: 'POST', body: JSON.stringify(body) })).json();
+async function begin() {
+  if (OPENING === undefined) return (await fetch(BASE + '/init')).json();
+  const init = await post(OPENING ? '/book' : '/init', {});
+  if (!OPENING && process.env.HEADS) {     // `unopened` in tank_sim.js, but for the share
+    const count = init.book, starts = init.bookStarts, share = +process.env.HEADS, sum = (a) => a.reduce((x, y) => x + y, 0), all = sum(count), first = sum(starts);
+    init.opening = { heads: starts.map((v) => (v / first) * share * all), words: count.map((c, w) => ((c - starts[w]) / (all - first)) * (1 - share) * all) };
+  }
+  if (!OPENING) return init;
+  const a = await post('/open', { front: OPENING }), heads = M.headsAfter(init.vocab, a.next);
+  glued = a.glued;
+  const { lift } = await post('/open', { front: OPENING, glued, lift: M.beginnings(init.vocab, heads, init.passages, 48) });
+  init.opening = M.open(init.book, heads, lift);
+  return init;
+}
+
 async function pump(sim) {
   const rq = sim.takeRequests(); if (!rq.length) return;
   const crave = rq.filter(r => r.kind === 'crave'), taste = rq.filter(r => r.kind === 'taste');
-  const res = await (await fetch(BASE + '/batch', { method: 'POST', body: JSON.stringify({ crave: crave.map(r => r.words), taste: taste.map(r => [r.L, r.R]), pack: 1 }) })).json();
+  const res = await (await fetch(BASE + '/batch', { method: 'POST', body: JSON.stringify({ crave: crave.map(r => r.words), taste: taste.map(r => [r.L, r.R]), pack: 1, prompt: OPENING || '', glued }) })).json();
   crave.forEach((r, i) => sim.deliver(r.id, unpack(res.crave[i]))); taste.forEach((r, i) => sim.deliver(r.id, res.taste[i]));
 }
 // a craving comes packed, one number for every word in the book: tenths, 16 bits each
@@ -72,7 +94,7 @@ function unpack(c) {
 }
 
 (async () => {
-  const init = await (await fetch(BASE + '/init')).json(), page = require(ROOT + '/experiments/settings/widths.json');
+  const init = await begin(), page = require(ROOT + '/experiments/settings/widths.json');
   const widths = init.vocab.map(w => page[w]);   // the page's own, where known (Frankenstein)
   const sim = new Tank(init, { seed: +seed, params: { ...(which === 'before' ? M.BEFORE : {}), ...JSON.parse(ps || '{}') }, widths: widths.every(w => w > 0) ? widths : undefined });
   const dt = sim.p.dt, perMin = Math.round(60 / dt), perSec = Math.round(1 / dt);
@@ -280,7 +302,7 @@ function unpack(c) {
     Object.assign(o, { [tag + 'Chases']: set.length / N, [tag + 'Med']: at(set, 'dur', 0.5), [tag + 'Fled']: pc(set, r => r.fled), [tag + 'Caught']: pc(set, r => r.caught), [tag + 'Killed']: pc(set, r => r.end === 'kill'), [tag + 'Kills']: set.filter(r => r.end === 'kill').length / N, [tag + 'Scared']: pc(set, r => !r.caught && r.left === 'fright') });
   for (const k in o) if (typeof o[k] === 'number') o[k] = +o[k].toFixed(2);
   // `type` is each word as itself: the snapshots already hold words, not places in the tank
-  fs.writeFileSync(`${DIR}/${name}_s${seed}.json`, JSON.stringify({ o, vocab: sim.vocab, type: sim.vocab.map((_, i) => i), rows, snaps, series, from: FROM, broke: [] }));
+  fs.writeFileSync(`${DIR}/${name}_s${seed}.json`, JSON.stringify({ o, opening: OPENING, vocab: sim.vocab, type: sim.vocab.map((_, i) => i), rows, snaps, series, from: FROM, broke: [] }));
   fs.writeFileSync(`${DIR}/${name}_s${seed}.chases`, JSON.stringify(chases.map(r => [r.t0, r.dur, r.on, r.g, r.d0, r.far, r.fled, r.caught ? 1 : 0, r.end || '', r.pieces, r.shared].map(v => typeof v === 'number' ? +v.toFixed(2) : v))));
   console.log(`${name} seed ${seed}: worms ${o.worms}, kills ${o.kills} a minute, chases ${o.chases} a minute, median ${o.chaseMed} s`);
 })();

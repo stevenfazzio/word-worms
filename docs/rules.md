@@ -22,12 +22,11 @@ worm that starves lies dead with its head on.
 Heads are drawn from the words that begin the text's sentences, by how often each does. A
 title's full stop, as in "Mr. Bennet", ends no sentence. Being a head belongs to each word
 in the tank and not to its kind: one "I" leads a worm, and another, which the text has in
-the middle of a sentence, is loose. So are nearly all names. There are as many heads as the
-text has capitals, which in most books is about twice as many as it has sentences, so that
-the tank is as full of worms as when every capital could lead one (`unopened` in
-`tank_sim.js`).
+the middle of a sentence, is loose. So are nearly all names. An opening, if the tank is given
+one, chooses the heads instead. Either way one word in ten is a head, whatever the text,
+which is about two to a sentence (`LEAD` in `tank_sim.js`).
 
-What that changed, on *Frankenstein* with Pythia, two 12-minute tanks each way, counted from
+What drawing them so changed, on *Frankenstein* with Pythia, two 12-minute tanks each way, counted from
 minute 6: "I" leads 17% of worms and not 43%; there are 168 worms to 157, as long as before;
 and there is about half the hunting, with 12 kills a minute to 24, and 8 hunters to 13. Many
 of the "I"s and names a worm wants next are now loose words.
@@ -164,10 +163,10 @@ how often the text prints it. A head arrives as an egg. The tank holds as many w
 as ever, but no longer the same ones: *Frankenstein*'s tank opens with about 1,230 different
 words out of the 8,512 the book prints.
 
-The tank is held to as many heads as its text has capitals. The newcomer is a head only
-while the tank is short of them, so a head takes the place of a head and any other word the
-place of another. *Frankenstein* is 9.1% capitals, which is 274 of the tank's 3,018 words,
-and it has that many heads from the start. A head leaves only in a dead string that is lost.
+The share of heads is held, at one word in ten. The newcomer is a head only while the tank
+is short of them, so a head takes the place of a head and any other word the place of
+another. That is 302 of the 3,018 words in *Frankenstein*'s tank, which has that many heads
+from the start. A head leaves only in a dead string that is lost.
 
 **On screen.** A word that arrives fades in.
 
@@ -184,7 +183,7 @@ beyond them:
   own carnivory only raises it (rule 5).
 - **The number of heads is held.** Rule 9 alone would draw every newcomer by how
   often the text prints it. Left to that, the heads settle wherever losses
-  and arrivals happen to balance, which need not be near that number (see
+  and arrivals happen to balance, which need not be near one word in ten (see
   *Turnover* in the trials, where heads were capitals).
 - **Living prey goes down more easily than dead** (`acceptLive`), and a head inside
   a living body pulls loose six times as readily as another joint (`stressCap`).

@@ -99,7 +99,7 @@ pass in five and a half.
    dead. A worm with no energy left starves and lies where it stopped. Detritus is lost
    after 11 minutes on average.
 9. **Resource generation.** For each word lost another arrives somewhere, drawn from the
-   whole book. The tank is held to as many heads as the book has capitals.
+   whole book. One word in ten is a head, in every tank, and is held at that.
 
 A few things go beyond the rules. Steering has a little memory: a worm leaves alone for 25
 seconds what it has just spat out (taste aversion), and a frightened one runs for a second or
@@ -186,8 +186,7 @@ published, which is not always the edition the file holds:
 
 To add another, put its file in `data/` and name it in `MORE`, `TITLES` and
 `CREDITS` in `bonds.py`. The tank needs 3,000 words from sentences of 10 to 35 words, and plenty
-to spare. As many words can lead worms as the text has capitals, so how often it uses them
-sets how crowded its tank is.
+to spare.
 
 Calibration uses *Moby-Dick*, *Pride and Prejudice*, *Leaves of Grass* and the Penn
 Treebank sample distributed with NLTK. The models are EleutherAI's Pythia-31m and

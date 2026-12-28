@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which tanks would you watch?</title>
+<style>
+  :root { color-scheme: light dark; --bar: #7c3aed; --dim: #6b6b6b; --line: #cfcfcf; --on: #ece4fd; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #a78bfa; --dim: #a3a3a3; --line: #4a4a4a; --on: #33245c; } }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
+  h1 { font-size: 1.15rem; margin: 0 0 .4rem; }
+  p { margin: 0 0 .6rem; } .dim { color: var(--dim); font-size: .9rem; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: .45rem .8rem; cursor: pointer; }
+  button:not(:disabled):hover, button:focus-visible { border-color: var(--bar); outline: none; }
+  button.on { background: var(--on); border-color: var(--bar); }
+  button:disabled { opacity: .45; cursor: default; }
+  #worms button { display: block; width: 100%; text-align: left; font: 1.2rem/1.5 Georgia, serif; margin: .5rem 0; padding: .5rem .8rem; }
+  #opening { border-left: 4px solid var(--bar); padding: .4rem .8rem; } #opening q { font: 1.2rem/1.5 Georgia, serif; quotes: none; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1rem 0; }
+  textarea { width: 100%; height: 7rem; box-sizing: border-box; font: .9rem/1.5 ui-monospace, monospace; }
+  [hidden] { display: none !important; }
+</style>
+<main id="read">
+  <h1 id="ask"></h1>
+  <p class="dim">1 is not at all, 5 is very much. If a worm is a good one, click it too. Keys 1 to 5 and the arrows work.</p>
+  <p id="opening" hidden></p>
+  <div id="worms"></div>
+  <div class="row" id="rate"></div>
+  <div class="row"><button id="back">Back</button><button id="next">Next</button><button id="stop">Stop here</button><span class="dim" id="where"></span></div>
+</main>
+<section id="end" hidden>
+  <p><span id="tally"></span> Copy this and paste it into the chat:</p>
+  <textarea id="out" readonly></textarea>
+  <div class="row"><button id="copy">Copy</button><button id="again">Go on reading</button></div>
+</section>
+<script>
+const CARDS = /*CARDS*/[], KEEP = 'word-worms-watch-2';
+const $ = (id) => document.getElementById(id);
+// card id -> { r: blind rating, w: worms clicked by then, open: the opening has been shown, s: rating after that, v: worms clicked by then }
+let said = {}, at = 0, stopped = false;
+try { said = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
+const of = (id) => said[id] || (said[id] = { r: 0, w: [], open: false, s: 0, v: [] });
+const full = (id) => !!(said[id] && said[id].s);
+const told = (id) => { const x = said[id]; return `${id}:${[x.r, ...x.w].join(',')}` + (x.s ? `>${[x.s, ...x.v].join(',')}` : ''); };
+for (let r = 1; r <= 5; r++) {
+  const b = document.createElement('button');
+  b.textContent = r; b.onclick = () => rate(r); $('rate').append(b);
+}
+function show() {
+  const over = stopped || at >= CARDS.length;
+  $('read').hidden = over; $('end').hidden = !over;
+  if (over) {
+    const done = CARDS.filter(([id]) => said[id] && said[id].r);
+    $('out').value = done.map(([id]) => told(id)).join(' ');
+    $('tally').textContent = `${done.filter(([id]) => full(id)).length} of ${CARDS.length} rated both times.`; $('copy').textContent = 'Copy';
+    return;
+  }
+  const [id, worms, opening] = CARDS[at], now = of(id), liked = now.open ? now.v : now.w;
+  $('ask').textContent = now.open ? 'Now that you know the opening, how much would you like to watch it?' : 'Here are six worms from one tank. How much would you like to watch it?';
+  $('opening').hidden = !now.open;
+  if (now.open && opening) {
+    const q = document.createElement('q'); q.textContent = opening;
+    $('opening').replaceChildren('Every worm in this tank carries on from: ', q);
+  } else $('opening').textContent = now.open ? 'This tank had no opening. Its worms begin the way its book’s sentences do.' : '';
+  $('worms').replaceChildren(...worms.map((w, i) => {
+    const b = document.createElement('button');
+    b.textContent = w; b.className = liked.includes(i + 1) ? 'on' : ''; b.setAttribute('aria-pressed', liked.includes(i + 1));
+    b.onclick = () => { now[now.open ? 'v' : 'w'] = liked.includes(i + 1) ? liked.filter((x) => x !== i + 1) : [...liked, i + 1].sort(); keep(); };
+    return b;
+  }));
+  [...$('rate').children].forEach((b, i) => b.classList.toggle('on', (now.open ? now.s : now.r) === i + 1));
+  $('back').disabled = !at; $('next').disabled = !(now.open ? now.s : now.r);
+  $('next').textContent = now.open ? 'Next' : 'Show the opening';
+  $('where').textContent = `${at + 1} of ${CARDS.length}`;
+}
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(said)); } catch {} show(); };
+function rate(r) { const now = of(CARDS[at][0]); now[now.open ? 's' : 'r'] = r; keep(); }
+// the blind rating can be changed until the opening is shown, and not after
+const next = () => {
+  const now = of(CARDS[at][0]);
+  if (now.open && now.s) { at++; show(); scrollTo(0, 0); } else if (!now.open && now.r) { now.open = true; now.v = [...now.w]; keep(); }
+};
+const back = () => { if (stopped) stopped = false; else if (at) at--; show(); };
+$('next').onclick = next; $('back').onclick = $('again').onclick = back;
+$('stop').onclick = () => { stopped = true; show(); };
+$('copy').onclick = async () => {
+  $('out').select();
+  try { await navigator.clipboard.writeText($('out').value); } catch { document.execCommand('copy'); }
+  $('copy').textContent = 'Copied';
+};
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || stopped || at >= CARDS.length) return;
+  if (/^[1-5]$/.test(e.key)) rate(+e.key);
+  else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') back();
+});
+while (at < CARDS.length && full(CARDS[at][0])) at++;   // carry on where it was left
+show();
+</script>
+</html>

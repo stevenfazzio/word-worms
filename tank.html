@@ -471,7 +471,7 @@
       const starts = init.passages ? beginnings(init.vocab, heads, init.passages, 48) : [...heads.keys()].filter((w) => heads[w] > 0).slice(0, 48).map((w) => [init.vocab[w]]);
       const { lift } = await answer({ lift: starts });
       const tilt = parseFloat(address.get('tilt'));   // ?tilt=0 to 1: how far the opening decides which words the tank is given
-      init.opening = open(init.vocab, count, heads, lift, tilt >= 0 ? { tilt: Math.min(tilt, 2) } : {});
+      init.opening = open(count, heads, lift, tilt >= 0 ? { tilt: Math.min(tilt, 2) } : {});
       modelMsg = '';
     } catch (e) {
       console.error('the opening could not be used:', e);

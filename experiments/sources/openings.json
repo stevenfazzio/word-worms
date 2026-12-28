@@ -1,0 +1,44 @@
+{
+ "grammar": {
+  "a noun, after an adjective": ["She picked up the old", "There was a small", "He had never seen such a strange", "It was the last"],
+  "a noun phrase, after a preposition": ["She was afraid of", "He walked slowly into", "They talked about", "It was made of"],
+  "a noun, after whose": ["This is my", "She lost her", "They ate their", "He loved his"],
+  "a bare verb, after to or a modal": ["She wanted to", "He tried to", "They could not", "You must never"],
+  "a verb, after its subject": ["The old woman", "My brother", "The king", "Nobody"],
+  "a verb, after and": ["She opened the door and", "He looked at me and", "They sat down and", "The dog barked and"],
+  "an -ing word": ["She could not stop", "He spent the night", "They kept on", "I remember"],
+  "an adjective, after be": ["She was very", "The house was", "He felt so", "The sea is"],
+  "a clause, after that or because": ["She knew that", "He cried because", "They said that", "I think that"],
+  "a clause, after a comma": ["When she woke up,", "If it rains,", "After the war,", "A long time ago,"],
+  "the rest of a question": ["Why did the", "Where is", "What is", "Who would"],
+  "a new sentence": ["She went home.", "It was late.", "He was dead.", "The door opened."]
+ },
+ "person": {
+  "I": ["I always wanted to", "I dream of", "I never"],
+  "you": ["You always wanted to", "You dream of", "You never"],
+  "she": ["She always wanted to", "She dreams of", "She never"],
+  "we": ["We always wanted to", "We dream of", "We never"],
+  "they": ["They always wanted to", "They dream of", "They never"]
+ },
+ "length": {
+  "1 short": ["I dream of", "She opened the door and", "We are looking for", "George Washington said that"],
+  "2 middling": ["Every night in this old house I dream of", "Late at night the old woman opened the door and", "Since the ship went down we are looking for", "After the long war George Washington said that"],
+  "3 long": ["Every night since my father died at sea, alone in this cold old house, I lie down, close my eyes and dream of", "Late at night, hearing a knock and thinking it was her son, the old woman took the lamp, opened the door and", "Since the ship went down in the storm, with no food, no water and no hope of rescue, we are looking for", "After the long war, tired and cold and far from his home, with all his soldiers around him, George Washington said that"]
+ },
+ "finished": {
+  "open": ["The ship was lost and", "I am afraid of", "He was a good man and", "The old house was empty, but"],
+  "no stop": ["The ship was lost", "I am afraid", "He was a good man", "The old house was empty"],
+  "finished": ["The ship was lost.", "I am afraid.", "He was a good man.", "The old house was empty."]
+ },
+ "period": {
+  "old": ["Thou shalt not", "Dearest madam, I must confess that", "And it came to pass that", "Alas, my poor heart is", "The maiden beheld", "Prithee, tell me of"],
+  "modern": ["You are not allowed to", "Hey, I have to admit that", "So it turns out that", "Honestly, my poor heart is", "The girl looked at", "Please, tell me about"]
+ },
+ "odd": {
+  "odd": ["<sarcasm>", "<sarcasm> Oh, wonderful, another", "George Washington: \"", "God, to the worms:", "One star. Would not", "I am a worm and I want to eat", "[sobbing] I never", "WARNING: do not", "Wanted: one", "Here lies", "Dream journal, March 3: I was", "Horoscope for today: you will", "War is peace, freedom is slavery, ignorance is", "I came, I saw, I", "Roses are red, violets are blue,", "happy: sad, hot: cold, love:", "Ingredients: two eggs and a cup of", "Doctor: What seems to be the trouble? Patient: I", "My cat, if it could talk: I", "Rule 1: never", "never never never never", "HAMLET: To be or not to", "Last words: tell", "The worm turned to the other worm and said, \"", "Everything in this tank is", "You are now a pirate. Arr, me", "Breaking news: local man", "Error: could not find", "Once upon a time there was a robot who", "Q: What is love? A: Love is", "Dear diary, today", "Lost dog, answers to the name of"],
+  "plain": ["In a sarcastic voice, she said that", "She was sorry to see another", "George Washington said, \"", "God said to the people that", "I did not like it and would not", "I am a man and I want to eat", "She was sobbing and said she never", "Please do not", "We are looking for one", "In this grave is", "Last night I dreamed that I was", "Later today you will", "Ignorance is", "I went there and I", "The flowers are red and blue,", "The opposite of love is", "To make this you need two eggs and a cup of", "I told the doctor that I", "My cat thinks that I", "You should never", "never", "I do not know whether to", "Before he died he asked us to tell", "The man turned to the other man and said, \"", "Everything in this room is", "He is a pirate and has", "In the town a man", "She could not find", "Once upon a time there was a girl who", "Love is", "Today", "We have lost a dog called"]
+ },
+ "page": {
+  "suggested now": ["Every night I dream of", "My advice to you is to never", "She opened the door and", "I am afraid of", "Dear mother, I am sorry that", "When I am old I will"]
+ }
+}
