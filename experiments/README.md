@@ -3,13 +3,19 @@
 What is kept here is what a claim or a decision rests on, written up beside it. For anything
 else, `tank_headless.js` and `tank_chases.js` can be asked afresh ([how](../docs/running.md)).
 
-## Which texts to test on
+## What to test on
 
 *Frankenstein*, *Leaves of Grass* and *Tender Buttons*, two half-hour tanks each, with no
 opening. The first is ordinary prose and the one to set others beside. The second is verse, with the
 lowest word order of the texts tried. The third has the smallest vocabulary, the
 shortest worms and the most hunting. What holds for all three should hold for most books.
-Their figures as of 28 December 2026 are at the end of `sources/README.md`. Tanks run before one word
+
+If the change could matter to a tank with an opening, add one tank of each text with each of these:
+
+- "The door opened.": crowded and calm, with about a third of the hunting.
+- "Ingredients: two eggs and a cup of": half the worms or fewer, and the lowest word order.
+
+The figures for all of these as of 28 December 2026 are at the end of `sources/README.md`. Tanks run before one word
 in ten led (27 December 2026) are not comparable with them.
 
 ## Earlier steps

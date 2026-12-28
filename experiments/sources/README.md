@@ -193,9 +193,9 @@ Ten was then chosen as the plainer number, one that owes nothing to the old rule
 |---|---|---|---|---|
 | *Frankenstein*, two tanks each | 160 | 173 | 14.7 | 16.7 |
 | *Leaves of Grass*, one tank and two | 134 | 147 | 17.7 | 18.8 |
-| *Tender Buttons* | 156 | 168 | 20.0 | 21.3 |
+| *Tender Buttons*, one tank and two | 156 | 163 | 20.0 | 23.8 |
 
-About 12 more worms each, as long as before, and a kill or two more a minute. Word order is level. The two *Frankenstein* tanks (`frankenstein_none10`) are the ones
+Some 7 to 13 more worms each, as long as before, and one to four more kills a minute. Word order is level. The two *Frankenstein* tanks (`frankenstein_none10`) are the ones
 to set other texts beside.
 
 ## The new texts in tanks
@@ -208,11 +208,11 @@ to set other texts beside.
 | Modern English | 169 | 6.5 | 13.9 | 2.98 | 6% |
 | Shakespeare | 157 | 6.8 | 17.6 | 2.55 | 14% |
 | *Frankenstein* | 173 | 6.8 | 16.7 | 3.07 | 5% |
-| *Tender Buttons*, one tank | 168 | 5.8 | 21.3 | 2.75 | 8% |
+| *Tender Buttons* | 163 | 5.8 | 23.8 | 2.73 | 10% |
 | *Leaves of Grass* | 147 | 6.6 | 18.8 | 2.40 | 13% |
 
 All three hold a full tank. Zen Habits has the highest word order of any text so far. The two texts in
-verse have the lowest, and twice as many worms with a little word capitalised for no reason ("For a man Who Must Of
+verse have the lowest, and the most worms with a little word capitalised for no reason ("For a man Who Must Of
 And Why To Know"): each line of verse is printed with a capital, and those words find each other.
 The last column is the share of worms of four words or more with such a word, not first and not after a stop.
 `stray.py` counts them.
@@ -233,3 +233,37 @@ lines of Shakespeare and 6,567 of *Leaves of Grass*. Two tanks each way:
 Word order rises on both, by 0.24 and 0.18, and Shakespeare's stray capitals fall to what prose has. Worms are as
 long as before. *Leaves of Grass* keeps more
 of them. Steven chose to keep every line's capital.
+
+## Openings to test on
+
+Three of the twelve openings above, picked for standing at the extremes, run again now that one word in ten leads: one
+tank each, against the mean of two with no opening. To be kept, an opening had to do the same on all three texts.
+
+| | *Frankenstein* | *Leaves of Grass* | *Tender Buttons* |
+|---|---|---|---|
+| **Worms**: no opening | 173 | 147 | 163 |
+| The door opened. | 182 | 191 | 174 |
+| `<sarcasm>` | 155 | 148 | 160 |
+| Ingredients: two eggs and a cup of | 76 | 71 | 83 |
+| **Kills a minute**: no opening | 16.7 | 18.8 | 23.8 |
+| The door opened. | 6.8 | 6.6 | 8.0 |
+| `<sarcasm>` | 25.6 | 24.9 | 22.6 |
+| Ingredients: two eggs and a cup of | 17.2 | 15.3 | 17.8 |
+| **Word order**: no opening | 3.07 | 2.40 | 2.73 |
+| The door opened. | 3.00 | 2.65 | 2.91 |
+| `<sarcasm>` | 2.97 | 2.80 | 3.04 |
+| Ingredients: two eggs and a cup of | 1.88 | 1.67 | 1.72 |
+
+- **"The door opened."** gives more worms and about a third of the kills on all three.
+- **"Ingredients: two eggs and a cup of"** gives half the worms or fewer, and by far the lowest word order.
+- **`<sarcasm>`** was picked for the most hunting, and on *Tender Buttons* it has no more than no opening does.
+
+So the openings to test on are the first two, beside none.
+
+## What the page suggests
+
+Since 28 December: "The door opened.", "Every night I dream of", "When she woke up,", "God, to the worms:",
+"My advice to you is to never" and "The ship was lost and". They are mostly plain and in the middle of a story, one is
+odd, and between them the tanks run from calm to busy. All six have been run in tanks, all but the first before one word in ten led.
+`<sarcasm>` is not there because its worms do not sound sarcastic, nor the recipe because its worms get stuck on "water".
+The page no longer asks for an unfinished sentence, as the finished one did at least as well.

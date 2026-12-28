@@ -198,8 +198,8 @@
     <p>A tank of living sentences. Each worm is a string of words, swimming about in search of something that could come next: a loose word, or another worm. When it finds one that fits, it eats it and grows. <button type="button" class="plain how">How this works</button></p>
   </div>
   <div class="ask">
-  <label for="opening">How should every worm begin?</label>
-  <p>Leave the sentence unfinished, and every worm goes on from there. Or leave this empty, and worms begin as the book’s sentences do.</p>
+  <label for="opening">What comes before every worm?</label>
+  <p>Every worm goes on from what you write. Stop mid-sentence and they’ll carry on from there, or end with a full stop and they’ll start new sentences. Leave this empty, and worms begin as the book’s sentences do.</p>
   <input id="opening" type="text" maxlength="160" placeholder="Type a beginning, or pick one" spellcheck="false">
   <div id="ideas"></div>
   <div class="book"><span id="book-label">with words from</span><select id="book" aria-labelledby="book-label" disabled><option value="">…</option></select></div>
@@ -301,7 +301,8 @@
   // usual tank, whose worms begin as the book's sentences do. It asks at once, while the words and
   // the model are still on their way.
   const tidy = (t) => t.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 160);
-  const IDEAS = ['Every night I dream of', 'My advice to you is to never', 'She opened the door and', 'I am afraid of', 'Dear mother, I am sorry that', 'When I am old I will'];
+  const trailing = (t, gap = ' ') => (/[.!?]$/.test(t) ? t : `${t}${gap}…`);   // an opening as it is shown: a finished sentence needs no dots
+  const IDEAS = ['The door opened.', 'Every night I dream of', 'When she woke up,', 'God, to the worms:', 'My advice to you is to never', 'The ship was lost and'];   // in this order they take four lines on a phone, and Start shows
   let opening = address.has('opening') ? tidy(address.get('opening')) : null, init = null;
   // The book is chosen on the same screen, and nothing starts until both are. The screen comes back
   // over a running tank to change either. Another book, or a tank after the first, is the page over
@@ -310,7 +311,7 @@
   let took = null, hiding = 0;             // took: what the first tank is waiting for
   for (const t of IDEAS) {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = `${t} …`;
+    b.type = 'button'; b.textContent = trailing(t);
     b.addEventListener('click', () => { box.value = t; box.focus(); });
     $('ideas').append(b);
   }
@@ -367,7 +368,7 @@
     }, 1900);
   }
   function waiting() {
-    const front = wait.querySelector('.front'), words = Object.assign(document.createElement('span'), { className: 'words', textContent: `“${opening} …”` });
+    const front = wait.querySelector('.front'), words = Object.assign(document.createElement('span'), { className: 'words', textContent: `“${trailing(opening)}”` });
     front.replaceChildren(...(opening ? ['Every worm goes on from ', words] : []));
     front.hidden = !opening;
     questions.hidden = true; wait.hidden = false;
@@ -484,7 +485,7 @@
   leave();
   {
     const words = document.createElement('span');
-    words.className = 'words'; words.textContent = opening ? `“${opening}${glued ? '' : ' '}…”` : '';
+    words.className = 'words'; words.textContent = opening ? `“${trailing(opening, glued ? '' : ' ')}”` : '';
     if (noOpening) $('from').append('The opening could not be used.');
     if (opening) $('from').append('Every worm goes on from ', words);
     $('from').hidden = !opening && !noOpening;
@@ -1384,7 +1385,7 @@
   $('lister').firstElementChild.addEventListener('click', (e) => { e.currentTarget.blur(); setList(!list.on); });
   list.el.querySelector('.close').addEventListener('click', () => setList(false));
   for (const x of list.el.querySelectorAll('[data-by]')) x.addEventListener('click', () => { x.blur(); setList(true, x.dataset.by); });
-  list.el.querySelector('.front').textContent = opening ? `${opening}${glued ? '' : ' '}…` : '';
+  list.el.querySelector('.front').textContent = opening ? trailing(opening, glued ? '' : ' ') : '';
   list.el.querySelector('.front').hidden = !opening;
   list.ol.addEventListener('pointerenter', (e) => { list.mouse = e.pointerType !== 'touch'; });
   list.ol.addEventListener('pointerleave', () => { list.mouse = false; });

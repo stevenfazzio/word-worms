@@ -41,11 +41,11 @@ Then open <http://127.0.0.1:8765>.
 
 ## An opening, on trial
 
-The page asks how every worm should begin; left empty, the tank is the usual one. What you type is read by the language model
+The page asks what comes before every worm; left empty, the tank is the usual one. What you type is read by the language model
 before each worm's own words, though no worm holds it, and it decides two things about the
 tank. The words likeliest to come straight after it can lead worms, in place of those that
-begin the book's sentences. And the words it makes likelier turn up more often. An unfinished sentence works
-best. After an open quote, a bracket or a dash, a worm's first word is read with no space
+begin the book's sentences. And the words it makes likelier turn up more often. After an unfinished sentence
+worms go on from the middle of it; after a finished one they begin sentences of their own. After an open quote, a bracket or a dash, a worm's first word is read with no space
 before it, as it would be printed. The book is chosen on the same screen, which comes back
 over the tank to change either. The caption shows the opening, dimmed, before a worm's own
 words.
