@@ -20,9 +20,8 @@ any of them.
 
 ## What you are looking at
 
-The page first says what this is, and asks for a book and for the start of a sentence,
-which every worm then goes on from. Without one, the tank is as described here. You see
-the whole tank from afar. Click a worm to follow it: the first time, the camera goes in until
+The page says what this is while the language model loads, and then opens on a tank with
+words from *Frankenstein*. You see the whole tank from afar. Click a worm to follow it: the first time, the camera goes in until
 you can read it. The
 numbers here are those of the [rules](#the-nine-rules).
 
@@ -58,7 +57,7 @@ numbers here are those of the [rules](#the-nine-rules).
 | click a count at the bottom | go to the next worm, the next of the longest worms, or the next hunter |
 | `L`, or **List the worms** at top right | list every living worm, by fit (its bonds added up), length or carnivory; click one to go to it |
 | click the minimap | jump there |
-| **New opening or book** at top left | choose either, or both, and start again |
+| **New tank** at top left | start again, with a choice of book and, if you like, an opening: text that every worm goes on from |
 
 Choosing a book reloads the page with its name in the address, so
 `?text=moby_dick` links straight to that tank.

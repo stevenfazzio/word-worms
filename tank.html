@@ -45,14 +45,12 @@
   #side > .plain { display: block; margin-top: 11px; text-align: left; }
   .plain:hover, .plain:focus-visible { color: #f6f2e8; border-color: #7f8c96; outline: none; }
   #start { position: fixed; inset: 0; z-index: 5; display: flex; overflow: auto; background: #04070c; transition: opacity .8s; }
-  #start.over { background: rgba(4,7,12,.93); }   /* brought back while a tank is running */
   #start[hidden], #start [hidden] { display: none; }
-  #start form { margin: auto; width: min(620px, 88vw); padding: 24px 0; }
-  /* What this is, for someone who has just arrived: gone when the screen comes back over a tank. The
+  #start .inner { margin: auto; width: min(620px, 88vw); padding: 24px 0; }
+  /* What this is, for someone who has just arrived. The
      title is a worm as the tank draws one close up: a violet body to each word, the first a little larger,
      a joint under the skin, and a white dot at the head. (The tank's joints are paler: here one read as a hyphen.) */
   #start .what { margin: 0 0 44px; }
-  #start.over .what { display: none; }
   #start h1 { display: flex; align-items: center; isolation: isolate; margin: 0 0 22px -4px; color: #f6f2e8; font: clamp(38px, 10.6vw, 54px)/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   #start h1 span { position: relative; padding: 0 .2em .06em; border-radius: 1em; background: rgba(128,112,194,.4); line-height: 1.02; animation: sway 5s ease-in-out infinite alternate; }
   #start h1 span:first-child { padding: .04em .2em .12em .5em; line-height: 1.1; transform-origin: 100% 50%; --bend: 2.6deg; }
@@ -64,29 +62,9 @@
   #start .what p { margin: 0; color: #b9c4cc; font-size: 16px; line-height: 1.6; }
   #start .what .plain { color: #b9c4cc; }
   #start .what .plain:hover, #start .what .plain:focus-visible { color: #f6f2e8; }
-  #start.over label { font-size: 25px; }
-  #start label { display: block; color: #e9e4d8; font: 20px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   #start p { margin: 5px 0 14px; color: #8794a0; font-size: 14px; line-height: 1.5; }
-  #start input { box-sizing: border-box; width: 100%; padding: 10px 2px; border: 0; border-bottom: 1px solid #3a4853; border-radius: 0; background: none;
-    color: #f6f2e8; caret-color: #f4c653; font: italic 23px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; outline: none; }
-  #start input:focus { border-color: #f4c653; }
-  #start input::placeholder { color: #66727c; }
-  #ideas { margin: 16px 0 28px; display: flex; flex-wrap: wrap; gap: 8px; }
-  #ideas button { padding: 7px 12px; border: 1px solid #22303c; border-radius: 16px; background: none; color: #a9b6c0; cursor: pointer;
-    font: italic 15px/1.2 "Iowan Old Style", Palatino, Georgia, serif; }
-  #ideas button:hover, #ideas button:focus-visible { color: #f6f2e8; border-color: #7f8c96; outline: none; }
-  #start .book { display: flex; align-items: baseline; gap: 14px; margin: 0 0 30px; color: #8794a0; font-size: 14px; white-space: nowrap; }
-  #start select { flex: 1; min-width: 0; padding: 9px 26px 9px 2px; border: 0; border-bottom: 1px solid #3a4853; border-radius: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
-    color: #f6f2e8; background: linear-gradient(45deg, transparent 50%, #b9c4cc 50%) right 9px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, #b9c4cc 50%) right 4px center / 5px 5px no-repeat;
-    font: 18px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-overflow: ellipsis; outline: none; }
-  #start select:focus-visible { border-color: #f4c653; }
-  #start option { color: #d5dce1; background: #0b121a; }
-  #start .go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; font-size: 13px; }
-  #start .go [type=submit] { padding: 11px 20px; border: 0; border-radius: 3px; background: #e9e4d8; color: #0b121a; cursor: pointer; font: inherit; font-weight: 600; }
-  #start .go [type=submit]:hover, #start .go [type=submit]:focus-visible { background: #f4c653; outline: none; }
-  #start .go [type=submit]:disabled { background: #2a3640; color: #7f8c96; cursor: default; }
   #start .state { min-height: 20px; margin: 18px 0 0; font-size: 12px; }
-  /* The wait for the model, in place of the questions: what was asked for, how a worm grows, and how far it has got. */
+  /* While the model loads: the opening, if there is one, how a worm grows, and how far the loading has got. */
   #start .front { margin: 0 0 30px; color: #8794a0; font-size: 16px; }
   #start .front .words { color: #f6f2e8; font: italic 21px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   #grow { height: 150px; }
@@ -159,11 +137,11 @@
   #capbox .weak { color: #ff8460; }
   #capbox .gut { color: #7f8c96; font-style: italic; }
   #capbox .sub { margin-top: 5px; letter-spacing: .14em; text-transform: uppercase; color: #8794a0; min-height: 15px; }
-  /* what this is and how to look at it, over the start screen or the tank */
-  #about { box-sizing: border-box; width: min(660px, 92vw); max-height: min(780px, 88vh); padding: 26px 30px 24px; overflow: auto; border: 1px solid #22303c; border-radius: 4px;
+  /* what this is and how to look at it, over the loading screen or the tank */
+  dialog { box-sizing: border-box; width: min(660px, 92vw); max-height: min(780px, 88vh); padding: 26px 30px 24px; overflow: auto; border: 1px solid #22303c; border-radius: 4px;
     background: #0a1119; color: #a9b6c0; color-scheme: dark; font-size: 14px; line-height: 1.55; }
-  #about::backdrop { background: rgba(4,7,12,.72); }
-  #about h2, #about h3 { margin: 0; outline: none; color: #e9e4d8; font: 25px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  dialog::backdrop { background: rgba(4,7,12,.72); }
+  dialog h2, dialog h3 { margin: 0; outline: none; color: #e9e4d8; font: 25px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   #about h3 { margin-top: 22px; font-size: 18px; }
   #about p { margin: 10px 0 0; }
   #about dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 18px; margin: 10px 0 0; }
@@ -176,7 +154,34 @@
   #about .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; font-size: 13px; }
   #about .end button { padding: 10px 20px; border: 0; border-radius: 3px; background: #e9e4d8; color: #0b121a; cursor: pointer; font: inherit; font-weight: 600; }
   #about .end button:hover, #about .end button:focus-visible { background: #f4c653; outline: none; }
-  @media (max-width: 520px) { #about { padding: 20px 18px; } #about dl { grid-template-columns: 1fr; gap: 0; } #about dd { margin-bottom: 8px; } }
+  /* the panel a new tank is asked for in */
+  #new label { display: block; color: #e9e4d8; font: 20px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  #new input { box-sizing: border-box; width: 100%; padding: 10px 2px; border: 0; border-bottom: 1px solid #3a4853; border-radius: 0; background: none;
+    color: #f6f2e8; caret-color: #f4c653; font: italic 23px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; outline: none; }
+  #new input:focus { border-color: #f4c653; }
+  #new input::placeholder { color: #66727c; }
+  #ideas { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  #ideas button { padding: 7px 12px; border: 1px solid #22303c; border-radius: 16px; background: none; color: #a9b6c0; cursor: pointer;
+    font: italic 15px/1.2 "Iowan Old Style", Palatino, Georgia, serif; }
+  #ideas button:hover, #ideas button:focus-visible { color: #f6f2e8; border-color: #7f8c96; outline: none; }
+  #new .book { display: flex; align-items: baseline; gap: 14px; margin: 18px 0 22px; color: #8794a0; font-size: 14px; white-space: nowrap; }
+  #new select { flex: 1; min-width: 0; padding: 9px 26px 9px 2px; border: 0; border-bottom: 1px solid #3a4853; border-radius: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
+    color: #f6f2e8; background: linear-gradient(45deg, transparent 50%, #b9c4cc 50%) right 9px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, #b9c4cc 50%) right 4px center / 5px 5px no-repeat;
+    font: 18px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-overflow: ellipsis; outline: none; }
+  #new select:focus-visible { border-color: #f4c653; }
+  #new option { color: #d5dce1; background: #0b121a; }
+  #new .go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; font-size: 13px; }
+  #new .go [type=submit] { padding: 11px 20px; border: 0; border-radius: 3px; background: #e9e4d8; color: #0b121a; cursor: pointer; font: inherit; font-weight: 600; }
+  #new .go [type=submit]:hover, #new .go [type=submit]:focus-visible { background: #f4c653; outline: none; }
+  #new label { margin-top: 20px; }
+  #new details p { margin: 5px 0 12px; }
+  #new summary { width: max-content; padding: 2px 0; list-style: none; cursor: pointer; color: #b9c4cc; }
+  #new summary::-webkit-details-marker { display: none; }
+  #new summary:hover, #new summary:focus-visible { color: #f6f2e8; outline: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #7f8c96; }
+  #new summary::before { content: "+ Add an opening"; }
+  #new [open] summary::before { content: "− No opening"; }
+  #new .go { margin-top: 28px; }
+  @media (max-width: 520px) { dialog { padding: 20px 18px; } #about dl { grid-template-columns: 1fr; gap: 0; } #about dd { margin-bottom: 8px; } }
   #map { position: fixed; right: 14px; top: 14px; width: 168px; height: 116px; border: 1px solid #1d2a36;
     background: rgba(5,9,15,.8); cursor: pointer; touch-action: none; }
 </style>
@@ -188,36 +193,39 @@
   <div id="title">Word worms</div>
   <div id="credit"></div>
   <div id="from"></div>
-  <button class="plain" id="anew" type="button">New opening or book</button>
+  <button class="plain" id="anew" type="button">New tank</button>
   <button class="plain how" type="button">How this works</button>
   <div id="hint">click a worm to read it · double-click to go closer · drag to look around</div>
 </div>
-<div id="start" hidden><form autocomplete="off">
+<div id="start" hidden><div class="inner">
   <div class="what">
     <h1 aria-label="Word worms"><span>Word</span><i></i><span>worms</span></h1>
     <p>A tank of living sentences. Each worm is a string of words, swimming about in search of something that could come next: a loose word, or another worm. When it finds one that fits, it eats it and grows. <button type="button" class="plain how">How this works</button></p>
   </div>
-  <div class="ask">
-  <label for="opening">What comes before every worm?</label>
-  <p>Every worm goes on from what you write. Stop mid-sentence and they’ll carry on from there, or end with a full stop and they’ll start new sentences. Leave this empty, and worms begin as the book’s sentences do.</p>
-  <input id="opening" type="text" maxlength="160" placeholder="Type a beginning, or pick one" spellcheck="false">
-  <div id="ideas"></div>
-  <div class="book"><span id="book-label">with words from</span><select id="book" aria-labelledby="book-label" disabled><option value="">…</option></select></div>
-  <div class="go"><button type="submit">Start the tank</button><button type="button" class="plain" id="back" hidden>Back to the tank</button></div>
-  <p class="state" role="status"></p>
-  </div>
-  <div class="wait" hidden>
+  <div class="wait">
     <p class="front"></p>
     <div id="grow"><div class="worm"></div><div class="loose"></div><p></p></div>
     <progress max="1" value="0" aria-label="Loading the language model"></progress>
     <p class="state"></p>
   </div>
-</form></div>
+</div></div>
 <script>document.getElementById('start').hidden = false;   // now, and not once the words are here: the tank would show first</script>
+<dialog id="new" aria-labelledby="new-title"><form autocomplete="off">
+  <h2 id="new-title">New tank</h2>
+  <div class="book"><span id="book-label">Words from</span><select id="book" aria-labelledby="book-label"></select></div>
+  <details>
+    <summary></summary>
+    <label for="opening">What comes before every worm?</label>
+    <p>Every worm goes on from what you write. Stop mid-sentence and they’ll carry on from there, or end with a full stop and they’ll start new sentences.</p>
+    <input id="opening" type="text" maxlength="160" placeholder="Type a beginning, or pick one" spellcheck="false">
+    <div id="ideas"></div>
+  </details>
+  <div class="go"><button type="submit">Start</button><button type="button" class="plain" id="back">Back to the tank</button></div>
+</form></dialog>
 <dialog id="about" aria-labelledby="about-title">
   <h2 id="about-title" tabindex="-1" autofocus>How this works</h2>
   <p>Every worm here is a string of words, swimming about in search of what could come next. When it finds something that fits, it eats it, and its meal becomes its new tail. Nobody writes the sentences: they’re what’s left of who ate whom.</p>
-  <p>A small language model, running in your browser, judges what fits. It reads your opening before it reads a worm, so each worm grows as a way of going on from there. Your opening also decides which words worms can begin with, and which words from the book turn up more often. Without an opening, worms begin with the words that begin the book’s sentences.</p>
+  <p>A small language model, running in your browser, judges what fits. Worms begin with the words that begin the book’s sentences. A new tank can have an opening instead: some text of yours that the model reads before it reads a worm, so each worm grows as a way of going on from there. The opening decides which words worms can begin with, and which words from the book turn up more often.</p>
   <p>Worms eat each other, too. The likelier it is that what comes next is the beginning of another worm, the more a worm hunts. They also flee, starve and break apart, and a piece that begins with the right kind of word swims off as a new worm.</p>
   <h3>What you’re looking at</h3>
   <dl>
@@ -282,10 +290,10 @@
   // the old one finds words of another build and loads again, once.
   const BUILD = 'BUILD_ID';
 
-  const about = $('about');                // a dialog: Esc closes it, and the keys under it are its own
+  const about = $('about'), panel = $('new');   // dialogs: Esc closes one, and the keys under it are its own
   for (const b of document.querySelectorAll('.how')) b.addEventListener('click', () => { b.blur(); about.showModal(); about.scrollTop = 0; });
   $('about-close').addEventListener('click', () => about.close());
-  about.addEventListener('click', (e) => { if (e.target === about) about.close(); });   // on the water round it (the panel's own parts are targets of their own)
+  for (const d of [about, panel]) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });   // on the water round it (a dialog's own parts are targets of their own)
   const outdated = (build) => {
     try {
       if (build === BUILD || sessionStorage.getItem('word-worms: build') === build) return false;
@@ -296,55 +304,49 @@
   // ---------------------------------------------------------------- the opening
   // Some text of the viewer's own, which the language model reads before every worm, as if each
   // went on from it (`open` in tank_sim.js). It decides which words can lead a worm and which words
-  // the tank is given, so it has to be known before the tank can be made: the page asks for it,
-  // unless the address has it (?opening=Every+night+I+dream+of), or has it empty, which is the
-  // usual tank, whose worms begin as the book's sentences do. It asks at once, while the words and
-  // the model are still on their way.
+  // the tank is given, so it has to be known before the tank can be made. Without one, which is the
+  // usual tank, worms begin as the book's sentences do. It is in the address
+  // (?opening=Every+night+I+dream+of), and so is the book: the page opens on that tank, or on the
+  // usual one, and asks nothing.
   const tidy = (t) => t.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 160);
   const trailing = (t, gap = ' ') => (/[.!?]$/.test(t) ? t : `${t}${gap}…`);   // an opening as it is shown: a finished sentence needs no dots
-  const IDEAS = ['The door opened.', 'Every night I dream of', 'When she woke up,', 'God, to the worms:', 'My advice to you is to never', 'The ship was lost and'];   // in this order they take four lines on a phone, and Start shows
-  let opening = address.has('opening') ? tidy(address.get('opening')) : null, init = null;
-  // The book is chosen on the same screen, and nothing starts until both are. The screen comes back
-  // over a running tank to change either. Another book, or a tank after the first, is the page over
-  // again with both in its address.
-  const box = $('opening'), book = $('book'), start = $('start'), questions = start.querySelector('.ask'), wait = start.querySelector('.wait');
-  let took = null, hiding = 0;             // took: what the first tank is waiting for
+  const IDEAS = ['Every night I dream of', 'When she woke up,', 'The ship was lost and', 'My advice to you is to never', 'God, to the worms:', 'The door opened.'];
+  let opening = tidy(address.get('opening') || ''), init = null;
+  // Another tank is asked for in a panel over the one that is running, filled in with what that one has.
+  // It is the page over again, with both in its address, to share or to load again.
+  const box = $('opening'), book = $('book'), more = panel.querySelector('details'), start = $('start'), wait = start.querySelector('.wait');
   for (const t of IDEAS) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = trailing(t);
-    b.addEventListener('click', () => { box.value = t; box.focus(); });
+    b.addEventListener('click', () => { box.value = t; });
     $('ideas').append(b);
   }
-  const other = () => !!init && book.value !== init.text;   // another book than the one that is here (no choice until its list has come)
-  const there = (text) => {                // the address of the tank with that opening and the book that is chosen
-    const to = new URL(location.href);
-    if (other() || to.searchParams.has('text')) to.searchParams.set('text', book.value || wanted);
-    to.searchParams.set('opening', text);
-    return to;
-  };
-  function begin(text) {
-    if (!took || other()) { location.href = there(text); return; }
-    history.replaceState(null, '', there(text));   // so that the address is this tank's, to share or to load again
-    took(text); took = null;
-  }
-  start.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); if (wait.hidden) begin(tidy(box.value)); });
-  function leave() {
+  $('anew').addEventListener('click', () => {
+    $('anew').blur();
+    book.value = init.text; box.value = opening; more.open = !!opening;
+    panel.showModal();
+  });
+  $('back').addEventListener('click', () => panel.close());
+  panel.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const to = new URL(location.href), text = more.open ? tidy(box.value) : '';   // folded away, there is none
+    if (book.value !== init.text || to.searchParams.has('text')) to.searchParams.set('text', book.value);
+    if (text) to.searchParams.set('opening', text); else to.searchParams.delete('opening');
+    location.href = to;
+  });
+  // Until the tank can start a screen says what this is and shows how a worm grows: an example, and
+  // not this tank. Someone who has never seen it has time to read it, even if the model is quick.
+  const SEEN = 'word-worms: seen', READING = 7000;
+  let loading = true;
+  async function leave() {
+    let seen = false;
+    try { seen = !!localStorage.getItem(SEEN); localStorage.setItem(SEEN, '1'); } catch { /* nowhere to keep it */ }
+    if (!seen) await new Promise((r) => setTimeout(r, READING - performance.now()));
+    clearTimeout(growing);
+    loading = false; say();
     start.style.opacity = 0; start.style.pointerEvents = 'none';
-    clearTimeout(hiding);
-    hiding = setTimeout(() => { start.hidden = true; }, 800);
+    setTimeout(() => { start.hidden = true; }, 800);
   }
-  function reopen() {                      // over the tank, with what it has now filled in
-    clearTimeout(hiding);
-    questions.hidden = false; wait.hidden = true;
-    box.value = opening; book.value = init.text;
-    start.querySelector('.ask .state').textContent = '';
-    start.classList.add('over'); start.style.opacity = 1; start.style.pointerEvents = '';
-    start.hidden = $('back').hidden = false;
-    box.focus();
-  }
-  $('back').addEventListener('click', leave);
-  // Until the tank can start the screen stays, for someone who came by a link too, and shows how a worm
-  // grows: an example, and not this tank.
   const GROWTH = [
     ['my', null, 'A worm begins as a single word.'],
     ['cottage', ['of', 'cottage'], '“Cottage” could come after “my”, so the worm eats it.'],
@@ -367,23 +369,17 @@
       next(() => grow((i + 1) % GROWTH.length), i === GROWTH.length - 1 ? 4500 : 2200);
     }, 1900);
   }
-  function waiting() {
-    const front = wait.querySelector('.front'), words = Object.assign(document.createElement('span'), { className: 'words', textContent: `“${trailing(opening)}”` });
-    front.replaceChildren(...(opening ? ['Every worm goes on from ', words] : []));
-    front.hidden = !opening;
-    questions.hidden = true; wait.hidden = false;
-    start.scrollTop = 0;
-    grow();
-  }
-  const chosen = opening !== null ? null : new Promise((done) => { took = done; box.focus(); });
-  if (chosen) chosen.then((text) => { opening = text; waiting(); }); else waiting();
+  if (opening) {
+    const words = Object.assign(document.createElement('span'), { className: 'words', textContent: `“${trailing(opening)}”` });
+    wait.querySelector('.front').append('Every worm goes on from ', words);
+  } else wait.querySelector('.front').hidden = true;
+  grow();
 
   let modelMsg = '';
-  function say(what = modelMsg, share) {   // where it can be read: on the screen that asks, on the one that waits, or over the tank
+  function say(what = modelMsg, share) {   // where it can be read: on the screen that waits, or over the tank
     modelMsg = what;
-    const first = !start.hidden && !start.classList.contains('over');
-    $('msg').textContent = first ? '' : modelMsg;
-    for (const el of start.querySelectorAll('.state')) el.textContent = first ? modelMsg : '';
+    $('msg').textContent = loading ? '' : modelMsg;
+    wait.querySelector('.state').textContent = loading ? modelMsg : '';
     if (share !== undefined) wait.querySelector('progress').value = share;
   }
   say('fetching the words…');
@@ -402,7 +398,6 @@
   }
   book.replaceChildren();
   for (const t of init.texts) book.append(new Option(`${t.title} · ${t.credit}`, t.id));
-  book.value = init.text; book.disabled = false;
   // Words leave the tank and others come from the whole book: a loose word, or a dead string
   // whole, after 11 minutes on average (`looseLife` in tank_sim.js), and the tank keeps the
   // same share of heads. ?turnover=180 in the address makes that 180 seconds; ?turnover=0
@@ -455,7 +450,6 @@
   model.postMessage({ model: init.model, score: init.score, scent: init.scent, vocab: init.vocab, fit: init.fit });
   const ask = (m) => new Promise((done) => { m.id = ++askId; asked.set(m.id, done); model.postMessage(m); });
 
-  if (chosen) await chosen;
   await settled;
   let glued = false;                       // the opening ends in a quote or the like, and worms follow it with no space
   let noOpening = '';                      // why there is none, if one was asked for
@@ -481,15 +475,13 @@
     }
     say();
   }
-  clearTimeout(growing);
-  leave();
+  await leave();
   {
     const words = document.createElement('span');
     words.className = 'words'; words.textContent = opening ? `“${trailing(opening, glued ? '' : ' ')}”` : '';
     if (noOpening) $('from').append('The opening could not be used.');
     if (opening) $('from').append('Every worm goes on from ', words);
     $('from').hidden = !opening && !noOpening;
-    $('anew').addEventListener('click', () => { $('anew').blur(); reopen(); });
   }
   const { Tank, DIGEST, SEARCH, TASTE, SWALLOW } = TankSim;
   const BASE = TankSim.DEFAULTS.base, DT = TankSim.DEFAULTS.dt;
@@ -773,7 +765,7 @@
   const dctx = dyeCv.getContext('2d'), dimg = dctx.createImageData(sim.gw, sim.gh);
   for (let q = 0; q < dimg.data.length; q += 4) { dimg.data[q] = 255; dimg.data[q + 1] = 150; dimg.data[q + 2] = 22; }
   // The glows in the water, both of them. Off until asked for, and then on in this browser tab for
-  // the tanks that follow, as each new opening loads the page again.
+  // the tanks that follow, as each new tank loads the page again.
   const SCENTS = 'word-worms: scents';
   let showWater = false;
   function scents(on) {
@@ -1256,8 +1248,7 @@
   canvas.addEventListener('pointerleave', () => { mouse.over = false; });
   function setSpeed(s) { speed = clamp(s, 0.5, 4); }
   window.addEventListener('keydown', (e) => {
-    if (about.open) return;
-    if (!start.hidden && start.style.opacity !== '0') { if (e.key === 'Escape') leave(); return; }   // the screen has its own keys
+    if (about.open || panel.open) return;
     if (list.el.contains(e.target) && e.key !== 'Escape') return;   // so has the list, when it has been tabbed into
     const step = 140 / cam.z;
     if ('0=+-_'.includes(e.key)) glide.to = 0;

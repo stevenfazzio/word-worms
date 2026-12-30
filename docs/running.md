@@ -41,23 +41,22 @@ Then open <http://127.0.0.1:8765>.
 
 ## An opening, on trial
 
-The page asks what comes before every worm; left empty, the tank is the usual one. What you type is read by the language model
-before each worm's own words, though no worm holds it, and it decides two things about the
+The page opens on the usual tank. **New tank** asks for a book, and can be unfolded to give an opening
+too. What you type is read by the language model before each worm's own words, though no worm holds it, and it decides two things about the
 tank. The words likeliest to come straight after it can lead worms, in place of those that
 begin the book's sentences. And the words it makes likelier turn up more often. After an unfinished sentence
 worms go on from the middle of it; after a finished one they begin sentences of their own. After an open quote, a bracket or a dash, a worm's first word is read with no space
-before it, as it would be printed. The book is chosen on the same screen, which comes back
-over the tank to change either. The caption shows the opening, dimmed, before a worm's own
+before it, as it would be printed. The panel opens with what the
+running tank has filled in, and folding the opening away leaves it out. The caption shows the opening, dimmed, before a worm's own
 words.
 
-`?opening=Every+night+I+dream+of` in the address goes to that tank without asking, and an empty
-`?opening=` to the usual one. While the model loads, the page says what this is and shows how a
-worm grows, so that a link explains itself. `?tilt=` from 0 to 1 sets how far the opening decides which
+`?opening=Every+night+I+dream+of` in the address goes to that tank. While the model loads, the page says what this is and
+shows how a worm grows, for at least seven seconds the first time. `?tilt=` from 0 to 1 sets how far the opening decides which
 words turn up (0.5 as it comes). The rules are `open` and `headsAfter` in `tank_sim.js`.
 [What was tried](../experiments/prompt/README.md).
 
 A film used to come first, following one worm through a hunt. It was dropped when the page
-began to ask for an opening. It is still in `experiments/intro`, and `make_intro.js` there
+began to ask for an opening, which it no longer does first. The film is still in `experiments/intro`, and `make_intro.js` there
 writes it out as a page of its own.
 
 ## The tank as it was before
