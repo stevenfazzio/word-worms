@@ -91,9 +91,9 @@ that it has only smell.
 
 **On screen.** A dotted ring round a followed worm's mouth is its sight. Inside it the
 first words it would go for light up, and the other loose words dim. For a gold worm
-those are the heads of other worms. Beyond the ring such a word shows only faintly:
-the worm would take it, and does not know it is there. A word it has just refused
-stays in sight, unlit.
+those are the heads of other worms. Beyond the ring nothing lights up, wanted or not:
+the worm has only smell to go by there. A word it has just refused stays in sight,
+unlit.
 
 ## 5. Steering
 

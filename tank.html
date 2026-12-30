@@ -636,14 +636,12 @@
     return ch || null;
   }
 
-  // What the worm the camera is with would go for lights up: every first word that passes the test
-  // the worm itself makes at close range (sniff, in tank_sim.js), how it smells to this worm
-  // against how hungry the worm is. It can only tell words apart within sight of its mouth, where
-  // a ring is drawn: inside it a word is lit as the worm weighs it, nearness and all; outside, only
-  // faintly, as one it would take if it came by. A word it has just refused stays in sight, unlit,
-  // until it may try it again.
+  // What the worm the camera is with would go for lights up: every first word in sight that passes
+  // the test the worm itself makes there (sniff, in tank_sim.js), how much it wants the word, less
+  // for one further off, against how hungry it is. Sight ends at the ring drawn round its mouth, and
+  // so does the light: beyond it the worm has only smell, which the water shows. A word it has just
+  // refused stays in sight, unlit, until it may try it again.
   const wish = { id: 0, key: '', ch: null, on: 0, lim: 0, carnivory: 0 };
-  const FAR = 0.3;                         // how much of its light a wanted word out of sight has
   function wishing(real) {
     const ch = followed(), ok = ch && ch.alive && ch.crave && !ch.gut.length && !ch.heldBy, key = ok ? ch.id + ' ' + ch.craveKey : '';
     if (key !== wish.key) {                // let the old wish fade before the new one shows
@@ -666,8 +664,8 @@
     if (refused(ch)) return 0;
     const s = wish.x[sim.type[ch.words[0]]] - wish.lim, me = wish.ch;
     const d = me.target === ch.id ? 0.5 : Math.hypot(ch.hx - me.hx, ch.hy - me.hy) / P.sight;   // what it is going for stays lit
-    const near = 1 - smooth(1, 1.06, d);
-    return wish.on * lerp(FAR * smooth(-0.15, 0.1, s), smooth(-0.15, 0.1, s - 0.5 * Math.min(d, 1)), near);
+    const near = 1 - smooth(1, 1.06, d);   // fades out just past the ring
+    return wish.on * near * smooth(-0.15, 0.1, s - 0.5 * Math.min(d, 1));
   }
 
   // Worms go on swimming and spending energy while the model thinks, so a tank that got far ahead of
