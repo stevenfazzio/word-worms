@@ -7,7 +7,7 @@ began a sentence in the book, so the likelier a new sentence is to come next, th
 hunts other worms. After "and" it seldom does; after a full stop it wants little else. Worms
 also flee, starve and break apart, and a piece that begins with such a word swims off as a
 new worm.
-Nobody writes the sentences; they're what's left of who ate whom.
+Nobody writes the sentences; they're what's left of who ate what.
 
 **Watch it: <https://stevenfazzio.com/word-worms/>** (a 61 MB download the first
 time)
