@@ -56,6 +56,7 @@ numbers here are those of the [rules](#the-nine-rules).
 | `T`, or **Show scents** at top right | show the scents in the water, or hide them again |
 | click a count at the bottom | go to the next worm, the next of the longest worms, or the next hunter |
 | `L`, or **List the worms** at top right | list every living worm, by fit (its bonds added up), length or carnivory; click one to go to it |
+| `G`, or **Show the graphs** at top right | see how the tank has changed since it opened: worms alive, their average length, where the words are, and worms born, eaten and starved a minute. Point at a graph, or use the arrow keys, to read it at another time |
 | click the minimap | jump there |
 | **New tank** at top left | start again, with a choice of book and, if you like, an opening: text that every worm goes on from |
 

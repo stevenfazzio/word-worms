@@ -31,7 +31,7 @@
      the water up there (see the gradient in draw), so that it dims worms and does not show over empty water. */
   #side::before, #corner { content: ""; position: absolute; z-index: -1; inset: -14px 0 0 -18px;
     background: rgba(7,16,24,.74); box-shadow: 0 0 34px 34px rgba(7,16,24,.74); pointer-events: none; }
-  #corner { position: fixed; z-index: auto; inset: 0 0 auto auto; width: 176px; height: 196px; }
+  #corner { position: fixed; z-index: auto; inset: 0 0 auto auto; width: 176px; height: 218px; }
   #title .name { color: #b9c4cc; }
   #credit { margin-top: 3px; letter-spacing: .04em; text-transform: none; color: #8794a0;
     font: italic 12px "Iowan Old Style", Palatino, Georgia, serif; }
@@ -98,15 +98,16 @@
   #ctl { top: 138px; right: 14px; pointer-events: auto; cursor: pointer; text-align: right; }
   #scents { top: 160px; right: 14px; }
   #lister { top: 182px; right: 14px; }
-  /* every living worm, in words */
-  #list { position: fixed; z-index: 3; top: min(212px, 32vh); right: 14px; bottom: 14px; width: 340px; display: flex; flex-direction: column; box-sizing: border-box;
+  #grapher { top: 204px; right: 14px; }
+  /* beside the tank, one or the other: every living worm, in words, and how the tank has changed */
+  #list, #graph { position: fixed; z-index: 3; top: min(234px, 32vh); right: 14px; bottom: 14px; width: 340px; display: flex; flex-direction: column; box-sizing: border-box;
     border: 1px solid #1d2a36; border-radius: 3px; background: rgba(5,9,15,.97); }
-  #list[hidden] { display: none; }
+  #list[hidden], #graph[hidden] { display: none; }
   #list .front { padding: 13px 14px 0; color: #8794a0; font: italic 16px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
-  #list .by { display: flex; gap: 16px; padding: 11px 14px 10px; border-bottom: 1px solid #1d2a36; letter-spacing: .14em; text-transform: uppercase; color: #66727c; }
-  #list .by .plain { border-color: transparent; }
-  #list .by .plain[aria-pressed=true] { color: #f6f2e8; border-color: #7f8c96; }
-  #list .by .close { margin-left: auto; }
+  #list .by, #graph .by { display: flex; gap: 16px; padding: 11px 14px 10px; border-bottom: 1px solid #1d2a36; letter-spacing: .14em; text-transform: uppercase; color: #66727c; }
+  #list .by .plain, #graph .by .plain { border-color: transparent; }
+  #list .by .plain[aria-pressed=true], #graph .by .plain[aria-pressed=true] { color: #f6f2e8; border-color: #7f8c96; }
+  #list .by .close, #graph .by .close { margin-left: auto; }
   #list ol { position: relative; flex: 1; margin: 0; padding: 5px 0; overflow: hidden auto; overscroll-behavior: contain; list-style: none; color-scheme: dark; scrollbar-width: thin; }
   #list li button { display: flex; align-items: baseline; gap: 9px; box-sizing: border-box; width: 100%; padding: 5px 14px 5px 11px; border: 0; border-left: 3px solid transparent; background: none; cursor: pointer;
     text-align: left; color: #d5dce1; font: 16px/1.32 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
@@ -118,9 +119,22 @@
   @media (hover: hover) { #list li button:hover { background: rgba(127,140,150,.11); color: #f6f2e8; } }
   #list li.on button { border-left-color: #f6f2e8; background: rgba(127,140,150,.16); color: #f6f2e8; }
   #list li.gone button { opacity: .32; cursor: default; }
+  #graph .plots { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 11px 14px 10px; overflow: hidden auto; overscroll-behavior: contain; color-scheme: dark; scrollbar-width: thin;
+    cursor: crosshair; touch-action: pan-y; }
+  #graph .plots:focus { outline: none; }
+  #graph .plots:focus-visible { box-shadow: inset 0 0 0 1px #3a4853; }
+  #graph figure { flex: 1 1 0; min-height: 88px; max-height: 190px; display: flex; flex-direction: column; margin: 0; }
+  #graph figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; color: #8794a0; font-size: 12px; }
+  #graph figcaption .name { flex: 1 0 auto; }
+  #graph figcaption b { color: #f6f2e8; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #graph figcaption i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; }
+  #graph figcaption i.line { height: 2px; border-radius: 1px; vertical-align: 3px; }
+  #graph .many .name { flex-basis: 100%; }
+  #graph canvas { flex: 1; display: block; width: 100%; height: 0; min-height: 0; margin-top: 4px; }
+  #graph .when { display: flex; justify-content: space-between; padding: 0 14px 10px; color: #8794a0; font-size: 12px; }
   @media (min-width: 761px) { body.listing #capbox { padding-right: calc(354px + 4%); } }   /* 340 and its margin: LISTED in the script */
   @media (max-width: 760px) {              /* no room beside the tank: the lower half */
-    #list { top: 50%; left: 0; right: 0; bottom: 0; width: auto; border-width: 1px 0 0; border-radius: 0; }
+    #list, #graph { top: 50%; left: 0; right: 0; bottom: 0; width: auto; border-width: 1px 0 0; border-radius: 0; }
     body.listing #stats { bottom: calc(50% + 12px); }
     body.listing #capbox { --foot: 42px; bottom: 50%; }
   }
@@ -245,7 +259,8 @@
     <dt>Click a worm</dt><dd>follow it. Click anywhere else, or press Esc, to let it go.</dd>
     <dt>Click a count</dt><dd>go through the worms, the longest or the hunters, one at a time</dd>
     <dt>List the worms</dt><dd>read every living worm at once. Fit adds up how well each word follows the ones before it. Click a worm to go to it.</dd>
-    <dt>Keys</dt><dd>space to pause, [ and ] for speed, T for scents, L for the list, 0 for the whole tank</dd>
+    <dt>Show the graphs</dt><dd>see how the tank has changed since it opened. Point at a graph to read it at that time.</dd>
+    <dt>Keys</dt><dd>space to pause, [ and ] for speed, T for scents, L for the list, G for the graphs, 0 for the whole tank</dd>
   </dl>
   <div class="end"><a href="https://github.com/stevenfazzio/word-worms" target="_blank" rel="noopener">The full rules, and the code</a><button type="button" id="about-close">Close</button></div>
 </dialog>
@@ -255,10 +270,16 @@
 <div class="hud" id="ctl"></div>
 <div class="hud" id="scents"><button class="plain" type="button" aria-pressed="false">Show scents</button></div>
 <div class="hud" id="lister"><button class="plain" type="button" aria-pressed="false">List the worms</button></div>
+<div class="hud" id="grapher"><button class="plain" type="button" aria-pressed="false">Show the graphs</button></div>
 <section id="list" aria-label="Living worms" hidden>
   <div class="front"></div>
   <div class="by" role="group" aria-label="Order by"><button type="button" class="plain" data-by="fit" title="how well each word follows those before it, added up over the worm">Fit</button><button type="button" class="plain" data-by="length" title="words">Length</button><button type="button" class="plain" data-by="carnivory" title="how much it hunts other worms">Carnivory</button><button type="button" class="plain close">Close</button></div>
   <ol></ol>
+</section>
+<section id="graph" aria-label="How the tank has changed" hidden>
+  <div class="by" role="group" aria-label="How far back"><button type="button" class="plain" data-span="0">All</button><button type="button" class="plain" data-span="300">Last 5 min</button><button type="button" class="plain close">Close</button></div>
+  <div class="plots" tabindex="0" role="group" aria-label="Graphs. The left and right arrow keys read them at another time."></div>
+  <div class="when"><span></span><span></span></div>
 </section>
 <canvas id="map" width="336" height="232"></canvas>
 <script src="tank_sim.js?v=BUILD_ID"></script>
@@ -571,8 +592,8 @@
 
   // ---------------------------------------------------------------- camera
   let W = 0, H = 0, dpr = 1;
-  let VW = 0, VH = 0, listed = false;      // the part of the window the list leaves to the tank, from the top left: the camera looks at its middle
-  const LISTED = 354, small = window.matchMedia('(max-width: 760px)');   // small: the list is below the tank and not beside it
+  let VW = 0, VH = 0, listed = false;      // the part of the window the list or the graphs leave to the tank, from the top left: the camera looks at its middle
+  const LISTED = 354, small = window.matchMedia('(max-width: 760px)');   // small: they are below the tank and not beside it
   const cam = { x: 0, y: 0, z: 1 };
   let zmin = 0.1;
   const ZMAX = 2.4;
@@ -1249,6 +1270,7 @@
   window.addEventListener('keydown', (e) => {
     if (about.open || panel.open) return;
     if (list.el.contains(e.target) && e.key !== 'Escape') return;   // so has the list, when it has been tabbed into
+    if (graph.el.contains(e.target) && (e.target === graph.box ? e.key.startsWith('Arrow') : e.key === ' ')) return;   // and the graphs have these
     const step = 140 / cam.z;
     if ('0=+-_'.includes(e.key)) glide.to = 0;
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
@@ -1258,6 +1280,7 @@
     else if (e.key === '-' || e.key === '_') zoomAt(VW / 2, VH / 2, 0.8);
     else if (e.key === 't' || e.key === 'T') scents(!showWater);
     else if (e.key === 'l' || e.key === 'L') setList(!list.on);
+    else if (e.key === 'g' || e.key === 'G') setGraph(!graph.on);
     else if (e.key === ']') setSpeed(speed * 2);
     else if (e.key === '[') setSpeed(speed / 2);
     else if (e.key.startsWith('Arrow')) {
@@ -1300,17 +1323,22 @@
   };
   const list = { el: $('list'), ol: $('list').querySelector('ol'), on: false, by: 'fit', rows: new Map(), at: -1e9, seen: -1e9, mouse: false, touched: -1e9, with: 0 };
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function setList(on, by = list.by) {
-    if (!SORTS[by]) by = 'fit';
-    if (on && (by !== list.by || !list.on)) { list.at = -1e9; list.ol.scrollTop = 0; }
-    if (!on) { list.mouse = false; list.rows.clear(); list.ol.replaceChildren(); }
-    list.on = on; list.by = by; list.el.hidden = !on;
+  function beside() {                      // room for the list or the graphs, of which one at most is open
+    const on = list.on || graph.on;
     if (on !== listed) {                   // what is on the screen stays where it is as the view gets narrower or wider
       const w = VW, h = VH, z = cam.z;
       listed = on; resize();
       if (cam.z === z) { cam.x += (VW - w) / 2 / z; cam.y += (VH - h) / 2 / z; }
     }
     document.body.classList.toggle('listing', on);
+  }
+  function setList(on, by = list.by) {
+    if (!SORTS[by]) by = 'fit';
+    if (on && (by !== list.by || !list.on)) { list.at = -1e9; list.ol.scrollTop = 0; }
+    if (!on) { list.mouse = false; list.rows.clear(); list.ol.replaceChildren(); }
+    list.on = on; list.by = by; list.el.hidden = !on;
+    if (on && graph.on) setGraph(false);
+    beside();
     const b = $('lister').firstElementChild;
     b.textContent = on ? 'Hide the list' : 'List the worms'; b.setAttribute('aria-pressed', on);
     for (const x of list.el.querySelectorAll('[data-by]')) x.setAttribute('aria-pressed', x.dataset.by === by);
@@ -1389,6 +1417,187 @@
     listing(performance.now() + 200);
   });
 
+  // ---------------------------------------------------------------- the graphs
+  // How the tank has changed since it opened. It is written down whether or not they are being looked at, and
+  // by the tank's clock, so a paused tank or one in a hidden tab leaves no gap. Times and rates are given
+  // by the clock on the page (NORMAL), and so are twice as many a minute as the tank's own (docs/rules.md).
+  // Colours mean what they do in the tank: violet is alive, gold is hunting, grey is dead or loose.
+  const EVERY = Math.round(5 / DT);        // steps from one row to the next
+  const RATE = 60;                         // seconds that births and deaths are counted over: in ten there are too few to tell anything from
+  const past = {
+    t: [], worms: [], length: [], living: [], dead: [], loose: [], born: [], eaten: [], starved: [],   // born to starved: how many so far
+    marks: [],                             // { t, text }: something was changed. mark(), below
+  };
+  function record() {                      // after each step
+    if (sim.tick % EVERY) return;
+    let worms = 0, living = 0, dead = 0, own = 0;
+    for (const ch of sim.chains.values()) {
+      const n = ch.words.length;
+      if (ch.alive) { worms++; own += n; living += n + ch.gut.length; }
+      else if (ch.eaten) living += n;      // on its way down
+      else if (n > 1) dead += n;
+    }
+    const c = sim.count, row = { t: sim.t / NORMAL, worms, length: worms ? own / worms : 0, living, dead, loose: sim.N - living - dead, born: c.hatch + c.birth, eaten: c.kill, starved: c.death };
+    for (const k in row) past[k].push(row[k]);
+  }
+  // Something in the tank was changed by hand: a line through every graph at this moment. Changes that
+  // follow one another closely are one line.
+  function mark(text) {
+    const t = sim.t / NORMAL, last = past.marks[past.marks.length - 1];
+    if (last && t - last.t < 2) last.text = last.text.split(' · ').filter((x) => x !== text).concat(text).join(' · ');
+    else past.marks.push({ t, text });
+    if (graph.on) plot();
+  }
+  const count = (v) => Math.round(v).toLocaleString('en-US');
+  // A row's births or deaths a minute. The first eggs all hatch at once, which would dwarf all that
+  // comes after, so there is no rate until a minute has gone by since the last of them.
+  const HATCHED = (P.startSpread + 1) / NORMAL;
+  const rate = (k) => (i) => {
+    const back = Math.round((RATE * NORMAL) / (EVERY * DT));
+    return i < back || past.t[i - back] < HATCHED ? NaN : ((past[k][i] - past[k][i - back]) * 60) / RATE;
+  };
+  const level = (k) => (i) => past[k][i];
+  const share = (v) => `${Math.round((100 * v) / sim.N)}%`;
+  const VIOLET = '#8070c2', PALER = '#9aa9b5', SLATE = '#34424e', INK = '#8794a0';
+  const PLOTS = [
+    { name: 'Worms alive', lines: [{ col: VIOLET, at: level('worms'), show: count }], least: 50 },
+    { name: 'Words in a worm, on average', lines: [{ col: VIOLET, at: level('length'), show: (v) => v.toFixed(1) }], least: 5 },
+    { name: 'Where the words are', stack: true, lines: [
+      { name: 'worms', col: VIOLET, at: level('living'), show: share }, { name: 'dead strings', col: PALER, at: level('dead'), show: share }, { name: 'loose', col: SLATE, at: level('loose'), show: share }] },
+    { name: 'Worms a minute', least: 10, lines: [
+      { name: 'born', col: VIOLET, at: rate('born'), show: count }, { name: 'eaten', col: GOLD_CSS, at: rate('eaten'), show: count }, { name: 'starved', col: PALER, at: rate('starved'), show: count }] },
+  ];
+  const GRAPH = 'word-worms: graph';
+  const graph = { el: $('graph'), box: $('graph').querySelector('.plots'), on: false, span: 0, rows: 0, at: null };   // span: seconds, or 0 for all; at: the time being read, or null for now
+  for (const p of PLOTS) {
+    const fig = document.createElement('figure'), cap = document.createElement('figcaption'), name = document.createElement('span');
+    name.className = 'name'; name.textContent = p.name; cap.append(name);
+    for (const l of p.lines) {
+      const s = document.createElement('span'); l.val = document.createElement('b');
+      if (l.name) { const key = document.createElement('i'); key.style.background = l.col; if (!p.stack) key.className = 'line'; s.append(key, `${l.name} `); }
+      s.append(l.val); cap.append(s);
+    }
+    fig.classList.toggle('many', p.lines.length > 1);
+    p.cv = document.createElement('canvas'); p.cv.setAttribute('aria-hidden', 'true');
+    fig.append(cap, p.cv); graph.box.append(fig);
+  }
+  const LEFT = 34, RIGHT = 7;              // px beside a plot: for the numbers, and for the dot at the end of a line
+  const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const nice = (v) => { const e = 10 ** Math.floor(Math.log10(v)); return e * [1, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * e >= v * 0.999); };
+  function stretch() {                     // the times shown
+    const n = past.t.length, to = n ? past.t[n - 1] : 0, from = graph.span ? Math.max(0, to - graph.span) : 0;
+    return { from, to: Math.max(to, from + 30) };
+  }
+  function plot() {
+    const n = past.t.length, { from, to } = stretch(), t = past.t;
+    if (!n) return;
+    graph.rows = n;
+    let i0 = 0;
+    while (i0 < n - 1 && t[i0 + 1] <= from) i0++;
+    let read = n - 1;                      // the row the numbers are of
+    if (graph.at !== null) { read = i0; while (read < n - 1 && Math.abs(t[read + 1] - graph.at) <= Math.abs(t[read] - graph.at)) read++; }
+    for (const p of PLOTS) {
+      const w = p.cv.clientWidth, h = p.cv.clientHeight, g = p.cv.getContext('2d');
+      const px = Math.round(w * dpr), py = Math.round(h * dpr);
+      if (p.cv.width !== px || p.cv.height !== py) { p.cv.width = px; p.cv.height = py; }
+      for (const l of p.lines) { const v = l.at(read); l.val.textContent = Number.isNaN(v) ? '\u2013' : l.show(v); }
+      if (w < 60 || h < 20) continue;
+      const X = (s) => LEFT + ((s - from) / (to - from)) * (w - LEFT - RIGHT), top = 7, foot = h - 6;
+      // over a long time there are more rows than pixels: the mean of those that share one
+      const step = Math.max(1, Math.floor((n - i0) / (w - LEFT - RIGHT)));
+      const seen = p.lines.map((l) => {
+        const out = [];
+        for (let i = i0; i < n; i += step) {
+          let sum = 0, m = 0, at = 0;
+          for (let j = i; j < Math.min(n, i + step); j++) { const v = l.at(j); if (!Number.isNaN(v)) { sum += v; at += t[j]; m++; } }
+          if (m) out.push([at / m, sum / m]);
+        }
+        if (out.length && step > 1) out.push([t[n - 1], l.at(n - 1)]);
+        return out;
+      });
+      const max = p.stack ? sim.N : nice(Math.max(p.least, ...seen.flat().map((d) => d[1])));
+      const Y = (v) => foot - (v / max) * (foot - top);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      g.font = '10px ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+      for (const f of [0, 0.5, 1]) {
+        const y = Math.round(Y(max * f)) + 0.5;
+        g.strokeStyle = f ? '#141e28' : '#2a3845'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(LEFT, y); g.lineTo(w - RIGHT, y); g.stroke();
+        g.fillStyle = INK; g.fillText(p.stack ? `${100 * f}%` : String(+(max * f).toFixed(1)), LEFT - 6, y);
+      }
+      g.save(); g.beginPath(); g.rect(LEFT, 0, w - LEFT, h); g.clip();
+      g.lineJoin = g.lineCap = 'round';
+      if (p.stack) {
+        const under = new Array(seen[0].length).fill(0);
+        for (const [k, l] of p.lines.entries()) {
+          const over = seen[k].map((d, i) => under[i] + d[1]);
+          g.fillStyle = l.col; g.beginPath();
+          seen[k].forEach((d, i) => g.lineTo(X(d[0]), Y(over[i])));
+          for (let i = under.length - 1; i >= 0; i--) g.lineTo(X(seen[k][i][0]), Y(under[i]));
+          g.fill();
+          if (k) {                         // a little of the panel between one and the next
+            g.strokeStyle = '#05090f'; g.lineWidth = 1.5; g.beginPath();
+            seen[k].forEach((d, i) => g.lineTo(X(d[0]), Y(under[i]))); g.stroke();
+          }
+          over.forEach((v, i) => { under[i] = v; });
+        }
+      } else for (const [k, l] of p.lines.entries()) {
+        g.strokeStyle = l.col; g.lineWidth = 2; g.beginPath();
+        for (const d of seen[k]) g.lineTo(X(d[0]), Y(d[1]));
+        g.stroke();
+      }
+      for (const m of past.marks) if (m.t >= from) {
+        const x = Math.round(X(m.t)) + 0.5;
+        g.strokeStyle = 'rgba(246,242,232,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+      }
+      if (graph.at !== null) {
+        const x = Math.round(X(t[read])) + 0.5;
+        g.strokeStyle = '#7f8c96'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+      }
+      if (!p.stack) for (const l of p.lines) {   // where the numbers are read
+        const v = l.at(read);
+        if (Number.isNaN(v)) continue;
+        g.fillStyle = l.col; g.strokeStyle = '#05090f'; g.lineWidth = 2;
+        g.beginPath(); g.arc(X(t[read]), Y(v), 4, 0, TAU); g.stroke(); g.fill();
+      }
+      g.restore();
+    }
+    const [a, b] = graph.el.querySelectorAll('.when span'), near = graph.at === null ? null : past.marks.filter((m) => m.t >= from && Math.abs(m.t - graph.at) < ((to - from) * 6) / 260).pop();
+    a.textContent = near ? `${time(near.t)} · ${near.text}` : graph.at === null ? time(from) : `at ${time(t[read])}`;
+    b.textContent = graph.at === null ? `now, ${time(t[n - 1])}` : '';
+    a.style.paddingLeft = graph.at === null ? `${LEFT}px` : '';
+  }
+  function setGraph(on, span = graph.span) {
+    graph.on = on; graph.span = span; graph.el.hidden = !on; graph.at = null;
+    if (on && list.on) setList(false);
+    beside();
+    const b = $('grapher').firstElementChild;
+    b.textContent = on ? 'Hide the graphs' : 'Show the graphs'; b.setAttribute('aria-pressed', on);
+    for (const x of graph.el.querySelectorAll('[data-span]')) x.setAttribute('aria-pressed', +x.dataset.span === span);
+    try { if (on) sessionStorage.setItem(GRAPH, span); else sessionStorage.removeItem(GRAPH); } catch { /* nowhere to keep it */ }
+    if (on) plot();
+  }
+  $('grapher').firstElementChild.addEventListener('click', (e) => { e.currentTarget.blur(); setGraph(!graph.on); });
+  graph.el.querySelector('.close').addEventListener('click', () => setGraph(false));
+  for (const x of graph.el.querySelectorAll('[data-span]')) x.addEventListener('click', () => { x.blur(); setGraph(true, +x.dataset.span); });
+  window.addEventListener('resize', () => { if (graph.on) plot(); });
+  function readAt(e) {                     // the time under the mouse or the finger
+    const r = PLOTS[0].cv.getBoundingClientRect(), { from, to } = stretch();
+    graph.at = clamp(from + ((e.clientX - r.left - LEFT) / (r.width - LEFT - RIGHT)) * (to - from), from, to);
+    plot();
+  }
+  graph.box.addEventListener('pointermove', readAt);
+  graph.box.addEventListener('pointerdown', readAt);
+  graph.box.addEventListener('pointerleave', () => { graph.at = null; plot(); });
+  graph.box.addEventListener('blur', () => { graph.at = null; plot(); });
+  graph.box.addEventListener('keydown', (e) => {
+    const { from, to } = stretch(), step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step) return;
+    const at = (graph.at === null ? to : graph.at) + step * Math.max((EVERY * DT) / NORMAL, (to - from) / 60);
+    graph.at = at >= to ? null : Math.max(from, at);
+    e.preventDefault(); plot();
+  });
+
   const map = $('map'), mc = map.getContext('2d');
   function mapGo(e) {
     const r = map.getBoundingClientRect();
@@ -1436,7 +1645,7 @@
     if (!paused) {
       acc += real * speed * pace;
       let n = 0;
-      while (acc >= DT && n < 8) { sim.step(); onEvents(); acc -= DT; n++; }
+      while (acc >= DT && n < 8) { sim.step(); onEvents(); record(); acc -= DT; n++; }
       if (n === 8) acc = 0;
       for (const f of fx) f.t += real * speed * pace;
       for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].life) fx.splice(i, 1);
@@ -1458,19 +1667,19 @@
     tick(real);
     if (t - lastPump > 45) { lastPump = t; pump(); }
     draw(paused ? 1 : acc / DT);
-    if (frames % 6 === 0) { caption(); drawMap(); listing(t); }
+    if (frames % 6 === 0) { caption(); drawMap(); listing(t); if (graph.on && graph.rows !== past.t.length) plot(); }
     if (frames % 20 === 0) hud();
     frames++;
     requestAnimationFrame(frame);
   }
-  { let by = null; try { by = sessionStorage.getItem(LIST); } catch { /* as above */ } if (by) setList(true, by); }
+  { let by = null, span = null; try { by = sessionStorage.getItem(LIST); span = sessionStorage.getItem(GRAPH); } catch { /* as above */ } if (by) setList(true, by); else if (span !== null) setGraph(true, +span || 0); }
   requestAnimationFrame(frame);
 
   // for testing: step without drawing (the pane's animation pauses when hidden)
   window.tank = {
     sim, cam, follow, followChain, followed, ask, appeal, wish, smell, SMELL, get water() { return showWater; },
-    async run(sec) { for (let i = 0; i < sec / DT; i++) { sim.step(); onEvents(); if (i % 6 === 5) await pump(); } return sim.stats(); },
-    draw: () => { draw(1); caption(); drawMap(); hud(); listing(performance.now()); }, list, setList,
+    async run(sec) { for (let i = 0; i < sec / DT; i++) { sim.step(); onEvents(); record(); if (i % 6 === 5) await pump(); } return sim.stats(); },
+    draw: () => { draw(1); caption(); drawMap(); hud(); listing(performance.now()); if (graph.on) plot(); }, list, setList, graph, setGraph, past, mark,
   };
 })();
 </script>
