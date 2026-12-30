@@ -131,7 +131,30 @@
   #graph figcaption i.line { height: 2px; border-radius: 1px; vertical-align: 3px; }
   #graph .many .name { flex-basis: 100%; }
   #graph canvas { flex: 1; display: block; width: 100%; height: 0; min-height: 0; margin-top: 4px; }
-  #graph .when { display: flex; justify-content: space-between; padding: 0 14px 10px; color: #8794a0; font-size: 12px; }
+  #graph .when { display: flex; justify-content: space-between; gap: 10px; padding: 0 14px 10px; color: #8794a0; font-size: 12px; }
+  #graph .when span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #graph .when span:last-child { flex: none; }
+  /* under the graphs, once asked for: the dials. The mark in the middle of each is the usual setting. */
+  #graph .dials { padding: 6px 14px 2px; border-top: 1px solid #1d2a36; }
+  #graph .dials[hidden] { display: none; }
+  #graph .dials label { display: flex; align-items: center; gap: 10px; height: 24px; color: #8794a0; font-size: 12px; }
+  #graph .dials .name { flex: 1; white-space: nowrap; }
+  #graph .dials output { flex: none; width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+  #graph .dials .turned output { color: #f6f2e8; font-weight: 600; }
+  #graph .dials input { flex: none; width: 92px; height: 100%; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y;
+    background: linear-gradient(#66727c, #66727c) center / 1px 12px no-repeat, linear-gradient(#2a3845, #2a3845) center / 100% 2px no-repeat; }
+  #graph .dials input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border: 0; border-radius: 50%; background: #8794a0; }
+  #graph .dials input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #8794a0; }
+  #graph .dials .turned input::-webkit-slider-thumb { background: #f6f2e8; }
+  #graph .dials .turned input::-moz-range-thumb { background: #f6f2e8; }
+  #graph .dials input:focus { outline: none; }
+  #graph .dials input:focus-visible { box-shadow: 0 0 0 1px #7f8c96; border-radius: 3px; }
+  #graph .foot { display: flex; justify-content: space-between; gap: 16px; padding: 9px 14px 11px; border-top: 1px solid #1d2a36; }
+  #graph .dials:not([hidden]) + .foot { padding-top: 5px; border-top: 0; }
+  #graph.dialed .plots { gap: 6px; padding-bottom: 6px; }
+  #graph.dialed figure { min-height: 54px; }
+  #graph.dialed .many { min-height: 78px; }
+  @media (pointer: coarse) { #graph .dials label { height: 34px; } #graph .dials input { width: 40%; } }
   @media (min-width: 761px) { body.listing #capbox { padding-right: calc(354px + 4%); } }   /* 340 and its margin: LISTED in the script */
   @media (max-width: 760px) {              /* no room beside the tank: the lower half */
     #list, #graph { top: 50%; left: 0; right: 0; bottom: 0; width: auto; border-width: 1px 0 0; border-radius: 0; }
@@ -195,6 +218,7 @@
   #new summary::before { content: "+ Add an opening"; }
   #new [open] summary::before { content: "− No opening"; }
   #new .go { margin-top: 28px; }
+  #new .kept { margin: 22px 0 -12px; color: #8794a0; font-size: 14px; }
   @media (max-width: 520px) { dialog { padding: 20px 18px; } #about dl { grid-template-columns: 1fr; gap: 0; } #about dd { margin-bottom: 8px; } }
   #map { position: fixed; right: 14px; top: 14px; width: 168px; height: 116px; border: 1px solid #1d2a36;
     background: rgba(5,9,15,.8); cursor: pointer; touch-action: none; }
@@ -234,6 +258,7 @@
     <input id="opening" type="text" maxlength="160" placeholder="Type a beginning, or pick one" spellcheck="false">
     <div id="ideas"></div>
   </details>
+  <p class="kept" hidden>The dials stay as you’ve set them.</p>
   <div class="go"><button type="submit">Start</button><button type="button" class="plain" id="back">Back to the tank</button></div>
 </form></dialog>
 <dialog id="about" aria-labelledby="about-title">
@@ -260,6 +285,7 @@
     <dt>Click a count</dt><dd>go through the worms, the longest or the hunters, one at a time</dd>
     <dt>List the worms</dt><dd>read every living worm at once. Fit adds up how well each word follows the ones before it. Click a worm to go to it.</dd>
     <dt>Show the graphs</dt><dd>see how the tank has changed since it opened. Point at a graph to read it at that time.</dd>
+    <dt>Change the tank</dt><dd>six dials under the graphs, for things like how picky worms are or how far they see. The middle of a dial is the usual setting. Turning one draws a line across the graphs, so you can see what came of it.</dd>
     <dt>Keys</dt><dd>space to pause, [ and ] for speed, T for scents, L for the list, G for the graphs, 0 for the whole tank</dd>
   </dl>
   <div class="end"><a href="https://github.com/stevenfazzio/word-worms" target="_blank" rel="noopener">The full rules, and the code</a><button type="button" id="about-close">Close</button></div>
@@ -280,6 +306,8 @@
   <div class="by" role="group" aria-label="How far back"><button type="button" class="plain" data-span="0">All</button><button type="button" class="plain" data-span="300">Last 5 min</button><button type="button" class="plain close">Close</button></div>
   <div class="plots" tabindex="0" role="group" aria-label="Graphs. The left and right arrow keys read them at another time."></div>
   <div class="when"><span></span><span></span></div>
+  <div class="dials" id="dials" role="group" aria-label="Dials. The middle of each is the usual setting." hidden></div>
+  <div class="foot"><button type="button" class="plain" id="dialer" aria-controls="dials" aria-expanded="false">Change the tank</button><button type="button" class="plain" id="undial" hidden>Back to usual</button></div>
 </section>
 <canvas id="map" width="336" height="232"></canvas>
 <script src="tank_sim.js?v=BUILD_ID"></script>
@@ -1270,7 +1298,7 @@
   window.addEventListener('keydown', (e) => {
     if (about.open || panel.open) return;
     if (list.el.contains(e.target) && e.key !== 'Escape') return;   // so has the list, when it has been tabbed into
-    if (graph.el.contains(e.target) && (e.target === graph.box ? e.key.startsWith('Arrow') : e.key === ' ')) return;   // and the graphs have these
+    if (graph.el.contains(e.target) && (e.target === graph.box || e.target.type === 'range' ? e.key.startsWith('Arrow') : e.key === ' ')) return;   // and the graphs and the dials have these
     const step = 140 / cam.z;
     if ('0=+-_'.includes(e.key)) glide.to = 0;
     if (e.key === ' ') { paused = !paused; e.preventDefault(); }
@@ -1426,7 +1454,7 @@
   const RATE = 60;                         // seconds that births and deaths are counted over: in ten there are too few to tell anything from
   const past = {
     t: [], worms: [], length: [], living: [], dead: [], loose: [], born: [], eaten: [], starved: [],   // born to starved: how many so far
-    marks: [],                             // { t, text }: something was changed. mark(), below
+    marks: [],                             // { t, what }: something was changed. mark(), below
   };
   function record() {                      // after each step
     if (sim.tick % EVERY) return;
@@ -1441,11 +1469,12 @@
     for (const k in row) past[k].push(row[k]);
   }
   // Something in the tank was changed by hand: a line through every graph at this moment. Changes that
-  // follow one another closely are one line.
-  function mark(text) {
+  // follow one another closely, or are made while the tank is paused, are one line, and of those to
+  // one thing (`of`) it tells the last.
+  function mark(of, text) {
     const t = sim.t / NORMAL, last = past.marks[past.marks.length - 1];
-    if (last && t - last.t < 2) last.text = last.text.split(' · ').filter((x) => x !== text).concat(text).join(' · ');
-    else past.marks.push({ t, text });
+    if (!last || t - last.t >= 2) past.marks.push({ t, what: new Map([[of, text]]) });
+    else { if (of === 'all') last.what.clear(); last.what.set(of, text); }
     if (graph.on) plot();
   }
   const count = (v) => Math.round(v).toLocaleString('en-US');
@@ -1523,7 +1552,8 @@
         const y = Math.round(Y(max * f)) + 0.5;
         g.strokeStyle = f ? '#141e28' : '#2a3845'; g.lineWidth = 1;
         g.beginPath(); g.moveTo(LEFT, y); g.lineTo(w - RIGHT, y); g.stroke();
-        g.fillStyle = INK; g.fillText(p.stack ? `${100 * f}%` : String(+(max * f).toFixed(1)), LEFT - 6, y);
+        g.fillStyle = INK;
+        if (f !== 0.5 || foot - top >= 30) g.fillText(p.stack ? `${100 * f}%` : String(+(max * f).toFixed(1)), LEFT - 6, y);
       }
       g.save(); g.beginPath(); g.rect(LEFT, 0, w - LEFT, h); g.clip();
       g.lineJoin = g.lineCap = 'round';
@@ -1563,7 +1593,7 @@
       g.restore();
     }
     const [a, b] = graph.el.querySelectorAll('.when span'), near = graph.at === null ? null : past.marks.filter((m) => m.t >= from && Math.abs(m.t - graph.at) < ((to - from) * 6) / 260).pop();
-    a.textContent = near ? `${time(near.t)} · ${near.text}` : graph.at === null ? time(from) : `at ${time(t[read])}`;
+    a.textContent = near ? `${time(near.t)} · ${[...near.what.values()].join(', ')}` : graph.at === null ? time(from) : `at ${time(t[read])}`;
     b.textContent = graph.at === null ? `now, ${time(t[n - 1])}` : '';
     a.style.paddingLeft = graph.at === null ? `${LEFT}px` : '';
   }
@@ -1571,11 +1601,14 @@
     graph.on = on; graph.span = span; graph.el.hidden = !on; graph.at = null;
     if (on && list.on) setList(false);
     beside();
-    const b = $('grapher').firstElementChild;
-    b.textContent = on ? 'Hide the graphs' : 'Show the graphs'; b.setAttribute('aria-pressed', on);
+    labelled();
     for (const x of graph.el.querySelectorAll('[data-span]')) x.setAttribute('aria-pressed', +x.dataset.span === span);
     try { if (on) sessionStorage.setItem(GRAPH, span); else sessionStorage.removeItem(GRAPH); } catch { /* nowhere to keep it */ }
     if (on) plot();
+  }
+  function labelled() {                    // with the graphs put away, their button tells of dials that are not as usual
+    const b = $('grapher').firstElementChild, n = DIALS.filter((d) => d.step).length;
+    b.textContent = graph.on ? 'Hide the graphs' : `Show the graphs${n ? ` · ${n} dial${n === 1 ? '' : 's'} turned` : ''}`; b.setAttribute('aria-pressed', graph.on);
   }
   $('grapher').firstElementChild.addEventListener('click', (e) => { e.currentTarget.blur(); setGraph(!graph.on); });
   graph.el.querySelector('.close').addEventListener('click', () => setGraph(false));
@@ -1597,6 +1630,66 @@
     graph.at = at >= to ? null : Math.max(from, at);
     e.preventDefault(); plot();
   });
+
+  // ---------------------------------------------------------------- the dials
+  // Six of the tank's settings can be changed while it runs, under the graphs that show what comes of it.
+  // Each has seven stops, from -3 to 3, with the tank's own setting in the middle. The ends are as far as
+  // each can go, alone or with one other, without breaking the tank or asking too much of the language
+  // model, and the tank comes back from them (experiments/dials). A dial that is turned is in the address by its stop
+  // (?picky=-2&sight=3), so a new tank, the page loaded again or a shared link has it too.
+  const own = { ...P };
+  const DIALS = [
+    { id: 'picky', name: 'How picky worms are', brief: 'pickiness', stops: [-1, -0.7, -0.35, 0, 0.35, 0.7, 1],   // what it goes for and what it swallows, hungry and full
+      set: (d) => ({ biteStarve: own.biteStarve + d, biteSated: own.biteSated + d, acceptStarve: own.acceptStarve + d, acceptSated: own.acceptSated + d }) },
+    { id: 'food', name: 'How filling a word is', brief: 'food', stops: [2.5, 5, 10, own.gain, 33, 52, 84], set: (v) => ({ gain: v }) },
+    { id: 'brittle', name: 'How easily worms break', brief: 'breaking', stops: [0, 0.001, 0.0025, own.stressNu, 0.015, 0.05, 0.15], set: (v) => ({ stressNu: v }) },
+    { id: 'sight', name: 'How far worms see', brief: 'sight', stops: [40, 75, 110, own.sight, 250, 400, 600], set: (v) => ({ sight: v }) },
+    { id: 'rot', name: 'How fast the dead break up', brief: 'decay', stops: [0.0025, 0.0075, 0.02, own.decayNu, 0.2, 0.8, 3], set: (v) => ({ decayNu: v }) },
+    { id: 'prey', name: 'How much worms eat worms', brief: 'eating worms', stops: [6, 1.5, 0, own.acceptLive, -1.8, -2.4, -3], set: (v) => ({ acceptLive: v }) },
+  ];
+  const signed = (n) => (n ? `${n > 0 ? '+' : '\u2212'}${Math.abs(n)}` : 'usual');
+  function setDial(d, step) {              // the tank reads its settings at every step, so it is changed at once
+    d.step = step;
+    Object.assign(P, d.set(d.stops[step + 3]));
+    d.input.value = step; d.out.textContent = signed(step);
+    d.input.setAttribute('aria-valuetext', step ? `${Math.abs(step)} ${step > 0 ? 'above' : 'below'} usual` : 'usual');
+    d.row.classList.toggle('turned', step !== 0);
+    $('undial').hidden = DIALS.every((x) => !x.step);
+  }
+  function keepDials() {                   // once a dial is let go of: in the address
+    const to = new URL(location.href);
+    for (const d of DIALS) if (d.step) to.searchParams.set(d.id, d.step); else to.searchParams.delete(d.id);
+    try { history.replaceState(null, '', to); } catch { /* a page that cannot have its address changed */ }
+  }
+  for (const d of DIALS) {
+    d.row = document.createElement('label'); d.input = document.createElement('input'); d.out = document.createElement('output');
+    const name = document.createElement('span');
+    name.className = 'name'; name.textContent = d.name;
+    Object.assign(d.input, { type: 'range', min: -3, max: 3, step: 1 }); d.input.setAttribute('aria-label', d.name);
+    d.row.append(name, d.input, d.out); $('dials').append(d.row);
+    let byHand = false;                    // turned with the mouse or a finger, it lets go of the arrow keys
+    d.input.addEventListener('pointerdown', () => { byHand = true; });
+    d.input.addEventListener('input', () => setDial(d, +d.input.value));
+    d.input.addEventListener('change', () => { mark(d.id, `${d.brief} ${signed(d.step)}`); keepDials(); if (byHand) d.input.blur(); byHand = false; });
+    d.input.addEventListener('click', () => { if (byHand) d.input.blur(); byHand = false; });
+    setDial(d, clamp(Math.round(+address.get(d.id)) || 0, -3, 3));
+  }
+  $('undial').addEventListener('click', (e) => {
+    for (const d of DIALS) setDial(d, 0);
+    mark('all', 'back to usual'); keepDials();
+    if (!e.detail) $('dialer').focus();    // by key: this button is gone now, and the next one is there
+  });
+  const DIALED = 'word-worms: dials';
+  function showDials(on) {
+    $('dials').hidden = !on; graph.el.classList.toggle('dialed', on);
+    $('dialer').textContent = on ? 'Hide the dials' : 'Change the tank'; $('dialer').setAttribute('aria-expanded', on);
+    try { if (on) sessionStorage.setItem(DIALED, '1'); else sessionStorage.removeItem(DIALED); } catch { /* nowhere to keep it */ }
+    if (graph.on) plot();
+  }
+  $('dialer').addEventListener('click', (e) => { if (e.detail) $('dialer').blur(); showDials($('dials').hidden); });   // clicked, it leaves the space bar to the tank
+  { let on = false; try { on = !!sessionStorage.getItem(DIALED); } catch { /* as above */ } showDials(on); }
+  $('anew').addEventListener('click', () => { panel.querySelector('.kept').hidden = DIALS.every((d) => !d.step); });
+  labelled();
 
   const map = $('map'), mc = map.getContext('2d');
   function mapGo(e) {
@@ -1679,7 +1772,7 @@
   window.tank = {
     sim, cam, follow, followChain, followed, ask, appeal, wish, smell, SMELL, get water() { return showWater; },
     async run(sec) { for (let i = 0; i < sec / DT; i++) { sim.step(); onEvents(); record(); if (i % 6 === 5) await pump(); } return sim.stats(); },
-    draw: () => { draw(1); caption(); drawMap(); hud(); listing(performance.now()); if (graph.on) plot(); }, list, setList, graph, setGraph, past, mark,
+    draw: () => { draw(1); caption(); drawMap(); hud(); listing(performance.now()); if (graph.on) plot(); }, list, setList, graph, setGraph, past, mark, DIALS, setDial,
   };
 })();
 </script>

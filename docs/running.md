@@ -59,6 +59,26 @@ A film used to come first, following one worm through a hunt. It was dropped whe
 began to ask for an opening, which it no longer does first. The film is still in `experiments/intro`, and `make_intro.js` there
 writes it out as a page of its own.
 
+## The dials
+
+**Change the tank**, under the graphs, has six dials. Each has seven stops, from −3 to 3, with the tank's own setting
+in the middle. The stops are in `DIALS` in `tank.html`; the ends are as far as a setting was found to go, alone or with
+one other, without breaking the tank or asking far more of the language model than usual. With several at their
+ends it can be asked too much, and then the tank slows down.
+A turned dial is put in the address by its stop, so that a new tank, a reloaded page or a link sent to somebody has it
+too: `?picky=-2&sight=3`.
+
+| In the address | Setting in `tank_sim.js` | Low end | Usual | High end |
+|---|---|---|---|---|
+| `picky` | `biteStarve`, `biteSated`, `acceptStarve`, `acceptSated`, all moved by | −1 | 0 | 1 |
+| `food` | `gain` | 2.5 | 21 | 84 |
+| `brittle` | `stressNu` | 0 | 0.005 | 0.15 |
+| `sight` | `sight` | 40 px | 150 px | 600 px |
+| `rot` | `decayNu` | 0.0025 | 0.05 | 3 |
+| `prey` | `acceptLive` | 6 | −1.2 | −3 |
+
+[How far each can go, and what it does](../experiments/dials/README.md).
+
 ## The tank as it was before
 
 `?tank=before` in the address opens the tank as it was until 23 December 2026, to be watched
