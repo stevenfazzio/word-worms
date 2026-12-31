@@ -55,7 +55,7 @@ numbers here are those of the [rules](#the-nine-rules).
 | `[` `]` | halve or double the speed |
 | `T`, or **Show scents** at top right | show the scents in the water, or hide them again |
 | click a count at the bottom | go to the next worm, the next of the longest worms, or the next hunter |
-| `L`, or **List the worms** at top right | list every living worm, by fit (its bonds added up), length or carnivory; click one to go to it |
+| `L`, or **List the worms** at top right | list every living worm, by fit (how strong its bonds are on average), length or carnivory; click one to go to it |
 | `G`, or **Show the graphs** at top right | see how the tank has changed since it opened: worms alive, their average length, where the words are, and worms born, eaten and starved a minute. Point at a graph, or use the arrow keys, to read it at another time |
 | **Change the tank** under the graphs | six dials, which change the tank while it runs: how picky worms are, how filling a word is, how easily worms break, how far they see, how fast the dead break up, and how much worms eat worms. The mark in the middle of each is the usual setting. The graphs have a line where a dial was turned |
 | click the minimap | jump there |

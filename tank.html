@@ -283,7 +283,7 @@
     <dt>Drag</dt><dd>look around</dd>
     <dt>Click a worm</dt><dd>follow it. Click anywhere else, or press Esc, to let it go.</dd>
     <dt>Click a count</dt><dd>go through the worms, the longest or the hunters, one at a time</dd>
-    <dt>List the worms</dt><dd>read every living worm at once. Fit adds up how well each word follows the ones before it. Click a worm to go to it.</dd>
+    <dt>List the worms</dt><dd>read every living worm at once. Fit is how strongly a worm’s words hold together, on average. Click a worm to go to it.</dd>
     <dt>Show the graphs</dt><dd>see how the tank has changed since it opened. Point at a graph to read it at that time.</dd>
     <dt>Change the tank</dt><dd>six dials under the graphs, for things like how picky worms are or how far they see. The middle of a dial is the usual setting. Turning one draws a line across the graphs, so you can see what came of it.</dd>
     <dt>Keys</dt><dd>space to pause, [ and ] for speed, T for scents, L for the list, G for the graphs, 0 for the whole tank</dd>
@@ -299,7 +299,7 @@
 <div class="hud" id="grapher"><button class="plain" type="button" aria-pressed="false">Show the graphs</button></div>
 <section id="list" aria-label="Living worms" hidden>
   <div class="front"></div>
-  <div class="by" role="group" aria-label="Order by"><button type="button" class="plain" data-by="fit" title="how well each word follows those before it, added up over the worm">Fit</button><button type="button" class="plain" data-by="length" title="words">Length</button><button type="button" class="plain" data-by="carnivory" title="how much it hunts other worms">Carnivory</button><button type="button" class="plain close">Close</button></div>
+  <div class="by" role="group" aria-label="Order by"><button type="button" class="plain" data-by="fit" title="how strongly its words hold together, on average">Fit</button><button type="button" class="plain" data-by="length" title="words">Length</button><button type="button" class="plain" data-by="carnivory" title="how much it hunts other worms">Carnivory</button><button type="button" class="plain close">Close</button></div>
   <ol></ol>
 </section>
 <section id="graph" aria-label="How the tank has changed" hidden>
@@ -1342,14 +1342,15 @@
   // Every living worm, in words. What a row says keeps up with its worm, but the rows change places
   // only every few seconds, and not while the mouse is over them or a finger has just been: a list
   // that moves under the reader cannot be read. A worm that dies keeps its row, dimmed, until then.
-  // Fit is the sum of a worm's bonds, how much likelier each word is for what comes before it. Their
-  // mean would put worms of two or three words first.
-  const LIST = 'word-worms: list', SORTS = {
-    fit: { of: (ch) => ch.bonds.reduce((a, b) => a + b, 0), show: (v) => String(Math.round(v)).replace('-', '\u2212') },
+  // Fit is the average of a worm's bonds, how much likelier each word is for what comes before it. (Their
+  // sum is nearly the worm's length.) It counts as if the worm had PULL more joints of the tank's average
+  // strength, so that one lucky joint does not put a short worm first. A lone word has no fit, and goes last.
+  const LIST = 'word-worms: list', PULL = 4, NONE = -1e9, SORTS = {
+    fit: { of: (ch) => (ch.bonds.length ? (ch.bonds.reduce((a, b) => a + b, 0) + PULL * list.bond) / (ch.bonds.length + PULL) : NONE), show: (v) => (v === NONE ? '\u2013' : v.toFixed(1).replace('-', '\u2212')) },
     length: { of: (ch) => ch.words.length, show: String },
     carnivory: { of: (ch) => ch.carnivory, show: (v) => `${Math.round(v * 100)}%` },
   };
-  const list = { el: $('list'), ol: $('list').querySelector('ol'), on: false, by: 'fit', rows: new Map(), at: -1e9, seen: -1e9, mouse: false, touched: -1e9, with: 0 };
+  const list = { el: $('list'), ol: $('list').querySelector('ol'), on: false, by: 'fit', rows: new Map(), at: -1e9, seen: -1e9, mouse: false, touched: -1e9, with: 0, bond: 0 };   // bond: the average over the living worms
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   function beside() {                      // room for the list or the graphs, of which one at most is open
     const on = list.on || graph.on;
@@ -1410,6 +1411,9 @@
   function listing(t) {                    // t: ms
     if (!list.on || t - list.seen < 200 && list.at > 0) return;
     list.seen = t;
+    let sum = 0, joints = 0;
+    for (const ch of living(() => true)) for (const b of ch.bonds) { sum += b; joints++; }
+    list.bond = joints ? sum / joints : 0;
     const held = list.mouse || t - list.touched < 4000 || list.ol.contains(document.activeElement);
     if (list.at < 0 || (t - list.at > 3000 && !held)) { order(); list.at = t; }
     const fol = followed();

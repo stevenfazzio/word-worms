@@ -115,7 +115,7 @@ of the three.
   order does, but with Steven it does no better than a coin.
 
 Steven's idea, 23 December 2026, for two uses: a better order for the page's list of worms, and
-finding the first place where a string goes wrong. The list goes by "fit", a worm's bonds added
+finding the first place where a string goes wrong. The list went by "fit", then a worm's bonds added
 up, and that is nearly its length: over 425 worms at one moment of three tanks the two orders
 agree at 0.91, and Pythia finds no weak joint in 98% of worms (SmolLM2 finds none in 34%).
 
@@ -149,6 +149,11 @@ with this many a good one may be luck.
    wrong word from the sound ones before it at 0.75 or more (AUC).
 
 How much the list should favour length is not something this can say.
+
+Since 30 December 2026 the list goes by the average bond, pulled toward the tank's as if each worm
+had four more joints of average strength. Over 901 worms of six saved tanks its rank correlation with
+length is 0.01, against 0.91 for the sum. Between worms of one length the order is as it was, so what
+follows about Pythia's sum holds for it too.
 
 **What came of it** (95% ranges). Share of a reader's choices that each score matches:
 
