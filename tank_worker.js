@@ -41,30 +41,71 @@ const lse = (a) => { const m = Math.max(...a); return m + Math.log(a.reduce((s, 
 const longs = (a, dims) => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), dims);
 
 const TRIES = 5, STALLED = 20_000;          // ms without a byte before a piece is asked for again
+const HOST_STALLED = 8_000, STRIKES = 2;    // the other host gets less patience, and no third chance
+const KEPT = 'word-worms: model';
 
-async function download({ files, bytes, piece }) {  // the model comes in pieces, in order
-  const buf = new Uint8Array(bytes);
+// The model comes in pieces, in order. A piece is asked for at `host` first, if there is one, and
+// if that fails, beside the page. Browsers keep nothing from there (every download has an address
+// of its own), and choosing a book loads the page again, so whole pieces are kept here.
+async function download({ files, bytes, piece, host }) {
+  const buf = new Uint8Array(bytes), kept = await keeper(files);
+  let strikes = host ? 0 : STRIKES;
   for (const [i, file] of files.entries()) {
     const part = buf.subarray(i * piece, (i + 1) * piece);
-    for (let tries = 1; ; tries++) {
-      try { await fill(part, file, tries > 1, (n) => postMessage({ loaded: i * piece + n, total: bytes })); break; }
+    const progress = (n) => postMessage({ loaded: i * piece + n, total: bytes });
+    if (await kept.take(file, part)) { progress(part.length); continue; }
+    let done = false;
+    if (strikes < STRIKES) {
+      try { await fill(part, host + file.split('?')[0], 'default', HOST_STALLED, progress); done = true; }
+      catch (e) { strikes++; console.warn(`language model: asking the page's own host for ${file}, because`, String(e)); }
+    }
+    for (let tries = 1; !done; tries++) {
+      try { await fill(part, file, tries > 1 ? 'reload' : 'default', STALLED, progress); done = true; }
       catch (e) {
         if (tries === TRIES) throw e;
         console.warn(`language model: asking again for ${file}, because`, String(e));
         await new Promise((r) => setTimeout(r, 1000 * 2 ** (tries - 1)));
       }
     }
+    await kept.put(file, part);
   }
   return buf;
 }
 
-async function fill(part, file, again, progress) {  // again: not from the browser's cache
+// Pieces from an earlier visit. A browser may have nowhere to keep them, or no room: then each is
+// downloaded every time.
+async function keeper(files) {
+  let store = null;
+  try {
+    store = await caches.open(KEPT);
+    const now = new Set(files.map((f) => new URL(f, location.href).href)), stem = (u) => u.split('?')[0];
+    const names = new Set([...now].map(stem));
+    for (const { url } of await store.keys()) if (names.has(stem(url)) && !now.has(url)) await store.delete(url);   // of an older version
+  } catch { store = null; }
+  return {
+    async take(file, part) {
+      try {
+        const got = store && await store.match(file);
+        if (!got) return false;
+        const a = new Uint8Array(await got.arrayBuffer());
+        if (a.length !== part.length) return false;
+        part.set(a);
+        return true;
+      } catch { return false; }
+    },
+    async put(file, part) {
+      try { if (store) await store.put(file, new Response(part)); } catch { store = null; }
+    },
+  };
+}
+
+async function fill(part, file, cache, patience, progress) {
   const stop = new AbortController();
   let timer, n = 0;
-  const waiting = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error(`${file} stalled`)), STALLED); };
+  const waiting = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error(`${file} stalled`)), patience); };
   try {
     waiting();
-    const res = await fetch(file, { signal: stop.signal, cache: again ? 'reload' : 'default' });
+    const res = await fetch(file, { signal: stop.signal, cache });
     if (!res.ok) throw new Error(`${file}: ${res.status}`);
     const reader = res.body.getReader();
     for (;;) {

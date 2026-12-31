@@ -172,10 +172,14 @@ A visitor downloads the smaller model once, 61 MB, its list of tokens, about 1 M
 they give an opening, and for each text they choose about 0.3 MB and then the rest of
 its words, from 0.3 MB for *Tender Buttons* to 4.4 MB for *Mrs Beeton* (not with
 `?turnover=0`, which is the tank without turnover). The models are cut into pieces of
-4 MB. Choosing a book loads the page again, and a browser keeps only the pieces it has
-whole, so a visitor who does that while the model is still arriving loses one piece
-rather than all of it. A piece that fails, or sends nothing for 20 seconds, is asked
-for up to five times before the page gives up. The tank starts when the model has arrived. If it
+4 MB. Choosing a book loads the page again, so the page keeps each piece it has whole in the
+browser's cache storage: a visitor who chooses a book while the model is still arriving loses one piece
+rather than all of it, and one who comes back downloads none. A private window may keep nothing.
+
+The page can ask another host for the pieces first, `HOST` in `tank.py`. GitHub Pages has a soft limit of 100 GB a month,
+which is about 1,600 first visits with the model and some 50,000 without. A piece that fails there, or sends nothing for 8 seconds,
+is fetched from the site itself, and after two such failures so are all the rest. From the site a piece that
+fails, or sends nothing for 20 seconds, is asked for up to five times before the page gives up. The tank starts when the model has arrived. If it
 does not, the tank starts without it: eggs hatch and worms swim, but they want nothing and
 cannot taste. The page also loads ONNX Runtime
 Web, the library that runs the model, from the jsDelivr CDN.
@@ -189,6 +193,17 @@ A host may let browsers reuse a file for some minutes (GitHub Pages says ten), s
 update a visitor could hold some old files and some new. The page therefore asks for each
 file by build, a short code that changes with the code here, and loads itself again if it
 turns out to be the old one.
+
+To put the models on Hugging Face, from the folder just written, with a token that can write there:
+
+```bash
+uvx --from huggingface_hub hf upload sfazzio/word-worms site . --include "*.onnx.*" --include MODELS.txt
+```
+
+Then set `HOST` to `https://huggingface.co/sfazzio/word-worms/resolve/<commit>/`, with the commit
+that upload made, and `HOSTED` to the version of each model, which follows `?v=` in the names in `tank.json` and
+`large.json`, and write the folder again. This is only needed when a model changes. With `HOST` empty, or a model
+that is not in `HOSTED`, the page uses the site's own copies, and so does a tank run with `tank.py`.
 
 The public tank is that folder on GitHub Pages, served from the `gh-pages` branch.
 To update it, build the folder again and replace the branch with a single commit, so

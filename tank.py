@@ -101,6 +101,14 @@ LARGE = "HuggingFaceTB/SmolLM2-135M"
 # Bytes of a model in one file. Choosing another book loads the page again, and a browser
 # keeps only the pieces it has whole; GitHub, besides, takes no file over 100 MB.
 PIECE = 4_000_000
+# Where a published page asks for the models first: GitHub Pages is meant for 100 GB a month,
+# some 1,600 first visits. The site holds them too, for when this fails. The address names
+# one upload, and HOSTED the files in it by version: any other model comes from the site.
+HOST = "https://huggingface.co/sfazzio/word-worms/resolve/7caa036760d709922947fcf0fcebd57b944006f7/"
+HOSTED = {
+    "eleutherai--pythia-31m.onnx": "57780b5808-4000000",
+    "huggingfacetb--smollm2-135m-compact.onnx": "8124af0028-4000000",
+}
 # changes with the code, so that a browser never runs files of two versions together
 BUILD = hashlib.sha1(
     b"".join(
@@ -416,6 +424,7 @@ def load_scorer(model: str) -> Scorer:
 
 
 class Tank:
+    host = ""  # another place its page may get the model from (`write_site`)
     lock = threading.Lock()  # tanks share their models
 
     def __init__(
@@ -543,6 +552,7 @@ class Tank:
                     web_model.build(self.model_name, self.web_model)
                 # a piece is told apart by its model and by where the model was cut
                 version = f"{web_model.version(self.web_model)}-{PIECE}"
+                hosted = HOSTED.get(self.web_model.name) == version
                 rest = ("fit", "book", "bookStarts")
                 own = {k: v for k, v in self.init.items() if k not in rest}
                 page = own | {
@@ -557,6 +567,7 @@ class Tank:
                     ],
                     "model": {
                         "files": [f"{name}?v={version}" for name in self.pieces()],
+                        "host": self.host if hosted else "",
                         "bytes": self.web_model.stat().st_size,
                         "piece": PIECE,
                         "gpu": self.gpu,
@@ -956,6 +967,8 @@ def words_files(tanks, large, default: str) -> dict:
 
 def write_site(out: Path, tanks, large, default: str) -> None:
     """Everything the page loads, in one folder."""
+    for tank in (*tanks.values(), *large.values()):
+        tank.host = HOST
     out.mkdir(parents=True, exist_ok=True)
     # what an earlier build left behind would still be published
     for kind in (
